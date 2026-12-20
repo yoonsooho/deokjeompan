@@ -28,7 +28,7 @@ Next.js 서버가 `API_URL`을 사용해 NestJS에 요청합니다. 환경을 �
 
 ## 데이터
 
-카탈로그에는 예시 작품 6개가 들어 있습니다. 작품 정보와 이미지는 [AniList](https://anilist.co/)를 사용했습니다. 예시 감상에는 샘플 표시가 붙으며 초기 평점에 포함됩니다. 빈 데이터로 시작하려면 새 `DATABASE_PATH`를 지정하고 `SEED_SAMPLE_REVIEWS=false`를 설정합니다.
+작품 목록은 SQLite의 `anime` 테이블에 저장됩니다. 처음 실행하면 기본 작품 6개(`apps/api/src/catalog.ts`)가 들어가고, 이후 작품은 관리자가 AniList에서 가져옵니다. 작품 정보와 이미지는 [AniList](https://anilist.co/)를 사용했습니다. 예시 감상에는 샘플 표시가 붙으며 초기 평점에 포함됩니다. 빈 데이터로 시작하려면 새 `DATABASE_PATH`를 지정하고 `SEED_SAMPLE_REVIEWS=false`를 설정합니다.
 
 SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니다. 첫 실행에 생성되며 서버를 재시작해도 감상이 보존됩니다. 같은 계정으로 같은 작품 또는 회차에 다시 저장하면 기존 평가가 갱신됩니다. 작품과 회차 평점은 별도로 집계되며, 스포일러로 표시한 감상은 방문자가 펼쳐 볼 수 있습니다.
 
@@ -46,6 +46,17 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 - [장송의 프리렌](https://madhouse.co.jp/english/works/tv_frieren-anime/) · [던전밥](https://www.netflix.com/tudum/articles/delicious-in-dungeon-release-date-news) · [약사의 혼잣말](https://www.ntv.co.jp/english/pc/2023/10/The-Apothecary-Diaries.html)
 - [봇치 더 록!](https://www.aniplus-asia.com/show/bocchi-the-rock/) · [모브사이코 100 II](https://mobpsycho100.com/2nd/) · [바이올렛 에버가든](https://www.kyotoanimation.co.jp/en/works/violet/)
 
+## AniList에서 작품 가져오기
+
+1. API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 그 아이디로 로그인합니다.
+2. `/admin`에서 작품을 검색하고 **가져오기**를 누르면 `anime` 테이블에 추가됩니다.
+   - 한국어 제목은 AniList 별칭 중 한글이 들어간 첫 번째 값을 씁니다. 없으면 영어 또는 로마자 제목을 씁니다.
+   - 장르는 한국어로 바꾸고, 줄거리는 AniList의 영어 설명을 그대로 씁니다.
+   - 방영 중인 작품은 지금까지 방영된 화수까지만 회차가 생깁니다.
+3. **전체 새로고침**은 가져온 작품의 화수·포스터·장르를 AniList 최신값으로 갱신합니다. 제목과 줄거리는 덮어쓰지 않습니다.
+
+가져온 작품에는 퀴즈가 없으므로 로그인한 회원은 퀴즈 없이 바로 리뷰를 쓸 수 있고, 리뷰에 뱃지는 붙지 않습니다. 기본 작품 6개는 지금처럼 퀴즈를 마쳐야 리뷰를 쓸 수 있습니다.
+
 ## API
 
 | 메서드 | 경로 | 기능 |
@@ -61,5 +72,8 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 | GET | `/api/auth/me` · `/api/auth/badges` | 내 계정과 작품별 뱃지 |
 | GET | `/api/anime/:slug/quiz` | 작품의 문제와 내 최고 뱃지 |
 | POST | `/api/anime/:slug/quiz/attempts` | 제출한 답안 전체를 채점하고 최고 기록 저장 |
+| GET | `/api/admin/anilist?q=` | (관리자) AniList 작품 검색 |
+| POST | `/api/admin/anime` | (관리자) `anilistId`로 작품 추가 |
+| POST | `/api/admin/anime/refresh` | (관리자) 가져온 작품 정보 갱신 |
 
 Next.js는 로그인 세션 쿠키를 읽어 보호된 API에 Bearer 헤더를 보냅니다. 리뷰의 JSON 본문에는 `rating`(정수 1~10), `comment`, `spoiler`만 전달하고 작성자는 API에서 세션의 계정으로 결정합니다. 퀴즈는 `quizVersion`과 `choices`(각 `questionId`, `optionId`)를 제출합니다.

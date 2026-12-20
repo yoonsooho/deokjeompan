@@ -47,7 +47,7 @@ export default async function EpisodePage({ params }: Props) {
           <div className="section-heading"><div><h2 id="discussion-title"><MessageSquare size={23} aria-hidden="true" /> {number}화 감상</h2><p>시청자들이 이 회차에 남긴 이야기예요.</p></div></div>
           <ReviewList reviews={detail.reviews} />
         </section>
-        <ReviewAccess slug={anime.slug} episode={number} />
+        <ReviewAccess slug={anime.slug} hasQuiz={anime.hasQuiz} episode={number} />
       </div>
       <nav className="episode-navigation" aria-label="인접 회차">
         {number > 1 && <Link className="button button-ghost" href={`${animeHref}/episodes/${number - 1}`}>이전 {number - 1}화</Link>}

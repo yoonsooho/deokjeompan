@@ -1,13 +1,16 @@
 import type { AnimeCard } from '@cutlog/contracts';
 
-type CatalogEntry = Omit<AnimeCard, 'average' | 'count'> & {
+export type CatalogEntry = Omit<AnimeCard, 'average' | 'count' | 'hasQuiz'> & {
   description: string;
   aliases: string[];
+  anilistId: number | null;
 };
 
-export const catalog: CatalogEntry[] = [
+/** 처음 실행할 때 DB에 넣는 기본 작품. 이후 작품은 AniList에서 가져온다. */
+export const seedCatalog: CatalogEntry[] = [
   {
     slug: 'frieren',
+    anilistId: 154587,
     title: '장송의 프리렌',
     originalTitle: 'Frieren: Beyond Journey’s End',
     aliases: ['Sousou no Frieren', '葬送のフリーレン', '프리렌'],
@@ -19,6 +22,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     slug: 'dungeon-meshi',
+    anilistId: 153518,
     title: '던전밥',
     originalTitle: 'Delicious in Dungeon',
     aliases: ['Dungeon Meshi', 'ダンジョン飯'],
@@ -30,6 +34,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     slug: 'apothecary-diaries',
+    anilistId: 161645,
     title: '약사의 혼잣말',
     originalTitle: 'The Apothecary Diaries',
     aliases: ['Kusuriya no Hitorigoto', '薬屋のひとりごと'],
@@ -41,6 +46,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     slug: 'bocchi-the-rock',
+    anilistId: 130003,
     title: '봇치 더 록!',
     originalTitle: 'BOCCHI THE ROCK!',
     aliases: ['ぼっち・ざ・ろっく', '봇치더락'],
@@ -52,6 +58,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     slug: 'mob-psycho-100-ii',
+    anilistId: 101338,
     title: '모브사이코 100 II',
     originalTitle: 'Mob Psycho 100 II',
     aliases: ['モブサイコ100', '모브사이코 2기'],
@@ -63,6 +70,7 @@ export const catalog: CatalogEntry[] = [
   },
   {
     slug: 'violet-evergarden',
+    anilistId: 21827,
     title: '바이올렛 에버가든',
     originalTitle: 'Violet Evergarden',
     aliases: ['ヴァイオレット・エヴァーガーデン'],

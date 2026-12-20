@@ -33,7 +33,7 @@ export default async function AnimePage({ params }: Props) {
           <div className="detail-actions">
             <span className="score-panel"><Rating {...anime} /><span>{anime.count}명 참여</span></span>
             <Link className="button button-primary" href="#episodes"><ListVideo size={19} aria-hidden="true" /> 회차 고르기</Link>
-            <Link className="button button-ghost" href={`/anime/${anime.slug}/quiz`}>작품 퀴즈</Link>
+            {anime.hasQuiz && <Link className="button button-ghost" href={`/anime/${anime.slug}/quiz`}>작품 퀴즈</Link>}
           </div>
         </div>
       </section>
@@ -48,7 +48,7 @@ export default async function AnimePage({ params }: Props) {
           <div className="section-heading"><div><h2 id="discussion-title"><MessageSquare size={23} aria-hidden="true" /> 작품 감상</h2><p>작품 전체를 본 시청자의 감상이에요.</p></div></div>
           <ReviewList reviews={anime.reviews} />
         </section>
-        <ReviewAccess slug={anime.slug} />
+        <ReviewAccess slug={anime.slug} hasQuiz={anime.hasQuiz} />
       </div>
     </main>
   </>;

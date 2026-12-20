@@ -4,6 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { AccountsService } from './accounts.service';
+import { AdminController } from './admin.controller';
+import { AnilistClient } from './anilist.client';
+import { CatalogSyncService } from './catalog-sync.service';
+import { CatalogService } from './catalog.service';
 import { AuthController } from './auth.controller';
 import { BadgesService } from './badges.service';
 import { CutlogDatabase } from './database';
@@ -12,8 +16,8 @@ import { QuizController } from './quiz.controller';
 import { ReviewsService } from './reviews.service';
 
 @Module({
-  controllers: [AnimeController, AuthController, QuizController],
-  providers: [CutlogDatabase, AccountsService, BadgesService, ReviewsService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController],
+  providers: [CutlogDatabase, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService],
 })
 export class AppModule {}
 

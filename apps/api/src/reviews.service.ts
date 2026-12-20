@@ -111,7 +111,7 @@ export class ReviewsService {
     return rows.map((row) => ({ ...toReview(row), animeSlug: row.anime_slug, episode: row.episode }));
   }
 
-  save(slug: string, episode: number, account: Account, badge: AnimeBadge, review: ReviewInput): Review {
+  save(slug: string, episode: number, account: Account, badge: AnimeBadge | null, review: ReviewInput): Review {
     const row = this.database.prepare(`
       INSERT INTO reviews (id, anime_slug, episode, viewer_id, account_id, nickname, rating, comment, spoiler, sample, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)

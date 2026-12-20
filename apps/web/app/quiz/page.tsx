@@ -26,7 +26,7 @@ export default async function QuizIndex() {
         <p>작품을 골라 퀴즈를 풀고 뱃지를 모아 보세요.</p>
       </header>
       <div className="quiz-library">
-        {works?.map((anime) => {
+        {works?.filter((anime) => anime.hasQuiz).map((anime) => {
           const badge = badges.find((item) => item.animeSlug === anime.slug);
           return <Link key={anime.slug} href={`/anime/${anime.slug}/quiz`} className="quiz-library-item">
             <div className="quiz-library-cover"><Image src={anime.cover} alt="" fill sizes="74px" /></div>
