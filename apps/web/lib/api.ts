@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import type { AnimeCard, AnimeDetail, AnimeQuiz, EpisodeDetail, LatestReview } from '@cutlog/contracts';
+import type { AnimeCard, AnimeDetail, AnimeQuiz, EpisodeDetail, LatestReview, MyReview } from '@cutlog/contracts';
 
 const apiUrl = (process.env.API_URL || 'http://127.0.0.1:4000/api').replace(/\/$/, '');
 
@@ -29,4 +29,13 @@ export async function getAnimeQuiz(slug: string, headers: { Authorization: strin
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Unable to load quiz (${response.status})`);
   return response.json() as Promise<AnimeQuiz>;
+}
+
+/** 로그인한 회원이 이 작품(episode가 null) 또는 회차에 남긴 리뷰 */
+export async function getMyReview(slug: string, episode: number | null, headers: { Authorization: string }) {
+  const target = `/anime/${encodeURIComponent(slug)}${episode === null ? '' : `/episodes/${episode}`}`;
+  const response = await api(`${target}/reviews/mine`, { headers });
+  if (response.status === 401 || response.status === 404) return null;
+  if (!response.ok) throw new Error(`Unable to load my review (${response.status})`);
+  return (await response.json() as MyReview).review;
 }

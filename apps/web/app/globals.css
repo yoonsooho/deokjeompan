@@ -168,6 +168,9 @@ button:disabled { cursor: wait; }
 .checkbox { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
 .checkbox input { accent-color: var(--accent); }
 .save-button { width: 100%; }
+.review-actions { display: flex; gap: 8px; }
+.review-actions .save-button { flex: 1; width: auto; }
+.delete-button { flex: none; }
 .form-status:not(:empty) { margin-top: 9px; font-weight: 650; font-size: .91rem; }
 .form-status.error { color: #ffafbd; }
 .form-status.success { color: #cef1bb; }

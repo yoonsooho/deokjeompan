@@ -1,28 +1,52 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { PenLine } from 'lucide-react';
-import type { AnimeBadge } from '@cutlog/contracts';
+import { startTransition, useActionState, useState } from 'react';
+import { PenLine, Trash2 } from 'lucide-react';
+import type { AnimeBadge, Review } from '@cutlog/contracts';
 import { QuizBadge } from './quiz-badge';
 import { saveReview, type ReviewState } from '../app/actions';
 
 const initialState: ReviewState = { status: 'idle', message: '' };
 
-export function ReviewForm({ slug, episode, nickname, badge }: {
+export function ReviewForm({ slug, episode, nickname, badge, existing }: {
   slug: string;
   episode: number | null;
   nickname: string;
   badge: AnimeBadge | null;
+  /** 이미 남긴 리뷰가 있으면 폼에 미리 채워서 수정할 수 있게 한다. */
+  existing: Review | null;
 }) {
-  const [state, action, pending] = useActionState(saveReview.bind(null, slug, episode), initialState);
-  const [rating, setRating] = useState<number | null>(null);
-  const [comment, setComment] = useState('');
-  const [spoiler, setSpoiler] = useState(false);
+  const [rating, setRating] = useState<number | null>(existing?.rating ?? null);
+  const [comment, setComment] = useState(existing?.comment ?? '');
+  const [spoiler, setSpoiler] = useState(existing?.spoiler ?? false);
+  const [editing, setEditing] = useState(Boolean(existing));
 
-  return <form className="review-form" action={action}>
-    <div className="form-heading"><PenLine size={20} aria-hidden="true" /><h2 id="review-title">평점과 감상 남기기</h2></div>
+  // 저장하면 "수정" 상태가 되고, 삭제하면 빈 폼으로 돌아간다.
+  const [state, action, pending] = useActionState(async (previous: ReviewState, form: FormData) => {
+    const next = await saveReview(slug, episode, previous, form);
+    if (next.status === 'success') {
+      if (next.deleted) {
+        setRating(null);
+        setComment('');
+        setSpoiler(false);
+        setEditing(false);
+      } else {
+        setEditing(true);
+      }
+    }
+    return next;
+  }, initialState);
+
+  // form의 action 속성으로 제출하면 React가 제출 후 폼을 초기화해서 선택한 평점이 풀린다.
+  // 그래서 onSubmit에서 직접 액션을 부른다. (submitter를 넘겨야 눌린 버튼의 intent 값이 들어간다)
+  return <form className="review-form" onSubmit={(event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => action(form));
+  }}>
+    <div className="form-heading"><PenLine size={20} aria-hidden="true" /><h2 id="review-title">{editing ? '내 평점과 감상 수정하기' : '평점과 감상 남기기'}</h2></div>
     <div className="review-author"><strong>{nickname}</strong>{badge && <QuizBadge badge={badge} compact />}</div>
-    <p className="form-help">다시 저장하면 이 계정의 이전 평가가 수정돼요.</p>
+    <p className="form-help">{editing ? '내용을 고친 뒤 수정하기를 누르면 바로 반영돼요.' : '저장한 뒤에도 언제든 다시 고칠 수 있어요.'}</p>
     <fieldset disabled={pending}>
       <legend>평점</legend>
       <div className="score-choices">
@@ -39,7 +63,21 @@ export function ReviewForm({ slug, episode, nickname, badge }: {
         <label className="checkbox"><input name="spoiler" type="checkbox" checked={spoiler} onChange={(event) => setSpoiler(event.target.checked)} /> 스포일러 포함</label>
         <span className="character-count">{comment.length}/500</span>
       </div>
-      <button className="button button-primary save-button" type="submit">{pending ? '저장 중…' : '저장하기'}</button>
+      <div className="review-actions">
+        <button className="button button-primary save-button" type="submit" name="intent" value="save">
+          {pending ? '저장 중…' : editing ? '수정하기' : '저장하기'}
+        </button>
+        {editing && <button
+          className="button button-ghost delete-button"
+          type="submit"
+          name="intent"
+          value="delete"
+          formNoValidate
+          onClick={(event) => { if (!window.confirm('이 리뷰를 삭제할까요?')) event.preventDefault(); }}
+        >
+          <Trash2 size={16} aria-hidden="true" /> 삭제
+        </button>}
+      </div>
     </fieldset>
     <p aria-live="polite" className={`form-status ${state.status}`}>{state.message}</p>
   </form>;
