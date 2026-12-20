@@ -20,6 +20,8 @@ export function ReviewForm({ slug, episode, nickname, badge, existing }: {
   const [comment, setComment] = useState(existing?.comment ?? '');
   const [spoiler, setSpoiler] = useState(existing?.spoiler ?? false);
   const [editing, setEditing] = useState(Boolean(existing));
+  // 리뷰에는 처음 쓴 그때의 뱃지가 남는다. 수정 중에는 그 뱃지를 보여준다.
+  const shownBadge = editing && existing ? existing.badge : badge;
 
   // 저장하면 "수정" 상태가 되고, 삭제하면 빈 폼으로 돌아간다.
   const [state, action, pending] = useActionState(async (previous: ReviewState, form: FormData) => {
@@ -45,7 +47,7 @@ export function ReviewForm({ slug, episode, nickname, badge, existing }: {
     startTransition(() => action(form));
   }}>
     <div className="form-heading"><PenLine size={20} aria-hidden="true" /><h2 id="review-title">{editing ? '내 평점과 감상 수정하기' : '평점과 감상 남기기'}</h2></div>
-    <div className="review-author"><strong>{nickname}</strong>{badge && <QuizBadge badge={badge} compact />}</div>
+    <div className="review-author"><strong>{nickname}</strong>{shownBadge && <QuizBadge badge={shownBadge} compact />}</div>
     <p className="form-help">{editing ? '내용을 고친 뒤 수정하기를 누르면 바로 반영돼요.' : '저장한 뒤에도 언제든 다시 고칠 수 있어요.'}</p>
     <fieldset disabled={pending}>
       <legend>평점</legend>
