@@ -40,11 +40,9 @@ function toReview(row: ReviewRow): Review {
   };
 }
 
-const reviewsWithBadges = `
-  SELECT reviews.*, quiz_badges.score AS badge_score, quiz_badges.total AS badge_total
-  FROM reviews LEFT JOIN quiz_badges ON quiz_badges.account_id = reviews.account_id
-    AND quiz_badges.anime_slug = reviews.anime_slug
-`;
+// 뱃지는 리뷰를 처음 쓴 그때의 뱃지를 리뷰에 함께 저장해 둔다(badge_score, badge_total).
+// 나중에 퀴즈를 다시 풀어 뱃지가 올라가도 예전 리뷰의 뱃지는 바뀌지 않는다.
+const reviewsWithBadges = 'SELECT * FROM reviews';
 
 @Injectable()
 export class ReviewsService {
@@ -67,6 +65,8 @@ export class ReviewsService {
           spoiler INTEGER NOT NULL CHECK (spoiler IN (0, 1)),
           sample INTEGER NOT NULL CHECK (sample IN (0, 1)),
           updated_at TEXT NOT NULL,
+          badge_score INTEGER,
+          badge_total INTEGER,
           UNIQUE (anime_slug, episode, viewer_id)
         ) STRICT;
         CREATE INDEX IF NOT EXISTS reviews_latest ON reviews (updated_at DESC, id DESC);
@@ -74,6 +74,17 @@ export class ReviewsService {
       const columns = this.database.prepare('PRAGMA table_info(reviews)').all();
       if (!columns.some((column) => column.name === 'account_id')) {
         this.database.exec('ALTER TABLE reviews ADD COLUMN account_id TEXT REFERENCES accounts(id)');
+      }
+      if (!columns.some((column) => column.name === 'badge_score')) {
+        // 뱃지를 리뷰에 저장하기 전에 쓴 리뷰는 당시 뱃지를 알 수 없으니, 지금 가진 뱃지로 한 번 채워 둔다.
+        this.database.exec(`
+          ALTER TABLE reviews ADD COLUMN badge_score INTEGER;
+          ALTER TABLE reviews ADD COLUMN badge_total INTEGER;
+          UPDATE reviews SET
+            badge_score = (SELECT score FROM quiz_badges WHERE quiz_badges.account_id = reviews.account_id AND quiz_badges.anime_slug = reviews.anime_slug),
+            badge_total = (SELECT total FROM quiz_badges WHERE quiz_badges.account_id = reviews.account_id AND quiz_badges.anime_slug = reviews.anime_slug)
+          WHERE account_id IS NOT NULL;
+        `);
       }
       this.database.exec('COMMIT');
     } catch (error) {
@@ -126,19 +137,23 @@ export class ReviewsService {
     return Number(result.changes) > 0;
   }
 
+  /**
+   * 처음 쓸 때는 지금 뱃지를 함께 저장하고, 수정할 때는 내용만 바꾼다.
+   * 그래서 리뷰에는 처음 쓴 그때의 뱃지가 계속 남는다.
+   */
   save(slug: string, episode: number, account: Account, badge: AnimeBadge | null, review: ReviewInput): Review {
     const row = this.database.prepare(`
-      INSERT INTO reviews (id, anime_slug, episode, viewer_id, account_id, nickname, rating, comment, spoiler, sample, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+      INSERT INTO reviews (id, anime_slug, episode, viewer_id, account_id, nickname, rating, comment, spoiler, sample, updated_at, badge_score, badge_total)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
       ON CONFLICT (anime_slug, episode, viewer_id) DO UPDATE SET
         nickname = excluded.nickname, rating = excluded.rating, comment = excluded.comment,
         spoiler = excluded.spoiler, updated_at = excluded.updated_at
       RETURNING *
     `).get(
       randomUUID(), slug, episode, `account:${account.id}`, account.id, account.nickname, review.rating,
-      review.comment, Number(review.spoiler), new Date().toISOString(),
+      review.comment, Number(review.spoiler), new Date().toISOString(), badge?.score ?? null, badge?.total ?? null,
     ) as unknown as ReviewRow;
-    return { ...toReview(row), badge };
+    return toReview(row);
   }
 
   private seed() {
