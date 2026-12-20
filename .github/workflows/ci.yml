@@ -43,3 +43,15 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: ghcr.io/yoonsooho/deokjeompan:${{ github.sha }}
+
+  # CD: 검사와 이미지 발행을 통과한 main 커밋을 EC2에 배포한다. (deploy.yml)
+  # AWS 설정(docs/cd.md)을 마치고 저장소 변수 EC2_INSTANCE_ID를 넣기 전까지는 건너뛴다.
+  deploy:
+    needs: publish
+    if: vars.EC2_INSTANCE_ID != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ github.sha }}
