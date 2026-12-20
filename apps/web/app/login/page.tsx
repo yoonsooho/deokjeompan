@@ -6,7 +6,7 @@ import { internalPath, loginPath } from '../../lib/return-path';
 import { getViewer } from '../../lib/session';
 import { AuthForm } from './auth-form';
 
-export const metadata: Metadata = { title: '로그인' };
+export const metadata: Metadata = { title: '로그인', robots: { index: false } };
 
 type Props = { searchParams: Promise<{ mode?: string | string[]; next?: string | string[] }> };
 

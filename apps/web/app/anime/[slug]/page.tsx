@@ -12,7 +12,11 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const anime = await getAnime((await params).slug);
-  return anime ? { title: `${anime.title} 평점과 감상`, description: anime.description } : {};
+  return anime ? {
+    title: `${anime.title} 평점과 감상`,
+    description: anime.description,
+    alternates: { canonical: `/anime/${anime.slug}` },
+  } : {};
 }
 
 export default async function AnimePage({ params }: Props) {
