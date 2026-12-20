@@ -111,6 +111,21 @@ export class ReviewsService {
     return rows.map((row) => ({ ...toReview(row), animeSlug: row.anime_slug, episode: row.episode }));
   }
 
+  /** 이 계정이 남긴 리뷰 (감상 없이 평점만 남긴 것도 포함) */
+  mine(slug: string, episode: number, account: Account): Review | null {
+    const row = this.database.prepare(`
+      ${reviewsWithBadges} WHERE reviews.anime_slug = ? AND reviews.episode = ? AND reviews.viewer_id = ?
+    `).get(slug, episode, `account:${account.id}`) as unknown as ReviewRow | undefined;
+    return row ? toReview(row) : null;
+  }
+
+  remove(slug: string, episode: number, account: Account): boolean {
+    const result = this.database.prepare(`
+      DELETE FROM reviews WHERE anime_slug = ? AND episode = ? AND viewer_id = ?
+    `).run(slug, episode, `account:${account.id}`);
+    return Number(result.changes) > 0;
+  }
+
   save(slug: string, episode: number, account: Account, badge: AnimeBadge | null, review: ReviewInput): Review {
     const row = this.database.prepare(`
       INSERT INTO reviews (id, anime_slug, episode, viewer_id, account_id, nickname, rating, comment, spoiler, sample, updated_at)

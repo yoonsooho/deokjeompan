@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import type { AnimeCard, AnimeDetail, EpisodeDetail, LatestReview, ScoreSummary } from '@cutlog/contracts';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import type { AnimeCard, AnimeDetail, EpisodeDetail, LatestReview, MyReview, ScoreSummary } from '@cutlog/contracts';
 import { CatalogService, type Anime } from './catalog.service';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
@@ -119,6 +119,48 @@ export class AnimeController {
     const anime = this.catalog.require(slug);
     const episode = parseEpisode(value, anime.episodeCount);
     return this.saveReview(anime, episode, authorization, body);
+  }
+
+  // ── 내 리뷰 불러오기·삭제 (수정은 같은 POST로 다시 저장하면 된다) ──
+
+  @Get('anime/:slug/reviews/mine')
+  myAnimeReview(@Param('slug') slug: string, @Headers('authorization') authorization?: string): MyReview {
+    const anime = this.catalog.require(slug);
+    return { review: this.reviews.mine(anime.slug, 0, this.accounts.requireAccount(authorization)) };
+  }
+
+  @Get('anime/:slug/episodes/:episode/reviews/mine')
+  myEpisodeReview(
+    @Param('slug') slug: string,
+    @Param('episode') value: string,
+    @Headers('authorization') authorization?: string,
+  ): MyReview {
+    const anime = this.catalog.require(slug);
+    const episode = parseEpisode(value, anime.episodeCount);
+    return { review: this.reviews.mine(anime.slug, episode, this.accounts.requireAccount(authorization)) };
+  }
+
+  @Delete('anime/:slug/reviews/mine')
+  @HttpCode(204)
+  deleteAnimeReview(@Param('slug') slug: string, @Headers('authorization') authorization?: string) {
+    const anime = this.catalog.require(slug);
+    this.removeReview(anime.slug, 0, authorization);
+  }
+
+  @Delete('anime/:slug/episodes/:episode/reviews/mine')
+  @HttpCode(204)
+  deleteEpisodeReview(
+    @Param('slug') slug: string,
+    @Param('episode') value: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    const anime = this.catalog.require(slug);
+    this.removeReview(anime.slug, parseEpisode(value, anime.episodeCount), authorization);
+  }
+
+  private removeReview(slug: string, episode: number, authorization: string | undefined) {
+    const account = this.accounts.requireAccount(authorization);
+    if (!this.reviews.remove(slug, episode, account)) throw new NotFoundException('삭제할 리뷰가 없어요.');
   }
 
   private saveReview(anime: Anime, episode: number, authorization: string | undefined, value: unknown) {

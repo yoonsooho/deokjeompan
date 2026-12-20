@@ -26,6 +26,11 @@ export interface Review {
   badge: AnimeBadge | null;
 }
 
+/** 내가 이 작품(또는 회차)에 남긴 리뷰. 아직 없으면 null */
+export interface MyReview {
+  review: Review | null;
+}
+
 export interface LatestReview extends Review {
   animeSlug: string;
   animeTitle: string;
