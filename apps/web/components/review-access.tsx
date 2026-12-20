@@ -4,16 +4,18 @@ import { getMyBadges, getViewer } from '../lib/session';
 import { loginPath, reviewPath } from '../lib/return-path';
 import { ReviewForm } from './review-form';
 
-export async function ReviewAccess({ slug, episode = null }: { slug: string; episode?: number | null }) {
+export async function ReviewAccess({ slug, hasQuiz, episode = null }: { slug: string; hasQuiz: boolean; episode?: number | null }) {
   const account = await getViewer();
   const next = reviewPath(slug, episode);
   const badge = account && (await getMyBadges()).find((item) => item.animeSlug === slug);
+  // 퀴즈가 없는 작품(AniList에서 가져온 작품)은 로그인만 하면 바로 쓸 수 있다.
+  const canReview = account && (badge || !hasQuiz);
 
   return <section id="review" aria-labelledby="review-title">
-    {account && badge ? <ReviewForm slug={slug} episode={episode} nickname={account.nickname} badge={badge} /> :
+    {account && canReview ? <ReviewForm slug={slug} episode={episode} nickname={account.nickname} badge={badge || null} /> :
       <div className="review-form review-gate">
         <div className="form-heading"><LockKeyhole size={20} aria-hidden="true" /><h2 id="review-title">평점과 감상 남기기</h2></div>
-        <p>이 작품의 퀴즈를 마치면 작품과 회차에 평점과 감상을 남길 수 있어요.</p>
+        <p>{hasQuiz ? '이 작품의 퀴즈를 마치면 작품과 회차에 평점과 감상을 남길 수 있어요.' : '로그인하면 작품과 회차에 평점과 감상을 남길 수 있어요.'}</p>
         <Link className="button button-primary" href={account
           ? `/anime/${encodeURIComponent(slug)}/quiz?${new URLSearchParams({ next })}`
           : loginPath(next)}>

@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import type { AnimeCard, AnimeDetail, EpisodeDetail, LatestReview, ScoreSummary } from '@cutlog/contracts';
-import { catalog } from './catalog';
+import { CatalogService, type Anime } from './catalog.service';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
 import { ReviewsService, type ReviewInput } from './reviews.service';
@@ -11,15 +11,9 @@ function normalize(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-function animeCard(entry: (typeof catalog)[number], summary: ScoreSummary = unrated): AnimeCard {
-  const { slug, title, originalTitle, year, genres, episodeCount, cover } = entry;
-  return { slug, title, originalTitle, year, genres, episodeCount, cover, ...summary };
-}
-
-function findAnime(slug: string) {
-  const anime = catalog.find((entry) => entry.slug === slug);
-  if (!anime) throw new NotFoundException('작품을 찾을 수 없어요.');
-  return anime;
+function animeCard(entry: Anime, summary: ScoreSummary = unrated): AnimeCard {
+  const { slug, title, originalTitle, year, genres, episodeCount, cover, hasQuiz } = entry;
+  return { slug, title, originalTitle, year, genres, episodeCount, cover, hasQuiz, ...summary };
 }
 
 function parseEpisode(value: string, episodeCount: number) {
@@ -48,6 +42,7 @@ export class AnimeController {
     private readonly reviews: ReviewsService,
     private readonly accounts: AccountsService,
     private readonly badges: BadgesService,
+    private readonly catalog: CatalogService,
   ) {}
 
   @Get('health')
@@ -59,7 +54,7 @@ export class AnimeController {
   list(@Query('q') query?: string, @Query('genre') genre?: string, @Query('sort') sort?: string): AnimeCard[] {
     const term = typeof query === 'string' ? normalize(query.slice(0, 120)) : '';
     const summaries = this.reviews.summaries(0);
-    const works = catalog
+    const works = this.catalog.list()
       .filter((anime) => !genre || anime.genres.includes(genre))
       .filter((anime) => !term || [anime.title, anime.originalTitle, ...anime.aliases, ...anime.genres]
         .some((value) => normalize(value).includes(term)))
@@ -75,15 +70,15 @@ export class AnimeController {
 
   @Get('reviews/recent')
   latest(): LatestReview[] {
-    return this.reviews.latest().map((review) => ({
-      ...review,
-      animeTitle: findAnime(review.animeSlug).title,
-    }));
+    return this.reviews.latest().flatMap((review) => {
+      const anime = this.catalog.find(review.animeSlug);
+      return anime ? [{ ...review, animeTitle: anime.title }] : [];
+    });
   }
 
   @Get('anime/:slug')
   detail(@Param('slug') slug: string): AnimeDetail {
-    const anime = findAnime(slug);
+    const anime = this.catalog.require(slug);
     const summaries = this.reviews.summaries();
     return {
       ...animeCard(anime, summaries.get(`${slug}/0`)),
@@ -98,7 +93,7 @@ export class AnimeController {
 
   @Get('anime/:slug/episodes/:episode')
   episode(@Param('slug') slug: string, @Param('episode') value: string): EpisodeDetail {
-    const anime = findAnime(slug);
+    const anime = this.catalog.require(slug);
     const episode = parseEpisode(value, anime.episodeCount);
     const summaries = this.reviews.summaries();
     return {
@@ -111,8 +106,7 @@ export class AnimeController {
 
   @Post('anime/:slug/reviews')
   rateAnime(@Param('slug') slug: string, @Headers('authorization') authorization: string | undefined, @Body() value: unknown) {
-    findAnime(slug);
-    return this.saveReview(slug, 0, authorization, value);
+    return this.saveReview(this.catalog.require(slug), 0, authorization, value);
   }
 
   @Post('anime/:slug/episodes/:episode/reviews')
@@ -122,15 +116,16 @@ export class AnimeController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: unknown,
   ) {
-    const anime = findAnime(slug);
+    const anime = this.catalog.require(slug);
     const episode = parseEpisode(value, anime.episodeCount);
-    return this.saveReview(slug, episode, authorization, body);
+    return this.saveReview(anime, episode, authorization, body);
   }
 
-  private saveReview(slug: string, episode: number, authorization: string | undefined, value: unknown) {
+  private saveReview(anime: Anime, episode: number, authorization: string | undefined, value: unknown) {
     const account = this.accounts.requireAccount(authorization);
-    const badge = this.badges.get(account.id, slug);
-    if (!badge) throw new ForbiddenException('이 작품의 퀴즈를 먼저 완료해 주세요.');
-    return this.reviews.save(slug, episode, account, badge, validateReview(value));
+    const badge = this.badges.get(account.id, anime.slug);
+    // 퀴즈가 있는 작품만 퀴즈를 먼저 풀어야 한다. AniList에서 가져온 작품은 퀴즈가 없어 바로 쓸 수 있다.
+    if (anime.hasQuiz && !badge) throw new ForbiddenException('이 작품의 퀴즈를 먼저 완료해 주세요.');
+    return this.reviews.save(anime.slug, episode, account, badge, validateReview(value));
   }
 }

@@ -11,6 +11,8 @@ export interface AnimeCard extends ScoreSummary {
   genres: string[];
   episodeCount: number;
   cover: string;
+  /** 퀴즈가 있는 작품만 퀴즈를 풀어야 리뷰를 쓸 수 있다. */
+  hasQuiz: boolean;
 }
 
 export interface Review {
@@ -103,4 +105,21 @@ export interface QuizResult {
   badge: AnimeBadge;
   bestBadge: AnimeBadge;
   feedback: QuizFeedback[];
+}
+
+/** 관리자 페이지에서 AniList 검색 결과로 보여주는 후보 작품 */
+export interface AnilistCandidate {
+  anilistId: number;
+  title: string;
+  originalTitle: string;
+  year: number | null;
+  format: string | null;
+  episodeCount: number;
+  cover: string;
+  /** 이미 덕점판에 있는 작품이면 그 slug */
+  importedSlug: string | null;
+}
+
+export interface CatalogRefreshResult {
+  updated: number;
 }

@@ -12,6 +12,7 @@ services:
       API_HOST: 0.0.0.0
       DATABASE_PATH: /app/data/cutlog.sqlite
       SEED_SAMPLE_REVIEWS: "false"
+      ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
     volumes:
       - database:/app/data
 

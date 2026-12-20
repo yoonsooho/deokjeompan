@@ -12,7 +12,7 @@ export function ReviewForm({ slug, episode, nickname, badge }: {
   slug: string;
   episode: number | null;
   nickname: string;
-  badge: AnimeBadge;
+  badge: AnimeBadge | null;
 }) {
   const [state, action, pending] = useActionState(saveReview.bind(null, slug, episode), initialState);
   const [rating, setRating] = useState<number | null>(null);
@@ -21,7 +21,7 @@ export function ReviewForm({ slug, episode, nickname, badge }: {
 
   return <form className="review-form" action={action}>
     <div className="form-heading"><PenLine size={20} aria-hidden="true" /><h2 id="review-title">평점과 감상 남기기</h2></div>
-    <div className="review-author"><strong>{nickname}</strong><QuizBadge badge={badge} compact /></div>
+    <div className="review-author"><strong>{nickname}</strong>{badge && <QuizBadge badge={badge} compact />}</div>
     <p className="form-help">다시 저장하면 이 계정의 이전 평가가 수정돼요.</p>
     <fieldset disabled={pending}>
       <legend>평점</legend>

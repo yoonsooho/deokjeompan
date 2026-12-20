@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AnimeBadge, EarnedBadge } from '@cutlog/contracts';
-import { catalog } from './catalog';
+import { CatalogService } from './catalog.service';
 import { CutlogDatabase } from './database';
 
 interface BadgeRow {
@@ -20,7 +20,7 @@ export function badgeFromScore(score: number, total: number): AnimeBadge {
 
 @Injectable()
 export class BadgesService {
-  constructor(private readonly storage: CutlogDatabase) {}
+  constructor(private readonly storage: CutlogDatabase, private readonly catalog: CatalogService) {}
 
   get(accountId: string, slug: string): AnimeBadge | null {
     const row = this.storage.connection.prepare(`
@@ -35,7 +35,7 @@ export class BadgesService {
       WHERE account_id = ? ORDER BY earned_at DESC, anime_slug
     `).all(accountId) as unknown as BadgeRow[];
     return rows.flatMap((row) => {
-      const anime = catalog.find((entry) => entry.slug === row.anime_slug);
+      const anime = this.catalog.find(row.anime_slug);
       return anime ? [{
         ...badgeFromScore(row.score, row.total),
         animeSlug: anime.slug,
