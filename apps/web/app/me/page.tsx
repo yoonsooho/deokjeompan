@@ -9,7 +9,7 @@ import { loginPath } from '../../lib/return-path';
 import { getMyBadges, getViewer } from '../../lib/session';
 import { signOut } from '../login/actions';
 
-export const metadata: Metadata = { title: '내 뱃지' };
+export const metadata: Metadata = { title: '내 뱃지', robots: { index: false } };
 
 export default async function Me() {
   const account = await getViewer();

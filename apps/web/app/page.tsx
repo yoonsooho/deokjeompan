@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CirclePlay, ListFilter, MessageSquare, SearchX, Sparkles } from 'lucide-react';
@@ -6,6 +7,9 @@ import { Rating, ReviewCard } from '../components/reviews';
 import { getAnime, getAnimeList, getRecentReviews } from '../lib/api';
 
 const genres = ['판타지', '모험', '드라마', '미스터리', '음악', '액션'] as const;
+
+// 검색어·정렬이 붙은 주소(?q=, ?sort=)도 홈 하나로 인식되게 한다.
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

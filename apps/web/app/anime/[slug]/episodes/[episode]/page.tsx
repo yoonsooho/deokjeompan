@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return detail ? {
     title: `${detail.anime.title} ${detail.number}화 평점과 감상`,
     description: `${detail.anime.title} ${detail.number}화의 평점과 시청자 감상을 확인해 보세요.`,
+    alternates: { canonical: `/anime/${detail.anime.slug}/episodes/${detail.number}` },
   } : {};
 }
 
