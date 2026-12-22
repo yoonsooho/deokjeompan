@@ -33,12 +33,20 @@
 .board-discussion h2 { display: flex; align-items: center; gap: 8px; font-size: 1.35rem; }
 .board-discussion h2 svg { color: var(--coral); }
 .comment-list { margin: 10px 0 0; padding: 0; list-style: none; }
-.comment-list li { padding: 14px 0; border-bottom: 1.5px solid #e3eef5; }
+.comment-list > li { padding: 14px 0; border-bottom: 1.5px solid #e3eef5; }
 .comment-list li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .92rem; }
 .comment-list time { color: var(--muted); font-size: .84rem; }
 .comment-list .text-button { margin-left: auto; }
 .comment-list p { margin-top: 4px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-deleted { color: var(--muted); }
+.reply-button { margin: 2px 0 0 -5px; }
+.comment-list .reply-button { margin-left: -5px; }
+.reply-list { display: grid; gap: 12px; margin: 10px 0 2px; padding: 13px 15px; border-radius: 14px; background: #f1f8fd; list-style: none; }
+.reply-list li { min-width: 0; }
+.comment-buttons { display: flex; gap: 8px; }
 .comment-form { margin-top: 18px; }
+.comment-list .comment-form { margin: 10px 0 6px; }
+.comment-list .comment-form .form-status:empty { margin: 0; }
 .comment-form fieldset, .post-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .comment-form textarea { display: block; width: 100%; padding: 12px 14px; border: 1.5px solid #8fa9bb; border-radius: 14px; background: var(--raised); color: var(--text); resize: vertical; }
 .comment-form textarea:focus { outline: 3px solid var(--sun); background: #fff; }

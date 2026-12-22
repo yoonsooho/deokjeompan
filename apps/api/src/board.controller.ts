@@ -87,14 +87,25 @@ export class BoardController {
     const account = this.accounts.requireAccount(authorization);
     const kind = parseKind(value);
     this.requireItem(kind, id);
-    return { id: this.board.addComment(kind, id, account, text(body, 'body', '댓글을', 500)) };
+    const comment = text(body, 'body', '댓글을', 500);
+    return { id: this.board.addComment(kind, id, account, comment, this.replyParent(kind, id, body)) };
   }
 
   @Delete('comments/:id')
   @HttpCode(204)
   removeComment(@Param('id') id: string, @Headers('authorization') authorization?: string) {
-    this.requireOwner(this.board.commentAuthor(id), authorization, '댓글');
-    this.board.removeComment(id);
+    const comment = this.board.findComment(id);
+    this.requireOwner(comment?.account_id ?? null, authorization, '댓글');
+    if (comment) this.board.removeComment(comment);
+  }
+
+  /** 답글이면 묶음의 맨 위 댓글 id. 답글에 단 답글도 같은 묶음으로 모은다. */
+  private replyParent(kind: BoardKind, targetId: string, body: unknown): string | null {
+    const parentId = (body as Record<string, unknown>).parentId;
+    if (parentId === undefined || parentId === null) return null;
+    const parent = typeof parentId === 'string' ? this.board.findComment(parentId) : null;
+    if (!parent || parent.kind !== kind || parent.target_id !== targetId) throw new NotFoundException('답글을 달 댓글이 없어요.');
+    return parent.parent_id ?? parent.id;
   }
 
   private requireItem(kind: BoardKind, id: string) {

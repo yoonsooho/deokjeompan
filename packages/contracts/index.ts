@@ -169,6 +169,10 @@ export interface BoardComment {
   body: string;
   createdAt: string;
   canDelete: boolean;
+  /** 답글이 남아 있어서 자리만 남긴 삭제된 댓글 */
+  deleted: boolean;
+  /** 답글은 한 단계만 있다. 답글에 단 답글도 같은 목록에 들어온다. */
+  replies: BoardComment[];
 }
 
 export interface BoardDetail {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Send, Trash2 } from 'lucide-react';
+import { CornerDownRight, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import type { BoardKind } from '@cutlog/contracts';
@@ -35,8 +35,17 @@ export function PostForm({ id = null, title: initialTitle = '', body: initialBod
   </form>;
 }
 
-export function CommentForm({ kind, id }: { kind: BoardKind; id: string }) {
-  const [body, setBody] = useState('');
+type CommentTarget = { kind: BoardKind; id: string };
+
+export function CommentForm({ kind, id, parentId = null, mention = '', onDone }: CommentTarget & {
+  /** 답글을 달 댓글 */
+  parentId?: string | null;
+  mention?: string;
+  onDone?: () => void;
+}) {
+  const [body, setBody] = useState(mention);
+  const label = parentId ? '답글' : '댓글';
+  const fieldId = `comment-body${parentId ? `-${parentId}` : ''}`;
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
@@ -44,19 +53,33 @@ export function CommentForm({ kind, id }: { kind: BoardKind; id: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await addComment(kind, id, form);
+      const result = await addComment(kind, id, parentId, form);
       setError(result.status === 'error' ? result.message : '');
-      if (result.status === 'success') setBody('');
+      if (result.status !== 'success') return;
+      setBody('');
+      onDone?.();
     });
   }}>
     <fieldset disabled={pending}>
-      <label className="sr-only" htmlFor="comment-body">댓글</label>
-      <textarea id="comment-body" name="body" required maxLength={500} rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder="댓글을 남겨 보세요." />
+      <label className="sr-only" htmlFor={fieldId}>{label}</label>
+      <textarea id={fieldId} autoFocus={parentId !== null} onFocus={(event) => event.target.setSelectionRange(body.length, body.length)} name="body" required maxLength={500} rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder={`${label}을 남겨 보세요.`} />
       <div><span className="character-count">{body.length}/500</span>
-        <button className="button button-primary" type="submit"><Send size={16} aria-hidden="true" /> {pending ? '남기는 중…' : '댓글 남기기'}</button></div>
+        <span className="comment-buttons">
+          {onDone && <button className="button button-ghost" type="button" onClick={onDone}>취소</button>}
+          <button className="button button-primary" type="submit"><Send size={16} aria-hidden="true" /> {pending ? '남기는 중…' : `${label} 남기기`}</button>
+        </span></div>
     </fieldset>
     <p className="form-status error" role="status">{error}</p>
   </form>;
+}
+
+/** 답글 버튼. 누르면 그 자리에 입력칸이 열린다. */
+export function ReplyButton({ kind, id, commentId, mention = '' }: CommentTarget & { commentId: string; mention?: string }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <CommentForm kind={kind} id={id} parentId={commentId} mention={mention} onDone={() => setOpen(false)} />;
+  return <button type="button" className="text-button reply-button" data-mention={mention} onClick={() => setOpen(true)}>
+    <CornerDownRight size={15} aria-hidden="true" /> 답글
+  </button>;
 }
 
 /** 한 번 더 확인하고 지우는 버튼 */

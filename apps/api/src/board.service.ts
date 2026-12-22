@@ -27,9 +27,18 @@ interface PostRow {
   comment_count: number;
 }
 
+export interface CommentRow {
+  id: string;
+  kind: BoardKind;
+  target_id: string;
+  account_id: string;
+  parent_id: string | null;
+  deleted: number;
+}
+
 const selectPost = `
   SELECT posts.*, accounts.nickname,
-    (SELECT COUNT(*) FROM comments WHERE kind = 'posts' AND target_id = posts.id) AS comment_count
+    (SELECT COUNT(*) FROM comments WHERE kind = 'posts' AND target_id = posts.id AND deleted = 0) AS comment_count
   FROM posts JOIN accounts ON accounts.id = posts.account_id
 `;
 
@@ -105,31 +114,48 @@ export class BoardService {
     this.database.prepare('DELETE FROM posts WHERE id = ?').run(id);
   }
 
+  /** 댓글을 오래된 순으로, 답글은 각 댓글 안에 묶어서 */
   comments(kind: BoardKind, id: string, viewer: Account | null, admin: boolean): BoardComment[] {
     const rows = this.database.prepare(`
-      SELECT comments.id, comments.account_id, comments.body, comments.created_at, accounts.nickname
-      FROM comments JOIN accounts ON accounts.id = comments.account_id
+      SELECT comments.*, accounts.nickname FROM comments JOIN accounts ON accounts.id = comments.account_id
       WHERE kind = ? AND target_id = ? ORDER BY comments.created_at, comments.rowid
-    `).all(kind, id) as unknown as { id: string; account_id: string; body: string; created_at: string; nickname: string }[];
-    return rows.map((row) => ({
-      id: row.id, nickname: row.nickname, body: row.body, createdAt: row.created_at,
-      canDelete: admin || row.account_id === viewer?.id,
-    }));
+    `).all(kind, id) as unknown as (CommentRow & { body: string; created_at: string; nickname: string })[];
+    const toComment = (row: (typeof rows)[number]): BoardComment => ({
+      id: row.id,
+      // 삭제된 댓글은 누가 무엇을 썼는지 내보내지 않는다.
+      nickname: row.deleted ? '' : row.nickname,
+      body: row.deleted ? '' : row.body,
+      createdAt: row.created_at,
+      canDelete: !row.deleted && (admin || row.account_id === viewer?.id),
+      deleted: Boolean(row.deleted),
+      replies: rows.filter((reply) => reply.parent_id === row.id).map(toComment),
+    });
+    return rows.filter((row) => row.parent_id === null).map(toComment);
   }
 
-  addComment(kind: BoardKind, targetId: string, account: Account, body: string): string {
+  findComment(id: string): CommentRow | null {
+    const row = this.database.prepare('SELECT * FROM comments WHERE id = ? AND deleted = 0').get(id) as unknown as CommentRow | undefined;
+    return row ?? null;
+  }
+
+  addComment(kind: BoardKind, targetId: string, account: Account, body: string, parentId: string | null): string {
     const id = randomUUID();
-    this.database.prepare('INSERT INTO comments (id, kind, target_id, account_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(id, kind, targetId, account.id, body, new Date().toISOString());
+    this.database.prepare('INSERT INTO comments (id, kind, target_id, account_id, body, created_at, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, kind, targetId, account.id, body, new Date().toISOString(), parentId);
     return id;
   }
 
-  commentAuthor(id: string): string | null {
-    const row = this.database.prepare('SELECT account_id FROM comments WHERE id = ?').get(id) as unknown as { account_id: string } | undefined;
-    return row?.account_id ?? null;
-  }
-
-  removeComment(id: string) {
+  /** 답글이 있으면 자리만 남기고, 없으면 완전히 지운다. 자리만 남은 댓글의 마지막 답글이 지워지면 그 자리도 지운다. */
+  removeComment({ id, parent_id: parentId }: CommentRow) {
+    const hasReplies = this.database.prepare('SELECT 1 FROM comments WHERE parent_id = ?').get(id);
+    if (hasReplies) {
+      this.database.prepare("UPDATE comments SET deleted = 1, body = '' WHERE id = ?").run(id);
+      return;
+    }
     this.database.prepare('DELETE FROM comments WHERE id = ?').run(id);
+    if (parentId) {
+      this.database.prepare('DELETE FROM comments WHERE id = ? AND deleted = 1 AND NOT EXISTS (SELECT 1 FROM comments AS replies WHERE replies.parent_id = ?)')
+        .run(parentId, parentId);
+    }
   }
 }

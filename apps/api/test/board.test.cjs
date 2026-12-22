@@ -71,6 +71,25 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   const asWriter = (await call('GET', postPath, writer)).body;
   assert.deepEqual([asWriter.canEdit, asWriter.canDelete, asWriter.comments[0].canDelete], [true, true, false]);
 
+  // 답글: 답글에 단 답글도 같은 묶음에 들어간다. 다른 글의 댓글에는 달 수 없다.
+  const rootId = asReader.comments[0].id;
+  const reply = await call('POST', postPath + '/comments', writer, { body: '고마워요', parentId: rootId });
+  assert.equal(reply.status, 201);
+  const nested = await call('POST', postPath + '/comments', reader, { body: '@글쓴이 천만에요', parentId: reply.body.id });
+  assert.equal((await call('POST', reviewPath + '/comments', writer, { body: 'x', parentId: rootId })).status, 404);
+  const thread = (await call('GET', postPath)).body;
+  assert.equal(thread.item.commentCount, 3);
+  assert.deepEqual(thread.comments.map((item) => [item.body, item.replies.map((child) => child.body)]), [['던전밥이요', ['고마워요', '@글쓴이 천만에요']]]);
+  // 답글이 있는 댓글을 지우면 자리만 남고, 답글이 모두 지워지면 자리도 사라진다.
+  assert.equal((await call('DELETE', '/board/comments/' + rootId, writer)).status, 403);
+  assert.equal((await call('DELETE', '/board/comments/' + rootId, reader)).status, 204);
+  const kept = (await call('GET', postPath, reader)).body;
+  assert.deepEqual([kept.item.commentCount, kept.comments[0].deleted, kept.comments[0].body, kept.comments[0].nickname, kept.comments[0].canDelete], [2, true, '', '', false]);
+  assert.equal((await call('POST', postPath + '/comments', writer, { body: 'x', parentId: rootId })).status, 404);
+  await call('DELETE', '/board/comments/' + reply.body.id, writer);
+  await call('DELETE', '/board/comments/' + nested.body.id, reader);
+  assert.deepEqual((await call('GET', postPath)).body.comments, []);
+
   // 리뷰를 수정해도 댓글은 남는다.
   assert.equal((await call('POST', '/anime/frieren/episodes/3/reviews', writer, review(10, '다시 봐도 최고'))).body.commentCount, 1);
 
@@ -81,8 +100,6 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   const edited = (await call('GET', postPath)).body.item;
   assert.equal(edited.title, '제목 수정');
   assert.ok(edited.editedAt);
-  assert.equal((await call('DELETE', '/board/comments/' + asReader.comments[0].id, writer)).status, 403);
-  assert.equal((await call('DELETE', '/board/comments/' + asReader.comments[0].id, reader)).status, 204);
   assert.equal((await call('DELETE', postPath, reader)).status, 403);
   assert.equal((await call('DELETE', postPath, boss)).status, 204);
   assert.equal((await call('GET', postPath)).status, 404);

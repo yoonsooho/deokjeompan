@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MessageCircle, PenLine } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import type { BoardItem } from '@cutlog/contracts';
+import type { BoardComment, BoardItem } from '@cutlog/contracts';
 import { QuizBadge } from '../../../../components/quiz-badge';
 import { Rating } from '../../../../components/reviews';
 import { SessionHeader } from '../../../../components/session-header';
 import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
 import { getBoardItem, getViewer } from '../../../../lib/session';
-import { CommentForm, DeleteButton } from '../../forms';
+import { CommentForm, DeleteButton, ReplyButton } from '../../forms';
 import '../../board.css';
 
 type Props = { params: Promise<{ kind: string; id: string }> };
@@ -33,11 +33,16 @@ export default async function BoardItemPage({ params }: Props) {
   const review = item.kind === 'reviews' ? item : null;
   const path = `/board/${item.kind}/${item.id}`;
   const time = review ? review.updatedAt : item.kind === 'posts' ? item.createdAt : '';
-  const list = <ul className="comment-list">{comments.map((comment) => <li key={comment.id}>
-    <div><strong>{comment.nickname}</strong><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
-      {comment.canDelete && <DeleteButton target="comment" id={comment.id} />}</div>
-    <p>{comment.body}</p>
-  </li>)}</ul>;
+  const renderComment = (comment: BoardComment, reply = false) => <li key={comment.id}>
+    {comment.deleted ? <p className="comment-deleted">삭제된 댓글이에요.</p> : <>
+      <div><strong>{comment.nickname}</strong><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
+        {comment.canDelete && <DeleteButton target="comment" id={comment.id} />}</div>
+      <p>{comment.body}</p>
+      {viewer && <ReplyButton kind={item.kind} id={item.id} commentId={comment.id} mention={reply ? `@${comment.nickname} ` : ''} />}
+    </>}
+    {comment.replies.length > 0 && <ul className="reply-list">{comment.replies.map((child) => renderComment(child, true))}</ul>}
+  </li>;
+  const list = <ul className="comment-list">{comments.map((comment) => renderComment(comment))}</ul>;
 
   return <>
     <SessionHeader current="board" />
@@ -66,7 +71,7 @@ export default async function BoardItemPage({ params }: Props) {
         </div>
       </article>
       <section className="board-discussion" aria-labelledby="comments-title">
-        <h2 id="comments-title"><MessageCircle size={21} aria-hidden="true" /> 댓글 {comments.length}</h2>
+        <h2 id="comments-title"><MessageCircle size={21} aria-hidden="true" /> 댓글 {item.commentCount}</h2>
         {comments.length > 0 && (review?.spoiler
           ? <details className="spoiler"><summary>댓글에도 스포일러가 있을 수 있어요. 눌러서 보기</summary>{list}</details>
           : list)}

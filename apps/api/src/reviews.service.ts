@@ -45,7 +45,7 @@ function toReview(row: ReviewRow): Review {
 // 뱃지는 리뷰를 처음 쓴 그때의 뱃지를 리뷰에 함께 저장해 둔다(badge_score, badge_total).
 // 나중에 퀴즈를 다시 풀어 뱃지가 올라가도 예전 리뷰의 뱃지는 바뀌지 않는다.
 const reviewsWithBadges = `
-  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id) AS comment_count
+  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id AND deleted = 0) AS comment_count
   FROM reviews
 `;
 
