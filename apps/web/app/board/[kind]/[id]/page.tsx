@@ -1,0 +1,78 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { MessageCircle, PenLine } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import type { BoardItem } from '@cutlog/contracts';
+import { QuizBadge } from '../../../../components/quiz-badge';
+import { Rating } from '../../../../components/reviews';
+import { SessionHeader } from '../../../../components/session-header';
+import { koreanTime } from '../../../../lib/date';
+import { loginPath } from '../../../../lib/return-path';
+import { getBoardItem, getViewer } from '../../../../lib/session';
+import { CommentForm, DeleteButton } from '../../forms';
+import '../../board.css';
+
+type Props = { params: Promise<{ kind: string; id: string }> };
+
+function heading(item: BoardItem) {
+  if (item.kind === 'posts') return item.title;
+  return `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { kind, id } = await params;
+  const detail = await getBoardItem(kind, id);
+  return detail ? { title: heading(detail.item), alternates: { canonical: `/board/${kind}/${id}` } } : {};
+}
+
+export default async function BoardItemPage({ params }: Props) {
+  const { kind, id } = await params;
+  const [detail, viewer] = await Promise.all([getBoardItem(kind, id), getViewer()]);
+  if (!detail) notFound();
+  const { item, comments } = detail;
+  const review = item.kind === 'reviews' ? item : null;
+  const path = `/board/${item.kind}/${item.id}`;
+  const time = review ? review.updatedAt : item.kind === 'posts' ? item.createdAt : '';
+  const list = <ul className="comment-list">{comments.map((comment) => <li key={comment.id}>
+    <div><strong>{comment.nickname}</strong><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
+      {comment.canDelete && <DeleteButton target="comment" id={comment.id} />}</div>
+    <p>{comment.body}</p>
+  </li>)}</ul>;
+
+  return <>
+    <SessionHeader current="board" />
+    <main className="wrap calm-main board-main">
+      <nav className="breadcrumbs" aria-label="현재 위치">
+        <Link href="/board">게시판</Link><span aria-hidden="true">/</span>
+        <Link href={`/board?type=${item.kind}`}>{review ? '애니 리뷰' : '자유게시판'}</Link>
+      </nav>
+      <article className="board-article">
+        <h1>{heading(item)}</h1>
+        <div className="board-meta">
+          <strong>{item.nickname}</strong>
+          {review?.badge && <QuizBadge badge={review.badge} compact />}
+          {review?.sample && <span>샘플</span>}
+          <time dateTime={time}>{koreanTime(time)}</time>
+          {item.kind === 'posts' && item.editedAt && <span>수정됨</span>}
+          {review && <Rating average={review.rating} count={1} />}
+        </div>
+        {review?.spoiler
+          ? <details className="spoiler"><summary>스포일러가 포함된 감상 보기</summary><p className="board-body">{review.comment}</p></details>
+          : <p className="board-body">{review ? review.comment || '평점만 남긴 감상이에요.' : item.kind === 'posts' && item.body}</p>}
+        <div className="board-tools">
+          {review && <Link className="button button-ghost" href={`/anime/${review.animeSlug}${review.episode ? `/episodes/${review.episode}` : ''}`}>{review.episode ? '이 회차 보기' : '이 작품 보기'}</Link>}
+          {detail.canEdit && <Link className="text-button" href={`${path}/edit`}><PenLine size={15} aria-hidden="true" /> 수정</Link>}
+          {detail.canDelete && <DeleteButton target="post" id={item.id} />}
+        </div>
+      </article>
+      <section className="board-discussion" aria-labelledby="comments-title">
+        <h2 id="comments-title"><MessageCircle size={21} aria-hidden="true" /> 댓글 {comments.length}</h2>
+        {comments.length > 0 && (review?.spoiler
+          ? <details className="spoiler"><summary>댓글에도 스포일러가 있을 수 있어요. 눌러서 보기</summary>{list}</details>
+          : list)}
+        {viewer ? <CommentForm kind={item.kind} id={item.id} />
+          : <p className="comment-gate"><Link className="subtle-link" href={loginPath(path)}>로그인하고 댓글 남기기</Link></p>}
+      </section>
+    </main>
+  </>;
+}

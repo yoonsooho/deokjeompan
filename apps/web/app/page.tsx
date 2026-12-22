@@ -92,7 +92,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         </div> : <div className="empty-state"><SearchX size={30} aria-hidden="true" /><p>조건에 맞는 작품이 없어요.</p><Link className="subtle-link" href="/#works">전체 작품 보기</Link></div>}
       </section>
       <section id="recent" className="section recent-section" aria-labelledby="recent-title">
-        <div className="section-heading"><div><h2 id="recent-title">최근 감상</h2><p>다른 사람들은 어떤 장면을 기억하고 있을까요?</p></div></div>
+        <div className="section-heading"><div><h2 id="recent-title">최근 감상</h2><p>다른 사람들은 어떤 장면을 기억하고 있을까요?</p></div><Link className="subtle-link" href="/board"><MessageSquare size={17} aria-hidden="true" /> 게시판 보기</Link></div>
         {recent?.length
           ? <div className="recent-grid">{recent.map((review) => <ReviewCard key={review.id} review={review} source={review} />)}</div>
           : <div className="empty-state"><p>아직 등록된 감상이 없어요.</p></div>}

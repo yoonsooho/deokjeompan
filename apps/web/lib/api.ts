@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import type { AnimeCard, AnimeDetail, AnimeQuiz, EpisodeDetail, LatestReview, MyReview } from '@cutlog/contracts';
+import type { AnimeCard, AnimeDetail, AnimeEpisodes, AnimeQuiz, BoardDetail, BoardPage, EpisodeDetail, LatestReview, MyReview } from '@cutlog/contracts';
 
 const apiUrl = (process.env.API_URL || 'http://127.0.0.1:4000/api').replace(/\/$/, '');
 
@@ -22,6 +22,8 @@ export const getAnime = cache((slug: string) => get<AnimeDetail>(`/anime/${encod
 export const getEpisode = cache((slug: string, episode: string) =>
   get<EpisodeDetail>(`/anime/${encodeURIComponent(slug)}/episodes/${encodeURIComponent(episode)}`),
 );
+export const getAllEpisodes = () => get<AnimeEpisodes[]>('/episodes');
+export const getBoard = (filters: Record<string, string>) => get<BoardPage>(`/board?${new URLSearchParams(filters)}`);
 export const getRecentReviews = () => get<LatestReview[]>('/reviews/recent');
 
 export async function getAnimeQuiz(slug: string, headers: { Authorization: string }) {

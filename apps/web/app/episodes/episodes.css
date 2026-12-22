@@ -1,0 +1,24 @@
+.episodes-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .88rem; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 16px; height: 16px; border: 1.5px solid var(--line); border-radius: 5px; }
+.episodes-row { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; padding: 18px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--surface); }
+.episodes-row + .episodes-row { margin-top: 14px; }
+.episodes-work { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.episodes-work > span:last-child { min-width: 0; }
+.episodes-work h2 { font-size: 1.2rem; margin-bottom: 7px; }
+.episodes-work:hover h2 { color: var(--accent); }
+.episodes-work .rating { border-width: 0; font-size: .95rem; }
+.episodes-cover { position: relative; flex: 0 0 62px; aspect-ratio: 2 / 2.84; overflow: hidden; border-radius: 11px; background: var(--raised); }
+.episodes-cover img { object-fit: cover; }
+.episodes-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.episodes-tiles a { display: grid; justify-items: center; padding: 6px 2px 7px; border: 1.5px solid transparent; border-radius: 12px; transition: transform .2s, border-color .15s; }
+.episodes-tiles a:hover { transform: translateY(-3px); border-color: var(--text); }
+.episodes-tiles span { font-size: .8rem; }
+.episodes-tiles strong { font: 400 1.15rem/1.15 var(--display); }
+.best { background: var(--sun); } .good { background: #a5edc8; } .soso { background: #bfe6fb; } .low { background: #ffc6cf; }
+.none { background: #f3f5fa; color: var(--muted); }
+@media (max-width: 760px) {
+  .episodes-row { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 15px; }
+  .episodes-cover { flex-basis: 48px; }
+}

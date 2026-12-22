@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { MessageCircle, Star } from 'lucide-react';
 import Link from 'next/link';
 import { Duck } from './duck';
 import { QuizBadge } from './quiz-badge';
@@ -28,6 +28,7 @@ export function ReviewCard({ review, source }: { review: Review; source?: Latest
     {review.spoiler
       ? <details className="spoiler"><summary>스포일러가 포함된 감상 보기</summary><p>{review.comment}</p></details>
       : <p>{review.comment}</p>}
+    <Link className="comment-link" href={`/board/reviews/${review.id}`}><MessageCircle size={16} aria-hidden="true" /> 댓글 {review.commentCount}</Link>
   </article>;
 }
 

@@ -36,6 +36,27 @@ export class CutlogDatabase implements OnModuleDestroy {
         earned_at TEXT NOT NULL,
         PRIMARY KEY (account_id, anime_slug)
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS posts (
+        id TEXT PRIMARY KEY,
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        edited_at TEXT
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS posts_latest ON posts (created_at DESC, id DESC);
+      -- 댓글은 애니 리뷰와 자유게시판 글에 똑같이 달린다. 어느 쪽인지는 kind로 구분한다.
+      CREATE TABLE IF NOT EXISTS comments (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('reviews', 'posts')),
+        target_id TEXT NOT NULL,
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS comments_target ON comments (kind, target_id, created_at);
+      CREATE TRIGGER IF NOT EXISTS posts_delete_comments AFTER DELETE ON posts
+        BEGIN DELETE FROM comments WHERE kind = 'posts' AND target_id = OLD.id; END;
     `);
   }
 

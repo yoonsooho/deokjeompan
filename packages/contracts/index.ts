@@ -24,6 +24,7 @@ export interface Review {
   sample: boolean;
   updatedAt: string;
   badge: AnimeBadge | null;
+  commentCount: number;
 }
 
 /** 내가 이 작품(또는 회차)에 남긴 리뷰. 아직 없으면 null */
@@ -41,6 +42,11 @@ export interface AnimeDetail extends AnimeCard {
   description: string;
   episodes: EpisodeSummary[];
   reviews: Review[];
+}
+
+/** 전체 회차 화면: 작품 하나와 그 작품의 회차별 평점 */
+export interface AnimeEpisodes extends AnimeCard {
+  episodes: EpisodeSummary[];
 }
 
 export interface EpisodeSummary extends ScoreSummary {
@@ -127,4 +133,49 @@ export interface AnilistCandidate {
 
 export interface CatalogRefreshResult {
   updated: number;
+}
+
+/** 게시판 글 종류. 주소에서는 /board/reviews/:id, /board/posts/:id 로 쓴다. */
+export type BoardKind = 'reviews' | 'posts';
+
+export interface BoardReview extends LatestReview {
+  kind: 'reviews';
+}
+
+export interface BoardPost {
+  kind: 'posts';
+  id: string;
+  nickname: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  /** 수정한 적이 없으면 null */
+  editedAt: string | null;
+  commentCount: number;
+}
+
+export type BoardItem = BoardReview | BoardPost;
+
+export interface BoardPage {
+  items: BoardItem[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+export interface BoardComment {
+  id: string;
+  nickname: string;
+  body: string;
+  createdAt: string;
+  canDelete: boolean;
+}
+
+export interface BoardDetail {
+  item: BoardItem;
+  comments: BoardComment[];
+  /** 내가 쓴 자유게시판 글이면 true */
+  canEdit: boolean;
+  /** 내가 쓴 글이거나 관리자면 true (리뷰는 작품 화면에서 지운다) */
+  canDelete: boolean;
 }

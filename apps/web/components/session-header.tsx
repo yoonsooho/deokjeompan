@@ -1,7 +1,7 @@
 import { getViewer } from '../lib/session';
-import { Header } from './site-shell';
+import { Header, type Section } from './site-shell';
 
-export async function SessionHeader({ query, quizPage = false }: { query?: string; quizPage?: boolean }) {
+export async function SessionHeader({ query, current }: { query?: string; current?: Section }) {
   const account = await getViewer();
-  return <Header query={query} quizPage={quizPage} signedIn={Boolean(account)} />;
+  return <Header query={query} current={current} signedIn={Boolean(account)} />;
 }

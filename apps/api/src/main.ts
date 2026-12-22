@@ -6,6 +6,8 @@ import { loadEnvFile } from 'node:process';
 import { AccountsService } from './accounts.service';
 import { AdminController } from './admin.controller';
 import { AnilistClient } from './anilist.client';
+import { BoardController } from './board.controller';
+import { BoardService } from './board.service';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
 import { AuthController } from './auth.controller';
@@ -16,8 +18,8 @@ import { QuizController } from './quiz.controller';
 import { ReviewsService } from './reviews.service';
 
 @Module({
-  controllers: [AnimeController, AuthController, QuizController, AdminController],
-  providers: [CutlogDatabase, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController],
+  providers: [CutlogDatabase, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
 })
 export class AppModule {}
 

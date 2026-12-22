@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import type { AnimeCard, AnimeDetail, EpisodeDetail, LatestReview, MyReview, ScoreSummary } from '@cutlog/contracts';
+import type { AnimeCard, AnimeDetail, AnimeEpisodes, EpisodeDetail, LatestReview, MyReview, ScoreSummary } from '@cutlog/contracts';
 import { CatalogService, type Anime } from './catalog.service';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
@@ -14,6 +14,13 @@ function normalize(value: string) {
 function animeCard(entry: Anime, summary: ScoreSummary = unrated): AnimeCard {
   const { slug, title, originalTitle, year, genres, episodeCount, cover, hasQuiz } = entry;
   return { slug, title, originalTitle, year, genres, episodeCount, cover, hasQuiz, ...summary };
+}
+
+function episodeSummaries(anime: Anime, summaries: Map<string, ScoreSummary>) {
+  return Array.from({ length: anime.episodeCount }, (_, index) => ({
+    number: index + 1,
+    ...(summaries.get(`${anime.slug}/${index + 1}`) ?? unrated),
+  }));
 }
 
 function parseEpisode(value: string, episodeCount: number) {
@@ -68,6 +75,16 @@ export class AnimeController {
     return works;
   }
 
+  /** 모든 작품의 회차별 평점을 한 번에 */
+  @Get('episodes')
+  allEpisodes(): AnimeEpisodes[] {
+    const summaries = this.reviews.summaries();
+    return this.catalog.list().map((anime) => ({
+      ...animeCard(anime, summaries.get(`${anime.slug}/0`)),
+      episodes: episodeSummaries(anime, summaries),
+    }));
+  }
+
   @Get('reviews/recent')
   latest(): LatestReview[] {
     return this.reviews.latest().flatMap((review) => {
@@ -83,10 +100,7 @@ export class AnimeController {
     return {
       ...animeCard(anime, summaries.get(`${slug}/0`)),
       description: anime.description,
-      episodes: Array.from({ length: anime.episodeCount }, (_, index) => ({
-        number: index + 1,
-        ...(summaries.get(`${slug}/${index + 1}`) ?? unrated),
-      })),
+      episodes: episodeSummaries(anime, summaries),
       reviews: this.reviews.list(slug, 0),
     };
   }

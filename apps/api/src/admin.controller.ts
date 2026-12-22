@@ -5,11 +5,6 @@ import { AnilistClient, toAnimeImport } from './anilist.client';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
 
-/** 관리자 아이디는 환경변수 ADMIN_USERNAMES에 쉼표로 적는다. 예: ADMIN_USERNAMES=yoonsooho */
-function adminUsernames() {
-  return (process.env.ADMIN_USERNAMES ?? '').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
-}
-
 @Controller('admin')
 export class AdminController {
   constructor(
@@ -63,7 +58,7 @@ export class AdminController {
 
   private requireAdmin(authorization: string | undefined) {
     const account = this.accounts.requireAccount(authorization);
-    if (!adminUsernames().includes(account.username)) throw new ForbiddenException('관리자만 사용할 수 있어요.');
+    if (!this.accounts.isAdmin(account)) throw new ForbiddenException('관리자만 사용할 수 있어요.');
     return account;
   }
 }

@@ -1,0 +1,112 @@
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
+import type { BoardDetail, BoardKind, BoardPage } from '@cutlog/contracts';
+import { AccountsService } from './accounts.service';
+import { BoardService } from './board.service';
+
+function parseKind(value: string): BoardKind {
+  if (value !== 'reviews' && value !== 'posts') throw new NotFoundException('글을 찾을 수 없어요.');
+  return value;
+}
+
+function parseNumber(value: string | undefined): number | undefined {
+  return typeof value === 'string' && /^\d{1,6}$/.test(value) ? Number(value) : undefined;
+}
+
+function text(value: unknown, field: string, label: string, max: number) {
+  const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[field] : undefined;
+  const result = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n').trim() : '';
+  if (!result || result.length > max) throw new BadRequestException(`${label} 1~${max}자로 입력해 주세요.`);
+  return result;
+}
+
+const postInput = (body: unknown) => [text(body, 'title', '제목을', 80), text(body, 'body', '내용을', 5000)] as const;
+
+@Controller('board')
+export class BoardController {
+  constructor(private readonly board: BoardService, private readonly accounts: AccountsService) {}
+
+  /** type이 reviews면 애니 리뷰, posts면 자유게시판, 없으면 둘 다 */
+  @Get()
+  list(
+    @Query('type') type?: string,
+    @Query('anime') anime?: string,
+    @Query('episode') episode?: string,
+    @Query('page') page?: string,
+  ): BoardPage {
+    return this.board.list({
+      kind: type === 'reviews' || type === 'posts' ? type : undefined,
+      anime: typeof anime === 'string' && anime ? anime : undefined,
+      episode: parseNumber(episode),
+      page: Math.max(1, parseNumber(page) ?? 1),
+    });
+  }
+
+  @Get(':kind/:id')
+  detail(@Param('kind') value: string, @Param('id') id: string, @Headers('authorization') authorization?: string): BoardDetail {
+    const kind = parseKind(value);
+    const item = this.requireItem(kind, id);
+    const viewer = this.accounts.findAccount(authorization);
+    const admin = viewer !== null && this.accounts.isAdmin(viewer);
+    const canEdit = kind === 'posts' && viewer !== null && this.board.postAuthor(id) === viewer.id;
+    return {
+      item, canEdit,
+      canDelete: canEdit || (kind === 'posts' && admin),
+      comments: this.board.comments(kind, id, viewer, admin),
+    };
+  }
+
+  @Post('posts')
+  create(@Headers('authorization') authorization: string | undefined, @Body() body: unknown) {
+    const account = this.accounts.requireAccount(authorization);
+    return { id: this.board.createPost(account, ...postInput(body)) };
+  }
+
+  @Put('posts/:id')
+  @HttpCode(204)
+  update(@Param('id') id: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown) {
+    const account = this.accounts.requireAccount(authorization);
+    this.requireItem('posts', id);
+    if (this.board.postAuthor(id) !== account.id) throw new ForbiddenException('내가 쓴 글만 수정할 수 있어요.');
+    this.board.updatePost(id, ...postInput(body));
+  }
+
+  @Delete('posts/:id')
+  @HttpCode(204)
+  remove(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    this.requireOwner(this.board.postAuthor(id), authorization, '글');
+    this.board.removePost(id);
+  }
+
+  @Post(':kind/:id/comments')
+  comment(
+    @Param('kind') value: string,
+    @Param('id') id: string,
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const account = this.accounts.requireAccount(authorization);
+    const kind = parseKind(value);
+    this.requireItem(kind, id);
+    return { id: this.board.addComment(kind, id, account, text(body, 'body', '댓글을', 500)) };
+  }
+
+  @Delete('comments/:id')
+  @HttpCode(204)
+  removeComment(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    this.requireOwner(this.board.commentAuthor(id), authorization, '댓글');
+    this.board.removeComment(id);
+  }
+
+  private requireItem(kind: BoardKind, id: string) {
+    const item = this.board.find(kind, id);
+    if (!item) throw new NotFoundException('글을 찾을 수 없어요.');
+    return item;
+  }
+
+  /** 쓴 사람이나 관리자만 지울 수 있다. */
+  private requireOwner(author: string | null, authorization: string | undefined, label: string) {
+    const account = this.accounts.requireAccount(authorization);
+    if (!author) throw new NotFoundException(`${label}을 찾을 수 없어요.`);
+    if (author !== account.id && !this.accounts.isAdmin(account)) throw new ForbiddenException(`내가 쓴 ${label}만 지울 수 있어요.`);
+  }
+}
