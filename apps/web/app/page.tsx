@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CirclePlay, ListFilter, MessageSquare, SearchX, Sparkles } from 'lucide-react';
+import { JumpingDuck } from '../components/jumping-duck';
+import { Scenery } from '../components/scenery';
 import { SessionHeader } from '../components/session-header';
 import { Rating, ReviewCard } from '../components/reviews';
 import { getAnime, getAnimeList, getRecentReviews } from '../lib/api';
@@ -38,11 +40,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
   return <>
     <SessionHeader query={q} />
-    <main className="wrap home-main">
+    <main className="home-main">
       {featured && featureEpisode && <section className="hero" aria-labelledby="hero-title">
-        <Image className="hero-image" src="/art/frieren-banner.jpg" alt="" fill sizes="(max-width: 1250px) 100vw, 1250px" preload />
-        <div className="hero-shade" />
-        <div className="hero-content">
+        <Scenery />
+        <div className="wrap hero-inner"><div className="hero-content">
           <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> 에디터 픽</p>
           <h1 id="hero-title">{featured.title}</h1>
           <p className="hero-tagline">여행이 끝난 뒤, 또 다른 이야기가 시작된다.</p>
@@ -58,7 +59,12 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             <Link className="button button-ghost" href={`/anime/${featured.slug}/episodes/${featureEpisode.number}#review`}><MessageSquare size={17} aria-hidden="true" /> 1화 감상 남기기</Link>
           </div>
         </div>
+        <div className="hero-stage">
+          <Link className="hero-card" href={`/anime/${featured.slug}`} aria-label={`${featured.title} 작품 보기`}><Image src={featured.cover} alt="" fill sizes="260px" preload /></Link>
+          <JumpingDuck />
+        </div></div>
       </section>}
+      <div className="wrap">
       <section id="works" className="catalog section" aria-labelledby="works-title">
         <div className="section-heading">
           <div>
@@ -74,9 +80,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           {q && <Link className="chip clear-chip" href={catalogLink({ genre, sort })}>검색 초기화</Link>}
         </nav>
         {works?.length ? <div className="poster-grid">
-          {works.map((anime) => <Link className="poster-card" key={anime.slug} href={`/anime/${anime.slug}`}>
+          {works.map((anime, index) => <Link className="poster-card" key={anime.slug} href={`/anime/${anime.slug}`}>
             <div className="poster-image-wrap">
               <Image src={anime.cover} alt="" fill sizes="(max-width: 520px) 45vw, (max-width: 850px) 30vw, 195px" />
+              {sort === 'rating' && anime.count > 0 && index < 3 && <span className={`poster-rank rank-${index + 1}`}>{index + 1}위</span>}
               <span className="poster-score"><Rating {...anime} /></span>
             </div>
             <h3>{anime.title}</h3>
@@ -90,6 +97,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           ? <div className="recent-grid">{recent.map((review) => <ReviewCard key={review.id} review={review} source={review} />)}</div>
           : <div className="empty-state"><p>아직 등록된 감상이 없어요.</p></div>}
       </section>
+      </div>
     </main>
   </>;
 }

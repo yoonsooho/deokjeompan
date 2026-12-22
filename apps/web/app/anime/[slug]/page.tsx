@@ -43,7 +43,7 @@ export default async function AnimePage({ params }: Props) {
       </section>
       <section className="section" id="episodes" aria-labelledby="episodes-title">
         <div className="section-heading"><div><h2 id="episodes-title">회차별 평점</h2><p>회차를 선택하면 감상을 읽거나 평가를 남길 수 있어요.</p></div></div>
-        <div className="episode-grid">{anime.episodes.map((episode) => <Link className="episode-card" key={episode.number} href={`/anime/${anime.slug}/episodes/${episode.number}`}>
+        <div className="episode-grid">{anime.episodes.map((episode) => <Link className={episode.count ? 'episode-card cleared' : 'episode-card'} key={episode.number} href={`/anime/${anime.slug}/episodes/${episode.number}`}>
           <strong>{episode.number}화</strong><Rating {...episode} />
         </Link>)}</div>
       </section>

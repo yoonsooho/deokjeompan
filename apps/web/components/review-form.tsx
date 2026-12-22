@@ -6,6 +6,9 @@ import type { AnimeBadge, Review } from '@cutlog/contracts';
 import { QuizBadge } from './quiz-badge';
 import { saveReview, type ReviewState } from '../app/actions';
 
+// 평점을 고르면 점수 아래에 뜨는 한마디
+const reactions = ['힘들었어요…', '아쉬워요', '음, 글쎄요', '조금 아쉬워요', '무난해요', '볼만해요', '재밌어요!', '추천해요!', '명작이에요!', '인생작이에요!!'];
+
 const initialState: ReviewState = { status: 'idle', message: '' };
 
 export function ReviewForm({ slug, episode, nickname, badge, existing }: {
@@ -60,6 +63,7 @@ export function ReviewForm({ slug, episode, nickname, badge, existing }: {
           </label>;
         })}
       </div>
+      <p className="score-reaction" aria-live="polite">{rating !== null && <span key={rating}>{reactions[rating - 1]}</span>}</p>
       <label className="field">감상 <span className="optional">(선택)</span><textarea name="comment" maxLength={500} rows={4} placeholder="기억에 남은 장면이나 감정을 적어 보세요." value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       <div className="form-bottom">
         <label className="checkbox"><input name="spoiler" type="checkbox" checked={spoiler} onChange={(event) => setSpoiler(event.target.checked)} /> 스포일러 포함</label>

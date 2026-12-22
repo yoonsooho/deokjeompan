@@ -1,9 +1,10 @@
-import { Film, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 export function Brand() {
   return <Link className="brand" href="/" aria-label="덕점판 홈">
-    <span className="brand-icon"><Film size={21} strokeWidth={2.4} /></span>
+    <Image className="brand-icon" src="/mark.svg" alt="" width={40} height={40} unoptimized />
     <span>덕<span>점판</span></span>
   </Link>;
 }
