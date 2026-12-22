@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, RotateCcw, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { AnimeQuiz, QuizResult } from '@cutlog/contracts';
+import { Duck } from '../../components/duck';
 import { QuizBadge } from '../../components/quiz-badge';
 import { startQuizRound, submitQuiz } from './actions';
 
@@ -58,7 +59,14 @@ export function QuizGame({ initialQuiz, reviewHref }: { initialQuiz: AnimeQuiz; 
     const improved = badge.score * bestBadge.total >= bestBadge.score * badge.total;
 
     return <section className="quiz-card quiz-result" aria-labelledby="quiz-result-title">
-      <h2 ref={title} tabIndex={-1} id="quiz-result-title">퀴즈 결과</h2>
+      {badge.score / badge.total >= 0.6 && <div className="confetti" aria-hidden="true">
+        {Array.from({ length: 28 }, (_, piece) => <i key={piece} style={{ left: `${(piece * 37) % 100}%`, animationDelay: `${(piece % 9) * 0.12}s` }} />)}
+      </div>}
+      <Duck mood={badge.score > 0 ? 'happy' : 'oops'} />
+      <h2 ref={title} tabIndex={-1} id="quiz-result-title">{badge.score === badge.total ? '퍼펙트 클리어!' : badge.score > 0 ? '스테이지 클리어!' : '다음엔 맞힐 수 있어요!'}</h2>
+      <div className="result-stars" aria-hidden="true">
+        {Array.from({ length: badge.total }, (_, star) => <Star key={star} size={44} className={star < badge.score ? 'lit' : ''} style={{ animationDelay: `${0.25 + star * 0.16}s` }} />)}
+      </div>
       <p className="quiz-result-score">{badge.score}<span> / {badge.total}</span></p>
       <p>{badge.total}문제 중 {badge.score}개를 맞혔어요.</p>
       <div className="quiz-result-badge">
@@ -92,9 +100,12 @@ export function QuizGame({ initialQuiz, reviewHref }: { initialQuiz: AnimeQuiz; 
       <div><strong>문제 {index + 1} / {quiz.questions.length}</strong>
         {quiz.bestBadge && <QuizBadge badge={quiz.bestBadge} compact />}
       </div>
-      <progress aria-label="퀴즈 진행" value={index + 1} max={quiz.questions.length} />
+      <div className="quiz-track">
+        <progress aria-label="퀴즈 진행" value={index + 1} max={quiz.questions.length} />
+        <span className="quiz-runner" style={{ left: `${((index + 1) / quiz.questions.length) * 100}%` }} aria-hidden="true"><Duck /></span>
+      </div>
     </div>
-    <div className="quiz-interaction">
+    <div className="quiz-interaction" key={question.id}>
       <h2 ref={title} tabIndex={-1} id="quiz-question-title">{question.prompt}</h2>
       <div className="quiz-options">
         {question.options.map((option, optionIndex) => {

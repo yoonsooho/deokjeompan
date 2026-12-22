@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Duck } from '../../components/duck';
 import { Header } from '../../components/site-shell';
 import { internalPath, loginPath } from '../../lib/return-path';
 import { getViewer } from '../../lib/session';
@@ -20,6 +21,7 @@ export default async function Login({ searchParams }: Props) {
     <Header />
     <main className="wrap account-main">
       <section className="account-card" aria-labelledby="account-title">
+        <Duck />
         <h1 id="account-title">{register ? '회원가입' : '로그인'}</h1>
         <p>작품 퀴즈에서 받은 뱃지를 계정에 모아 보세요.</p>
         <AuthForm register={register} next={next} />

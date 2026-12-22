@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Footer } from '../components/site-shell';
 import { siteUrl } from '../lib/site';
+import '@fontsource/jua/400.css';
+import '@fontsource-variable/noto-sans-kr/index.css';
 import './globals.css';
 
 // 서버 환경변수(SITE_URL)를 요청 때 읽어야 해서 함수로 만든다.

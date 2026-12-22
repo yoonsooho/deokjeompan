@@ -1,5 +1,6 @@
-import { MessageSquare, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import Link from 'next/link';
+import { Duck } from './duck';
 import { QuizBadge } from './quiz-badge';
 import type { LatestReview, Review, ScoreSummary } from '@cutlog/contracts';
 
@@ -32,7 +33,7 @@ export function ReviewCard({ review, source }: { review: Review; source?: Latest
 
 export function ReviewList({ reviews }: { reviews: Review[] }) {
   if (!reviews.length) return <div className="empty-state">
-    <MessageSquare size={25} aria-hidden="true" />
+    <Duck />
     <p>아직 감상이 없어요. 첫 감상을 남겨 보세요.</p>
   </div>;
   return <div className="review-stack">{reviews.map((review) => <ReviewCard key={review.id} review={review} />)}</div>;
