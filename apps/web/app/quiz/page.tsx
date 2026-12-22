@@ -19,7 +19,7 @@ export default async function QuizIndex() {
   ]);
 
   return <>
-    <SessionHeader quizPage />
+    <SessionHeader current="quiz" />
     <main className="wrap quiz-main">
       <header className="quiz-heading">
         <h1>작품 퀴즈</h1>

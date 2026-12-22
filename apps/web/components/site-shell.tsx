@@ -17,15 +17,19 @@ export function SearchForm({ initialQuery = '' }: { initialQuery?: string }) {
   </form>;
 }
 
-export function Header({ query, quizPage = false, signedIn = false }: { query?: string; quizPage?: boolean; signedIn?: boolean }) {
+export type Section = 'episodes' | 'board' | 'quiz';
+
+export function Header({ query, current, signedIn = false }: { query?: string; current?: Section; signedIn?: boolean }) {
+  const mark = (section: Section) => current === section ? 'page' : undefined;
   return <header className="site-header">
     <div className="wrap header-inner">
       <Brand />
       <nav aria-label="주 메뉴">
         <Link href="/#works">작품 탐색</Link>
+        <Link href="/episodes" aria-current={mark('episodes')}>전체 회차</Link>
         <Link href="/?sort=rating#works">평점 순위</Link>
-        <Link href="/#recent">최근 감상</Link>
-        <Link href="/quiz" aria-current={quizPage ? 'page' : undefined}>퀴즈</Link>
+        <Link href="/board" aria-current={mark('board')}>게시판</Link>
+        <Link href="/quiz" aria-current={mark('quiz')}>퀴즈</Link>
         {signedIn ? <Link href="/me">내 뱃지</Link> : <Link href="/login">로그인</Link>}
       </nav>
       <SearchForm initialQuery={query} />

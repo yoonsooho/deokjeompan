@@ -17,6 +17,7 @@ interface ReviewRow {
   updated_at: string;
   badge_score?: number | null;
   badge_total?: number | null;
+  comment_count: number;
 }
 
 export interface ReviewInput {
@@ -37,12 +38,16 @@ function toReview(row: ReviewRow): Review {
     badge: row.badge_score != null && row.badge_total != null
       ? badgeFromScore(row.badge_score, row.badge_total)
       : null,
+    commentCount: row.comment_count,
   };
 }
 
 // 뱃지는 리뷰를 처음 쓴 그때의 뱃지를 리뷰에 함께 저장해 둔다(badge_score, badge_total).
 // 나중에 퀴즈를 다시 풀어 뱃지가 올라가도 예전 리뷰의 뱃지는 바뀌지 않는다.
-const reviewsWithBadges = 'SELECT * FROM reviews';
+const reviewsWithBadges = `
+  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id) AS comment_count
+  FROM reviews
+`;
 
 @Injectable()
 export class ReviewsService {
@@ -70,6 +75,8 @@ export class ReviewsService {
           UNIQUE (anime_slug, episode, viewer_id)
         ) STRICT;
         CREATE INDEX IF NOT EXISTS reviews_latest ON reviews (updated_at DESC, id DESC);
+        CREATE TRIGGER IF NOT EXISTS reviews_delete_comments AFTER DELETE ON reviews
+          BEGIN DELETE FROM comments WHERE kind = 'reviews' AND target_id = OLD.id; END;
       `);
       const columns = this.database.prepare('PRAGMA table_info(reviews)').all();
       if (!columns.some((column) => column.name === 'account_id')) {
@@ -122,6 +129,11 @@ export class ReviewsService {
     return rows.map((row) => ({ ...toReview(row), animeSlug: row.anime_slug, episode: row.episode }));
   }
 
+  find(id: string): Omit<LatestReview, 'animeTitle'> | null {
+    const row = this.database.prepare(`${reviewsWithBadges} WHERE reviews.id = ?`).get(id) as unknown as ReviewRow | undefined;
+    return row ? { ...toReview(row), animeSlug: row.anime_slug, episode: row.episode } : null;
+  }
+
   /** 이 계정이 남긴 리뷰 (감상 없이 평점만 남긴 것도 포함) */
   mine(slug: string, episode: number, account: Account): Review | null {
     const row = this.database.prepare(`
@@ -142,18 +154,19 @@ export class ReviewsService {
    * 그래서 리뷰에는 처음 쓴 그때의 뱃지가 계속 남는다.
    */
   save(slug: string, episode: number, account: Account, badge: AnimeBadge | null, review: ReviewInput): Review {
-    const row = this.database.prepare(`
+    this.database.prepare(`
       INSERT INTO reviews (id, anime_slug, episode, viewer_id, account_id, nickname, rating, comment, spoiler, sample, updated_at, badge_score, badge_total)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
       ON CONFLICT (anime_slug, episode, viewer_id) DO UPDATE SET
         nickname = excluded.nickname, rating = excluded.rating, comment = excluded.comment,
         spoiler = excluded.spoiler, updated_at = excluded.updated_at
-      RETURNING *
-    `).get(
+    `).run(
       randomUUID(), slug, episode, `account:${account.id}`, account.id, account.nickname, review.rating,
       review.comment, Number(review.spoiler), new Date().toISOString(), badge?.score ?? null, badge?.total ?? null,
-    ) as unknown as ReviewRow;
-    return toReview(row);
+    );
+    const saved = this.mine(slug, episode, account);
+    if (!saved) throw new Error('Review was not stored');
+    return saved;
   }
 
   private seed() {

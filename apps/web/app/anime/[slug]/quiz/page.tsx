@@ -30,7 +30,7 @@ export default async function AnimeQuizPage({ params, searchParams }: Props) {
   if (!quiz) notFound();
 
   return <>
-    <SessionHeader quizPage />
+    <SessionHeader current="quiz" />
     <main className="wrap quiz-main">
       <nav className="breadcrumbs" aria-label="현재 위치">
         <Link href="/quiz">작품 퀴즈</Link><span aria-hidden="true">/</span>

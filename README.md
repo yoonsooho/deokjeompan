@@ -46,6 +46,13 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 - [장송의 프리렌](https://madhouse.co.jp/english/works/tv_frieren-anime/) · [던전밥](https://www.netflix.com/tudum/articles/delicious-in-dungeon-release-date-news) · [약사의 혼잣말](https://www.ntv.co.jp/english/pc/2023/10/The-Apothecary-Diaries.html)
 - [봇치 더 록!](https://www.aniplus-asia.com/show/bocchi-the-rock/) · [모브사이코 100 II](https://mobpsycho100.com/2nd/) · [바이올렛 에버가든](https://www.kyotoanimation.co.jp/en/works/violet/)
 
+## 전체 회차와 게시판
+
+- `/episodes`: 모든 작품의 회차별 평점을 한 화면에서 봅니다. 평점 있는 회차만 볼 수도 있습니다.
+- `/board`: **전체 / 애니 리뷰 / 자유게시판** 탭이 있습니다. 전체에서는 둘을 최신순으로 합쳐 보여줍니다. 애니 리뷰는 작품과 회차로 거를 수 있고, 평점만 남긴 리뷰는 목록에 나오지 않습니다.
+- 자유게시판 글쓰기와 댓글은 로그인한 회원이면 누구나 할 수 있습니다(퀴즈 불필요). 댓글은 애니 리뷰와 자유게시판 글 모두에 달립니다.
+- 글 수정은 쓴 사람만, 글과 댓글 삭제는 쓴 사람과 관리자(`ADMIN_USERNAMES`)가 할 수 있습니다. 글이나 리뷰를 지우면 댓글도 함께 지워집니다.
+
 ## AniList에서 작품 가져오기
 
 1. API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 그 아이디로 로그인합니다.
@@ -72,6 +79,11 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 | GET | `/api/auth/me` · `/api/auth/badges` | 내 계정과 작품별 뱃지 |
 | GET | `/api/anime/:slug/quiz` | 작품의 문제와 내 최고 뱃지 |
 | POST | `/api/anime/:slug/quiz/attempts` | 제출한 답안 전체를 채점하고 최고 기록 저장 |
+| GET | `/api/episodes` | 모든 작품의 회차별 평점 |
+| GET | `/api/board?type=&anime=&episode=&page=` | 게시판 목록. `type`은 `reviews`, `posts`, 없으면 전체 |
+| GET | `/api/board/:kind/:id` | 글 또는 리뷰 하나와 댓글 |
+| POST · PUT · DELETE | `/api/board/posts` · `/api/board/posts/:id` | 자유게시판 글 쓰기, 수정, 삭제 |
+| POST · DELETE | `/api/board/:kind/:id/comments` · `/api/board/comments/:id` | 댓글 쓰기, 삭제 |
 | GET | `/api/admin/anilist?q=` | (관리자) AniList 작품 검색 |
 | POST | `/api/admin/anime` | (관리자) `anilistId`로 작품 추가 |
 | POST | `/api/admin/anime/refresh` | (관리자) 가져온 작품 정보 갱신 |

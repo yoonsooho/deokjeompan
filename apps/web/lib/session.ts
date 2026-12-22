@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Account, EarnedBadge } from '@cutlog/contracts';
+import type { Account, BoardDetail, EarnedBadge } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -26,4 +26,13 @@ export const getMyBadges = cache(async (): Promise<EarnedBadge[]> => {
   if (response.status === 401) return [];
   if (!response.ok) throw new Error(`Unable to load badges (${response.status})`);
   return response.json() as Promise<EarnedBadge[]>;
+});
+
+/** 게시판 글 하나와 댓글. 로그인했으면 수정·삭제할 수 있는지도 함께 온다. */
+export const getBoardItem = cache(async (kind: string, id: string): Promise<BoardDetail | null> => {
+  const headers = await sessionAuthorization();
+  const response = await api(`/board/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, headers ? { headers } : undefined);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Unable to load board item (${response.status})`);
+  return response.json() as Promise<BoardDetail>;
 });

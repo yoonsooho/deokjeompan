@@ -102,6 +102,22 @@ export class AccountsService {
     return account;
   }
 
+  /** 로그인하지 않아도 되는 화면에서 쓴다. 로그인했으면 계정, 아니면 null */
+  findAccount(authorization: string | undefined): Account | null {
+    try {
+      return this.requireAccount(authorization);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) return null;
+      throw error;
+    }
+  }
+
+  /** 관리자 아이디는 환경변수 ADMIN_USERNAMES에 쉼표로 적는다. 예: ADMIN_USERNAMES=yoonsooho */
+  isAdmin(account: Account): boolean {
+    return (process.env.ADMIN_USERNAMES ?? '').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean)
+      .includes(account.username);
+  }
+
   logout(authorization: string | undefined) {
     const tokenHash = sessionHash(authorization);
     if (tokenHash) this.storage.connection.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
