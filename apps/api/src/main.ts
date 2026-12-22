@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { AccountsService } from './accounts.service';
@@ -18,6 +19,7 @@ import { QuizController } from './quiz.controller';
 import { ReviewsService } from './reviews.service';
 
 @Module({
+  imports: [ScheduleModule.forRoot()],
   controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController],
   providers: [CutlogDatabase, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
 })

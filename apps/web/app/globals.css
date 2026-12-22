@@ -204,6 +204,8 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .score-panel { min-height: 48px; display: inline-flex; align-items: center; gap: 9px; font-size: .95rem; font-weight: 700; }
 .score-panel .rating { font-size: 1.4rem; }
 .episode-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 13px 11px; }
+/* 수백 화짜리 작품은 목록 안에서 스크롤 */
+.episode-grid { max-height: 760px; padding-top: 4px; overflow-y: auto; }
 .episode-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; transition: transform .2s, border-color .15s; }
 .episode-card strong { font: 400 1.35rem/1.1 var(--display); }
 .episode-card .rating { padding: 2px 9px; border-width: 0; background: #eeeef6; font-size: .95rem; }
@@ -260,6 +262,10 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .tabs a { display: grid; place-items: center; min-height: 42px; padding: 5px 19px; border-radius: 99px; font: 400 1.05rem/1.2 var(--display); white-space: nowrap; transition: background-color .15s; }
 .tabs a:hover { background: #ffffff8c; }
 .tabs a[aria-current="page"] { background: var(--sun); }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin-top: 24px; }
+.pager > :first-child { justify-self: end; } .pager > :last-child { justify-self: start; }
+.text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: none; color: var(--muted); font-size: .89rem; }
+.text-button:hover { color: var(--accent); text-decoration: underline; }
 .comment-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 11px; color: var(--muted); font-size: .89rem; font-weight: 700; }
 .comment-link:hover { color: var(--accent); text-decoration: underline; }
 

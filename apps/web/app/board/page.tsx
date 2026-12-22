@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { MessageCircle, PenLine } from 'lucide-react';
 import type { BoardItem } from '@cutlog/contracts';
 import { Duck } from '../../components/duck';
+import { Pager } from '../../components/pager';
 import { QuizBadge } from '../../components/quiz-badge';
 import { Rating } from '../../components/reviews';
 import { SessionHeader } from '../../components/session-header';
@@ -78,11 +79,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Re
       </form>}
       {board?.items.length ? <ul className="board-list">{board.items.map((item) => <BoardRow key={`${item.kind}-${item.id}`} item={item} />)}</ul>
         : <div className="empty-state"><Duck /><p>{type === 'reviews' ? '조건에 맞는 감상이 아직 없어요.' : '아직 글이 없어요. 첫 글을 남겨 보세요.'}</p></div>}
-      {board && board.pageCount > 1 && <nav className="pager" aria-label="페이지">
-        {board.page > 1 ? <Link className="button button-ghost" href={boardLink({ ...filters, page: String(board.page - 1) })}>이전</Link> : <span />}
-        <span>{board.page} / {board.pageCount}</span>
-        {board.page < board.pageCount ? <Link className="button button-ghost" href={boardLink({ ...filters, page: String(board.page + 1) })}>다음</Link> : <span />}
-      </nav>}
+      {board && <Pager page={board.page} hasNext={board.page < board.pageCount} label={`${board.page} / ${board.pageCount}`} link={(page) => boardLink({ ...filters, page: String(page) })} />}
     </main>
   </>;
 }

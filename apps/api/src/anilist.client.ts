@@ -1,4 +1,6 @@
 import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/common';
+import { setTimeout as wait } from 'node:timers/promises';
+import type { AnimeSeason } from '@cutlog/contracts';
 import type { AnimeImport } from './catalog.service';
 
 /** AniList GraphQL API에서 받는 작품 필드 */
@@ -20,6 +22,9 @@ const mediaFields = `
   id title { romaji english native } synonyms format episodes nextAiringEpisode { episode }
   seasonYear startDate { year } genres description(asHtml: false) coverImage { extraLarge large }
 `;
+
+// AniList 요청 제한(1분에 30번)에 걸리지 않게 여러 번 나눠 부를 때 쉬는 시간
+const requestGap = 2_100;
 
 const genreNames: Record<string, string> = {
   Action: '액션', Adventure: '모험', Comedy: '코미디', Drama: '드라마', Ecchi: '에치', Fantasy: '판타지',
@@ -68,9 +73,22 @@ export class AnilistClient {
     return data.Page.media;
   }
 
+  /** 인기순 목록 50개. season이 없으면 모든 시기에서 고른다. */
+  async browse(page: number, season?: { year: number; season: AnimeSeason }): Promise<{ media: AnilistMedia[]; hasNext: boolean }> {
+    const data = await this.request<{ Page: { pageInfo: { hasNextPage: boolean }; media: AnilistMedia[] } }>(`
+      query ($page: Int, $season: MediaSeason, $year: Int) {
+        Page(page: $page, perPage: 50) {
+          pageInfo { hasNextPage }
+          media(type: ANIME, isAdult: false, season: $season, seasonYear: $year, format_in: [TV, MOVIE, ONA], sort: POPULARITY_DESC) { ${mediaFields} }
+        }
+      }`, { page, season: season?.season, year: season?.year });
+    return { media: data.Page.media, hasNext: data.Page.pageInfo.hasNextPage };
+  }
+
   async byIds(ids: number[]): Promise<AnilistMedia[]> {
     const result: AnilistMedia[] = [];
     for (let start = 0; start < ids.length; start += 50) {
+      if (start > 0) await wait(requestGap);
       const data = await this.request<{ Page: { media: AnilistMedia[] } }>(`
         query ($ids: [Int]) {
           Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${mediaFields} } }
@@ -92,6 +110,7 @@ export class AnilistClient {
     } catch {
       throw new BadGatewayException('AniList에 연결할 수 없어요.');
     }
+    if (response.status === 429) throw new BadGatewayException('AniList 요청이 너무 많았어요. 1분 뒤에 다시 시도해 주세요.');
     const body = await response.json().catch(() => null) as { data?: T; errors?: unknown[] } | null;
     if (!response.ok || !body?.data) throw new BadGatewayException(`AniList 요청이 실패했어요. (${response.status})`);
     return body.data;

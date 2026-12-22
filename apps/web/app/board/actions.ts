@@ -42,8 +42,8 @@ export async function deletePost(id: string): Promise<BoardState> {
   redirect('/board?type=posts');
 }
 
-export async function addComment(kind: BoardKind, id: string, form: FormData): Promise<BoardState> {
-  const result = await send(`/board/${kind}/${encodeURIComponent(id)}/comments`, 'POST', { body: String(form.get('body') ?? '') });
+export async function addComment(kind: BoardKind, id: string, parentId: string | null, form: FormData): Promise<BoardState> {
+  const result = await send(`/board/${kind}/${encodeURIComponent(id)}/comments`, 'POST', { body: String(form.get('body') ?? ''), parentId });
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/board', 'layout');
   return { status: 'success', message: '댓글을 남겼어요.' };

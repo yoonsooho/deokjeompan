@@ -52,12 +52,23 @@ export class CutlogDatabase implements OnModuleDestroy {
         target_id TEXT NOT NULL,
         account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
         body TEXT NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        -- 답글이면 묶음의 맨 위 댓글 id
+        parent_id TEXT,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1))
       ) STRICT;
       CREATE INDEX IF NOT EXISTS comments_target ON comments (kind, target_id, created_at);
       CREATE TRIGGER IF NOT EXISTS posts_delete_comments AFTER DELETE ON posts
         BEGIN DELETE FROM comments WHERE kind = 'posts' AND target_id = OLD.id; END;
     `);
+    // 답글이 생기기 전에 만들어진 comments 테이블에 칸을 더한다.
+    const columns = this.connection.prepare('PRAGMA table_info(comments)').all();
+    if (!columns.some((column) => column.name === 'parent_id')) {
+      this.connection.exec(`
+        ALTER TABLE comments ADD COLUMN parent_id TEXT;
+        ALTER TABLE comments ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1));
+      `);
+    }
   }
 
   onModuleDestroy() {

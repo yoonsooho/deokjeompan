@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { CatalogRefreshResult } from '@cutlog/contracts';
+import type { BulkImportResult, CatalogRefreshResult } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { sessionAuthorization } from '../../lib/session';
 
@@ -43,12 +43,51 @@ export async function refreshCatalog() {
   if (!headers) redirect('/admin');
   let result: CatalogRefreshResult | null = null;
   try {
-    const response = await api('/admin/anime/refresh', { method: 'POST', headers, signal: AbortSignal.timeout(30000) });
+    const response = await api('/admin/anime/refresh', { method: 'POST', headers, signal: AbortSignal.timeout(120000) });
     if (response.ok) result = await response.json() as CatalogRefreshResult;
   } catch {
     // 아래에서 오류 메시지와 함께 돌아간다.
   }
-  if (!result) redirect(adminPath({ error: '새로고침에 실패했어요. 잠시 후 다시 시도해 주세요.' }));
+  if (!result) redirect(adminPath({ view: 'list', error: '새로고침에 실패했어요. 잠시 후 다시 시도해 주세요.' }));
   revalidatePath('/');
-  redirect(adminPath({ refreshed: String(result.updated) }));
+  redirect(adminPath({ view: 'list', refreshed: String(result.updated) }));
+}
+
+async function send(path: string, method: string, body?: object): Promise<{ ok: boolean; message: string; body: unknown }> {
+  const headers = await sessionAuthorization();
+  if (!headers) return { ok: false, message: '로그인이 필요해요.', body: null };
+  try {
+    const response = await api(path, {
+      method, headers: { ...headers, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000),
+    });
+    const result = response.status === 204 ? null : await response.json().catch(() => null) as { message?: string } | null;
+    return { ok: response.ok, message: response.ok ? '' : result?.message ?? '요청에 실패했어요.', body: result };
+  } catch {
+    return { ok: false, message: '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.', body: null };
+  }
+}
+
+export type AdminState = { status: 'success' | 'error'; message: string };
+
+/** 고른 작품들을 한꺼번에 추가한다. */
+export async function importMany(anilistIds: number[]): Promise<AdminState> {
+  const result = await send('/admin/anime/bulk', 'POST', { anilistIds });
+  if (!result.ok) return { status: 'error', message: result.message };
+  const { added, existing, skipped } = result.body as BulkImportResult;
+  revalidatePath('/', 'layout');
+  return { status: 'success', message: [`${added}개를 추가했어요.`, existing && `${existing}개는 이미 있어요.`, skipped && `${skipped}개는 정보가 부족해서 건너뛰었어요.`].filter(Boolean).join(' ') };
+}
+
+export async function renameAnime(slug: string, title: string): Promise<AdminState> {
+  const result = await send(`/admin/anime/${encodeURIComponent(slug)}`, 'PUT', { title });
+  if (!result.ok) return { status: 'error', message: result.message };
+  revalidatePath('/', 'layout');
+  return { status: 'success', message: '저장했어요.' };
+}
+
+export async function removeAnime(slug: string): Promise<AdminState> {
+  const result = await send(`/admin/anime/${encodeURIComponent(slug)}`, 'DELETE');
+  if (!result.ok) return { status: 'error', message: result.message };
+  revalidatePath('/', 'layout');
+  return { status: 'success', message: '지웠어요.' };
 }

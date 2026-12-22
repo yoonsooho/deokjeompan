@@ -66,6 +66,8 @@ export class CatalogService {
         source TEXT NOT NULL CHECK (source IN ('seed', 'anilist')),
         created_at TEXT NOT NULL
       ) STRICT;
+      -- 관리자가 지운 작품. 매일 도는 자동 추가가 되살리지 않게 기억해 둔다.
+      CREATE TABLE IF NOT EXISTS removed_anime (anilist_id INTEGER PRIMARY KEY) STRICT;
     `);
     const insert = this.database.prepare(`
       INSERT INTO anime (slug, anilist_id, title, original_title, aliases, year, genres, episode_count, cover, description, source, created_at)
@@ -114,6 +116,7 @@ export class CatalogService {
     const existing = this.slugsByAnilistId([data.anilistId]).get(data.anilistId);
     if (existing) return this.require(existing);
 
+    this.database.prepare('DELETE FROM removed_anime WHERE anilist_id = ?').run(data.anilistId);
     const base = slugify(data.romajiTitle) || 'anime';
     const slug = this.find(base) ? `${base}-${data.anilistId}` : base;
     this.database.prepare(`
@@ -122,6 +125,21 @@ export class CatalogService {
     `).run(slug, data.anilistId, data.title, data.originalTitle, JSON.stringify(data.aliases), data.year,
       JSON.stringify(data.genres), data.episodeCount, data.cover, data.description, new Date().toISOString());
     return this.require(slug);
+  }
+
+  /** 제목을 한국어로 다듬을 때 쓴다. 새로고침해도 유지된다. */
+  updateTitle(slug: string, title: string) {
+    this.database.prepare('UPDATE anime SET title = ? WHERE slug = ?').run(title, slug);
+  }
+
+  removedIds(): Set<number> {
+    const rows = this.database.prepare('SELECT anilist_id FROM removed_anime').all() as unknown as { anilist_id: number }[];
+    return new Set(rows.map((row) => row.anilist_id));
+  }
+
+  remove(slug: string) {
+    this.database.prepare("INSERT OR IGNORE INTO removed_anime SELECT anilist_id FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
+    this.database.prepare("DELETE FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
   }
 
   /**

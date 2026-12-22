@@ -45,7 +45,7 @@ function toReview(row: ReviewRow): Review {
 // 뱃지는 리뷰를 처음 쓴 그때의 뱃지를 리뷰에 함께 저장해 둔다(badge_score, badge_total).
 // 나중에 퀴즈를 다시 풀어 뱃지가 올라가도 예전 리뷰의 뱃지는 바뀌지 않는다.
 const reviewsWithBadges = `
-  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id) AS comment_count
+  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id AND deleted = 0) AS comment_count
   FROM reviews
 `;
 
@@ -111,6 +111,13 @@ export class ReviewsService {
       `${row.anime_slug}/${row.episode}`,
       { average: row.average, count: row.count },
     ]));
+  }
+
+  /** 작품별 리뷰 수 (작품 전체와 모든 회차를 합쳐서) */
+  countsByAnime(): Map<string, number> {
+    const rows = this.database.prepare('SELECT anime_slug, COUNT(*) AS count FROM reviews GROUP BY anime_slug').all() as
+      unknown as { anime_slug: string; count: number }[];
+    return new Map(rows.map((row) => [row.anime_slug, row.count]));
   }
 
   list(slug: string, episode: number): Review[] {

@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { SessionHeader } from '../../components/session-header';
 import { Rating } from '../../components/reviews';
+import { Pager, paginate } from '../../components/pager';
 import { getAllEpisodes } from '../../lib/api';
 import './episodes.css';
 
@@ -23,11 +24,16 @@ function level(average: number | null) {
 
 const legend = [['best', '9점 이상'], ['good', '7점대~8점대'], ['soso', '5점대~6점대'], ['low', '5점 미만'], ['none', '아직 없음']] as const;
 
-export default async function AllEpisodes({ searchParams }: { searchParams: Promise<{ rated?: string | string[] }> }) {
-  const rated = (await searchParams).rated === '1';
-  const works = (await getAllEpisodes() ?? [])
+export default async function AllEpisodes({ searchParams }: { searchParams: Promise<{ rated?: string | string[]; page?: string | string[] }> }) {
+  const params = await searchParams;
+  const rated = params.rated === '1';
+  const all = (await getAllEpisodes() ?? [])
+    // 평점이 있는 회차가 많은 작품부터
+    .map((anime) => ({ ...anime, ratedCount: anime.episodes.filter((episode) => episode.count > 0).length }))
+    .sort((a, b) => b.ratedCount - a.ratedCount)
     .map((anime) => ({ ...anime, episodes: rated ? anime.episodes.filter((episode) => episode.count > 0) : anime.episodes }))
     .filter((anime) => anime.episodes.length > 0);
+  const { items: works, page, pageCount } = paginate(all, String(params.page ?? ''), 20);
 
   return <>
     <SessionHeader current="episodes" />
@@ -55,6 +61,7 @@ export default async function AllEpisodes({ searchParams }: { searchParams: Prom
           </Link>
         </li>)}</ol>
       </section>) : <div className="empty-state"><p>아직 평점이 있는 회차가 없어요.</p></div>}
+      <Pager page={page} hasNext={page < pageCount} label={`${page} / ${pageCount}`} link={(next) => `/episodes?${new URLSearchParams({ ...(rated && { rated: '1' }), page: String(next) })}`} />
     </main>
   </>;
 }

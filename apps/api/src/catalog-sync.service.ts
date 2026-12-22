@@ -1,10 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { AnilistClient, toAnimeImport } from './anilist.client';
+import { Cron } from '@nestjs/schedule';
+import type { AnimeSeason, BulkImportResult, CatalogRefreshResult } from '@cutlog/contracts';
+import { AnilistClient, toAnimeImport, type AnilistMedia } from './anilist.client';
 import { CatalogService } from './catalog.service';
 
+/** 한국 날짜 기준으로 지금 방영 중인 시즌 */
+export function currentSeason(now = new Date()): { year: number; season: AnimeSeason } {
+  const korea = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
+  return { year: korea.getUTCFullYear(), season: seasons[Math.floor(korea.getUTCMonth() / 3)] };
+}
+
 /**
- * AniList에서 가져온 작품들을 최신값으로 갱신한다.
- * 관리자 페이지의 "전체 새로고침" 버튼과 (나중에 붙일) 서버 크론이 둘 다 이 메서드를 부른다.
+ * AniList에서 작품을 한꺼번에 가져오고, 가져온 작품을 최신값으로 갱신한다.
+ * AniList는 데이터 대량 수집을 금지하므로 전체 덤프는 하지 않고, 고른 작품과 이번 시즌 인기작만 가져온다.
  */
 @Injectable()
 export class CatalogSyncService {
@@ -12,7 +21,34 @@ export class CatalogSyncService {
 
   constructor(private readonly catalog: CatalogService, private readonly anilist: AnilistClient) {}
 
-  async refreshAll(): Promise<{ updated: number }> {
+  /** 매일 새벽 4시(한국 시간): 이번 시즌 인기작을 추가하고, 가져온 작품의 화수 등을 갱신한다. */
+  @Cron('0 4 * * *', { timeZone: 'Asia/Seoul' })
+  async runDaily() {
+    try {
+      await this.importCurrentSeason();
+      await this.refreshAll();
+    } catch (error) {
+      // 하루 실패해도 다음 날 다시 시도한다. 서버는 계속 돌아가야 한다.
+      this.logger.error(`AniList 자동 갱신 실패: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  /** 이번 시즌 인기순 상위 N개. N은 환경변수 ANILIST_AUTO_IMPORT (0~50, 없으면 0 = 끔) */
+  async importCurrentSeason(): Promise<BulkImportResult> {
+    const limit = Math.min(50, Math.max(0, Math.trunc(Number(process.env.ANILIST_AUTO_IMPORT) || 0)));
+    if (!limit) return { added: 0, existing: 0, skipped: 0 };
+    const { media } = await this.anilist.browse(1, currentSeason());
+    const removed = this.catalog.removedIds();
+    return this.importMedia(media.slice(0, limit).filter((item) => !removed.has(item.id)));
+  }
+
+  async importMany(ids: number[]): Promise<BulkImportResult> {
+    const media = await this.anilist.byIds(ids);
+    const result = this.importMedia(media);
+    return { ...result, skipped: result.skipped + ids.length - media.length };
+  }
+
+  async refreshAll(): Promise<CatalogRefreshResult> {
     const media = await this.anilist.byIds(this.catalog.anilistIdsToRefresh());
     let updated = 0;
     for (const item of media) {
@@ -24,5 +60,24 @@ export class CatalogSyncService {
     }
     this.logger.log(`AniList 작품 갱신: ${updated}개 변경 / ${media.length}개 확인`);
     return { updated };
+  }
+
+  private importMedia(media: AnilistMedia[]): BulkImportResult {
+    const known = this.catalog.slugsByAnilistId(media.map((item) => item.id));
+    const result: BulkImportResult = { added: 0, existing: 0, skipped: 0 };
+    for (const item of media) {
+      if (known.has(item.id)) {
+        result.existing++;
+        continue;
+      }
+      try {
+        this.catalog.import(toAnimeImport(item));
+        result.added++;
+      } catch {
+        result.skipped++;
+      }
+    }
+    this.logger.log(`AniList 작품 추가: ${result.added}개 추가, ${result.existing}개는 이미 있음, ${result.skipped}개 건너뜀`);
+    return result;
   }
 }
