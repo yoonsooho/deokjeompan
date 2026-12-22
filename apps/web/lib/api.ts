@@ -4,7 +4,7 @@ import type { AnimeCard, AnimeDetail, AnimeEpisodes, AnimeQuiz, BoardDetail, Boa
 const apiUrl = (process.env.API_URL || 'http://127.0.0.1:4000/api').replace(/\/$/, '');
 
 export function api(path: string, options?: RequestInit) {
-  return fetch(`${apiUrl}${path}`, { ...options, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+  return fetch(`${apiUrl}${path}`, { ...options, cache: 'no-store', signal: options?.signal ?? AbortSignal.timeout(5000) });
 }
 
 async function get<T>(path: string): Promise<T | null> {

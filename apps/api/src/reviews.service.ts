@@ -113,6 +113,13 @@ export class ReviewsService {
     ]));
   }
 
+  /** 작품별 리뷰 수 (작품 전체와 모든 회차를 합쳐서) */
+  countsByAnime(): Map<string, number> {
+    const rows = this.database.prepare('SELECT anime_slug, COUNT(*) AS count FROM reviews GROUP BY anime_slug').all() as
+      unknown as { anime_slug: string; count: number }[];
+    return new Map(rows.map((row) => [row.anime_slug, row.count]));
+  }
+
   list(slug: string, episode: number): Review[] {
     const rows = this.database.prepare(`
       ${reviewsWithBadges} WHERE reviews.anime_slug = ? AND reviews.episode = ? AND reviews.comment <> ''

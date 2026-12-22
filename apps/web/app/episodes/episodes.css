@@ -12,6 +12,8 @@
 .episodes-cover { position: relative; flex: 0 0 62px; aspect-ratio: 2 / 2.84; overflow: hidden; border-radius: 11px; background: var(--raised); }
 .episodes-cover img { object-fit: cover; }
 .episodes-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+/* 수백 화짜리 작품은 칸 안에서 스크롤 */
+.episodes-tiles { max-height: 270px; padding-top: 3px; overflow-y: auto; }
 .episodes-tiles a { display: grid; justify-items: center; padding: 6px 2px 7px; border: 1.5px solid transparent; border-radius: 12px; transition: transform .2s, border-color .15s; }
 .episodes-tiles a:hover { transform: translateY(-3px); border-color: var(--text); }
 .episodes-tiles span { font-size: .8rem; }

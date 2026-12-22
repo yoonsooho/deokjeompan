@@ -8,6 +8,7 @@ const { NestFactory } = require('@nestjs/core');
 
 // 실제 AniList 대신 쓰는 가짜 응답. 방영 중인 작품이라 episodes가 비어 있고 다음 화 번호만 있다.
 let airedEpisodes = 5;
+let lastVariables;
 function media(id) {
   if (id === 154587) {
     return {
@@ -19,7 +20,7 @@ function media(id) {
   return {
     id, title: { romaji: 'Test Hero Academy', english: 'Test Hero', native: 'テストヒーロー' },
     synonyms: ['Test Hero!', '테스트 히어로'], format: 'TV', episodes: null,
-    nextAiringEpisode: { episode: airedEpisodes + 1 }, seasonYear: 2026, startDate: { year: 2026 },
+    nextAiringEpisode: { episode: airedEpisodes + 1 }, seasonYear: id === 9003 ? null : 2026, startDate: { year: id === 9003 ? null : 2026 },
     genres: ['Action', 'Comedy'], description: 'A <i>new</i> hero.<br><br>(Source: Test)',
     coverImage: { extraLarge: 'https://s4.anilist.co/test-large.jpg', large: 'https://s4.anilist.co/test.jpg' },
   };
@@ -31,9 +32,12 @@ function fakeAnilist() {
     request.on('data', (chunk) => { raw += chunk; });
     request.on('end', () => {
       const { variables } = JSON.parse(raw);
-      const list = variables.ids ? variables.ids.map(media) : [media(154587), media(9001)];
+      // 9999는 AniList에 없는 작품, 9003은 연도가 없는 작품
+      const list = variables.ids ? variables.ids.filter((id) => id !== 9999).map(media)
+        : variables.page ? [media(9001), media(9002), media(154587), media(9003)] : [media(154587), media(9001)];
+      lastVariables = variables;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({ data: { Page: { media: list } } }));
+      response.end(JSON.stringify({ data: { Page: { pageInfo: { hasNextPage: false }, media: list } } }));
     });
   });
 }
@@ -124,4 +128,41 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   assert.deepEqual(refresh.body, { updated: 1 });
   assert.equal((await call('/anime/test-hero-academy')).body.episodeCount, 6);
   assert.deepEqual((await call('/admin/anime/refresh', { token: admin, body: {} })).body, { updated: 0 });
+
+  // 시즌별로 훑어보고 여러 개를 한꺼번에 가져온다.
+  assert.equal((await call('/admin/anilist/browse', { token: reader })).status, 403);
+  const browse = (await call('/admin/anilist/browse?year=2026&season=FALL', { token: admin })).body;
+  assert.deepEqual([lastVariables.season, lastVariables.year], ['FALL', 2026]);
+  assert.deepEqual(browse.items.map((item) => item.importedSlug), ['test-hero-academy', null, 'frieren', null]);
+  assert.equal((await call('/admin/anime/bulk', { token: reader, body: { anilistIds: [9002] } })).status, 403);
+  assert.equal((await call('/admin/anime/bulk', { token: admin, body: { anilistIds: [] } })).status, 400);
+  assert.equal((await call('/admin/anime/bulk', { token: admin, body: { anilistIds: Array.from({ length: 51 }, (_, i) => i + 1) } })).status, 400);
+  const bulk = await call('/admin/anime/bulk', { token: admin, body: { anilistIds: [9001, 9002, 9003, 9999, 9002] } });
+  assert.deepEqual([bulk.status, bulk.body], [200, { added: 1, existing: 1, skipped: 2 }]);
+
+  // 등록한 작품: 제목은 고칠 수 있고 새로고침해도 유지된다.
+  const send = async (method, path, body) => (await fetch(url + '/api' + path, {
+    method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + admin }, body: body && JSON.stringify(body),
+  })).status;
+  const second = 'test-hero-academy-9002';
+  assert.equal(await send('PUT', '/admin/anime/' + second, { title: '새 한국어 제목' }), 204);
+  airedEpisodes = 7;
+  await call('/admin/anime/refresh', { token: admin, body: {} });
+  const registered = (await call('/admin/anime', { token: admin })).body;
+  assert.deepEqual(registered.filter((item) => item.source === 'anilist').map((item) => [item.title, item.episodeCount, item.reviewCount, item.canDelete]),
+    [['테스트 히어로', 7, 1, false], ['새 한국어 제목', 7, 0, true]]);
+
+  // 리뷰가 있거나 처음부터 있던 작품은 지울 수 없다.
+  assert.equal(await send('DELETE', '/admin/anime/test-hero-academy'), 409);
+  assert.equal(await send('DELETE', '/admin/anime/frieren'), 409);
+  assert.equal(await send('DELETE', '/admin/anime/' + second), 204);
+
+  // 자동 추가: 꺼져 있으면 아무것도 안 하고, 켜져 있어도 관리자가 지운 작품은 되살리지 않는다.
+  const sync = app.get(require('../dist/catalog-sync.service').CatalogSyncService);
+  assert.deepEqual(await sync.importCurrentSeason(), { added: 0, existing: 0, skipped: 0 });
+  process.env.ANILIST_AUTO_IMPORT = '3';
+  assert.deepEqual(await sync.importCurrentSeason(), { added: 0, existing: 2, skipped: 0 });
+  assert.equal((await call('/anime')).body.length, 7);
+  const { currentSeason } = require('../dist/catalog-sync.service');
+  assert.deepEqual(currentSeason(new Date('2026-12-31T15:30:00Z')), { year: 2027, season: 'WINTER' }, '한국은 이미 1월 1일');
 });

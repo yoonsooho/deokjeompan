@@ -131,6 +131,38 @@ export interface AnilistCandidate {
   importedSlug: string | null;
 }
 
+export type AnimeSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
+
+/** 시즌별 또는 전체 인기순으로 훑어보는 AniList 목록 (한 페이지 50개) */
+export interface AnilistBrowse {
+  items: AnilistCandidate[];
+  page: number;
+  hasNext: boolean;
+}
+
+export interface BulkImportResult {
+  added: number;
+  /** 이미 있던 작품 수 */
+  existing: number;
+  /** 방영 연도가 없는 등 가져올 수 없던 작품 수 */
+  skipped: number;
+}
+
+/** 관리자 화면의 등록한 작품 */
+export interface CatalogEntrySummary {
+  slug: string;
+  title: string;
+  originalTitle: string;
+  year: number;
+  episodeCount: number;
+  cover: string;
+  /** 처음부터 있던 작품이면 seed, 관리자가 가져왔으면 anilist */
+  source: 'seed' | 'anilist';
+  reviewCount: number;
+  /** AniList에서 가져왔고 아직 리뷰가 없는 작품만 지울 수 있다. */
+  canDelete: boolean;
+}
+
 export interface CatalogRefreshResult {
   updated: number;
 }

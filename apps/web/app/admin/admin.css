@@ -1,18 +1,38 @@
-.admin-main { padding-block: 34px 70px; display: grid; gap: 18px; }
+.admin-main { display: grid; gap: 16px; }
+.admin-main > * { min-width: 0; }
+.admin-main .tabs, .admin-main .pager, .admin-main .form-help { margin: 0; }
 .admin-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .admin-heading h1 { margin: 0 0 6px; font-size: 2.3rem; }
 .admin-heading p { margin: 0; color: var(--muted); }
-.admin-search { display: flex; align-items: center; gap: 10px; padding: 9px 9px 12px 16px; border: 3px solid var(--text); border-radius: 22px; background: var(--surface); }
+.admin-search { display: flex; align-items: center; gap: 10px; padding: 9px 9px 12px 16px; border: 1.5px solid #8fa9bb; border-radius: 22px; background: var(--surface); }
 .admin-search svg { flex: none; }
 .admin-search input { flex: 1; min-width: 0; padding: 8px 0; color: var(--text); background: transparent; border: 0; outline: none; font: inherit; }
 .admin-search:focus-within { outline: 3px solid var(--sun); }
 .admin-results { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.admin-result { display: flex; align-items: center; gap: 15px; padding: 13px; border: 3px solid var(--text); border-radius: 22px; background: var(--surface); }
-.admin-cover { position: relative; flex: 0 0 60px; aspect-ratio: 2 / 2.84; overflow: hidden; border: 3px solid var(--text); border-radius: 12px; background: var(--sky); }
+.admin-result { display: flex; align-items: center; gap: 15px; padding: 13px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.admin-cover { position: relative; flex: 0 0 60px; aspect-ratio: 2 / 2.84; overflow: hidden; border-radius: 10px; background: #c9ecff; }
 .admin-cover img { object-fit: cover; }
 .admin-info { display: grid; flex: 1; min-width: 0; gap: 3px; }
 .admin-info strong { font: 400 1.2rem/1.3 var(--display); }
 .admin-info span { color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-weight: 700; }
+.admin-filter select { min-height: 44px; margin-left: 5px; padding: 6px 10px; border: 1.5px solid #8fa9bb; border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-weight: 400; }
+.bulk-bar { position: sticky; top: 77px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px 15px; border: 1.5px solid var(--line); border-radius: 18px; background: #fff; }
+.bulk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 11px; margin: 0; padding: 0; list-style: none; }
+.bulk-grid li { min-width: 0; }
+.bulk-card { display: flex; align-items: center; gap: 12px; height: 100%; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; }
+.bulk-card:has(:checked) { background: #fff7d1; border-color: var(--sun-deep); }
+.bulk-card.added { background: #eef4f8; border-color: var(--line); cursor: default; }
+.bulk-card input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+.bulk-card strong { overflow-wrap: anywhere; }
+.list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.list-tools .admin-search { flex: 1 1 320px; }
+.catalog-form { flex: 1; min-width: 0; }
+.catalog-form > div { display: flex; gap: 8px; margin-bottom: 4px; }
+.catalog-form input { flex: 1; min-width: 0; min-height: 44px; padding: 5px 11px; border: 1.5px solid transparent; border-radius: 10px; background: #f1f6fa; color: var(--text); font: 400 1.15rem/1.3 var(--display); }
+.catalog-form input:focus { border-color: var(--text); outline: 3px solid var(--sun); background: #fff; }
+.catalog-form .admin-info { padding-left: 2px; }
+@media (max-width: 900px) { .bulk-bar { top: 112px; } }
 @media (max-width: 560px) {
   .admin-result { flex-wrap: wrap; }
   .admin-result form, .admin-result > .button { width: 100%; }

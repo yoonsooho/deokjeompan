@@ -13,6 +13,8 @@ services:
       DATABASE_PATH: /app/data/cutlog.sqlite
       SEED_SAMPLE_REVIEWS: "false"
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      # 매일 새벽 4시에 이번 시즌 인기작 상위 몇 개를 자동으로 추가할지 (0이면 끔)
+      ANILIST_AUTO_IMPORT: ${ANILIST_AUTO_IMPORT:-20}
     volumes:
       - database:/app/data
 

@@ -55,12 +55,16 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 
 ## AniList에서 작품 가져오기
 
-1. API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 그 아이디로 로그인합니다.
-2. `/admin`에서 작품을 검색하고 **가져오기**를 누르면 `anime` 테이블에 추가됩니다.
-   - 한국어 제목은 AniList 별칭 중 한글이 들어간 첫 번째 값을 씁니다. 없으면 영어 또는 로마자 제목을 씁니다.
-   - 장르는 한국어로 바꾸고, 줄거리는 AniList의 영어 설명을 그대로 씁니다.
-   - 방영 중인 작품은 지금까지 방영된 화수까지만 회차가 생깁니다.
-3. **전체 새로고침**은 가져온 작품의 화수·포스터·장르를 AniList 최신값으로 갱신합니다. 제목과 줄거리는 덮어쓰지 않습니다.
+API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 그 아이디로 로그인하면 `/admin`을 쓸 수 있습니다.
+
+- **하나씩 찾기**: 작품을 검색해서 하나씩 추가합니다.
+- **여러 개 가져오기**: 시즌별 또는 전체 인기순 목록에서 골라 한 번에 최대 50개를 추가합니다.
+- **등록한 작품**: 제목을 고치거나, 리뷰가 없는 작품을 지우거나, 전체를 새로고침합니다.
+- **매일 새벽 4시(한국 시간) 자동 작업**: 이번 시즌 인기작 상위 `ANILIST_AUTO_IMPORT`개를 추가하고, 가져온 작품의 화수·포스터·장르를 갱신합니다. 관리자가 지운 작품은 다시 추가하지 않습니다.
+
+작품은 AniList ID로 구분하므로 같은 작품이 두 번 등록되지 않습니다. 한국어 제목은 AniList 별칭 중 한글이 들어간 첫 번째 값을 쓰고, 없으면 영어 또는 로마자 제목을 씁니다. 고친 제목은 갱신해도 유지됩니다. 줄거리는 AniList의 영어 설명을 그대로 씁니다.
+
+[AniList 이용약관](https://docs.anilist.co/guide/terms-of-use)은 데이터를 대량으로 모으는 것을 금지합니다. 그래서 전체 목록을 덤프하지 않고 필요한 작품만 가져옵니다.
 
 가져온 작품에는 퀴즈가 없으므로 로그인한 회원은 퀴즈 없이 바로 리뷰를 쓸 수 있고, 리뷰에 뱃지는 붙지 않습니다. 기본 작품 6개는 지금처럼 퀴즈를 마쳐야 리뷰를 쓸 수 있습니다.
 
@@ -86,6 +90,9 @@ SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니�
 | POST · DELETE | `/api/board/:kind/:id/comments` · `/api/board/comments/:id` | 댓글 쓰기, 삭제 |
 | GET | `/api/admin/anilist?q=` | (관리자) AniList 작품 검색 |
 | POST | `/api/admin/anime` | (관리자) `anilistId`로 작품 추가 |
+| GET | `/api/admin/anilist/browse?year=&season=&page=` | (관리자) 시즌별 또는 전체 인기순 목록 |
+| POST | `/api/admin/anime/bulk` | (관리자) `anilistIds`로 여러 작품 추가 |
+| GET · PUT · DELETE | `/api/admin/anime` · `/api/admin/anime/:slug` | (관리자) 등록한 작품 목록, 제목 수정, 삭제 |
 | POST | `/api/admin/anime/refresh` | (관리자) 가져온 작품 정보 갱신 |
 
 Next.js는 로그인 세션 쿠키를 읽어 보호된 API에 Bearer 헤더를 보냅니다. 리뷰의 JSON 본문에는 `rating`(정수 1~10), `comment`, `spoiler`만 전달하고 작성자는 API에서 세션의 계정으로 결정합니다. 퀴즈는 `quizVersion`과 `choices`(각 `questionId`, `optionId`)를 제출합니다.

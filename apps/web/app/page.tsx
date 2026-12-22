@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CirclePlay, ListFilter, MessageSquare, SearchX, Sparkles } from 'lucide-react';
 import { JumpingDuck } from '../components/jumping-duck';
+import { Pager, paginate } from '../components/pager';
 import { Scenery } from '../components/scenery';
 import { SessionHeader } from '../components/session-header';
 import { Rating, ReviewCard } from '../components/reviews';
@@ -36,6 +37,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     getRecentReviews(),
     getAnime('frieren'),
   ]);
+  const { items: shown, page, pageCount } = paginate(works ?? [], first(params.page), 24);
   const featureEpisode = featured?.episodes[0];
 
   return <>
@@ -79,17 +81,18 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           {['', ...genres].map((value) => <Link key={value || 'all'} className={value === genre ? 'chip active' : 'chip'} aria-current={value === genre ? 'true' : undefined} href={catalogLink({ q, genre: value, sort })}>{value || '전체'}</Link>)}
           {q && <Link className="chip clear-chip" href={catalogLink({ genre, sort })}>검색 초기화</Link>}
         </nav>
-        {works?.length ? <div className="poster-grid">
-          {works.map((anime, index) => <Link className="poster-card" key={anime.slug} href={`/anime/${anime.slug}`}>
+        {shown.length ? <div className="poster-grid">
+          {shown.map((anime, index) => <Link className="poster-card" key={anime.slug} href={`/anime/${anime.slug}`}>
             <div className="poster-image-wrap">
               <Image src={anime.cover} alt="" fill sizes="(max-width: 520px) 45vw, (max-width: 850px) 30vw, 195px" />
-              {sort === 'rating' && anime.count > 0 && index < 3 && <span className={`poster-rank rank-${index + 1}`}>{index + 1}위</span>}
+              {sort === 'rating' && page === 1 && anime.count > 0 && index < 3 && <span className={`poster-rank rank-${index + 1}`}>{index + 1}위</span>}
               <span className="poster-score"><Rating {...anime} /></span>
             </div>
             <h3>{anime.title}</h3>
             <p>{anime.year} <span aria-hidden="true">·</span> {anime.genres[0]} <span aria-hidden="true">·</span> {anime.episodeCount}화</p>
           </Link>)}
         </div> : <div className="empty-state"><SearchX size={30} aria-hidden="true" /><p>조건에 맞는 작품이 없어요.</p><Link className="subtle-link" href="/#works">전체 작품 보기</Link></div>}
+        <Pager page={page} hasNext={page < pageCount} label={`${page} / ${pageCount}`} link={(next) => catalogLink({ q, genre, sort, page: String(next) })} />
       </section>
       <section id="recent" className="section recent-section" aria-labelledby="recent-title">
         <div className="section-heading"><div><h2 id="recent-title">최근 감상</h2><p>다른 사람들은 어떤 장면을 기억하고 있을까요?</p></div><Link className="subtle-link" href="/board"><MessageSquare size={17} aria-hidden="true" /> 게시판 보기</Link></div>

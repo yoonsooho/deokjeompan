@@ -18,8 +18,6 @@
 .board-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 11px; margin-top: 10px; color: var(--muted); font-size: .88rem; }
 .board-meta strong { color: var(--text); }
 .board-comments { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-weight: 700; }
-.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin-top: 24px; }
-.pager > :first-child { justify-self: end; } .pager > :last-child { justify-self: start; }
 
 .board-article, .board-discussion, .post-form { padding: clamp(19px, 4vw, 32px); border: 1.5px solid var(--line); border-radius: 22px; background: var(--surface); }
 .board-article h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
@@ -27,8 +25,6 @@
 .board-body { margin-top: 20px; font-size: 1.05rem; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
 .board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; }
 .board-tools:empty { display: none; }
-.text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: none; color: var(--muted); font-size: .89rem; }
-.text-button:hover { color: var(--accent); text-decoration: underline; }
 .board-discussion { margin-top: 16px; }
 .board-discussion h2 { display: flex; align-items: center; gap: 8px; font-size: 1.35rem; }
 .board-discussion h2 svg { color: var(--coral); }
