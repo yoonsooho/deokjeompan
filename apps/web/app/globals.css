@@ -327,6 +327,10 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .password-box .field input { border: 1.5px solid #8fa9bb; }
 .password-box .button { margin-top: 16px; }
 
+.user-link { font-weight: 700; }
+.user-link:hover, .ranking a:hover { text-decoration: underline; }
+.profile-section { margin-bottom: 30px; }
+.profile-section h2 { margin: 0 0 12px; font-size: 1.45rem; }
 .watch-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .watch-buttons button { min-height: 44px; padding: 6px 16px; border: 1.5px solid #8fa9bb; border-radius: 99px; background: #fff; color: var(--text); font: 400 1.02rem/1.2 var(--display); cursor: pointer; }
 .watch-buttons button:hover { border-color: var(--accent); }

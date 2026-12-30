@@ -311,3 +311,11 @@ export interface WatchEntry {
   cover: string;
   status: WatchStatus;
 }
+
+/** 누구나 볼 수 있는 회원 프로필 */
+export interface Profile {
+  nickname: string;
+  ranking: { rank: number; score: number } | null;
+  badges: EarnedBadge[];
+  board: BoardPage;
+}

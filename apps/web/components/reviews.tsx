@@ -2,6 +2,7 @@ import { MessageCircle, Star } from 'lucide-react';
 import Link from 'next/link';
 import { Duck } from './duck';
 import { QuizBadge } from './quiz-badge';
+import { userPath } from '../lib/user-path';
 import type { LatestReview, Review, ScoreSummary } from '@cutlog/contracts';
 
 export function Rating({ average, count }: ScoreSummary) {
@@ -19,7 +20,7 @@ export function ReviewCard({ review, source }: { review: Review; source?: Latest
     </Link>}
     <div className="review-byline">
       <span className="avatar" aria-hidden="true">{Array.from(review.nickname)[0]}</span>
-      <strong>{review.nickname}</strong>
+      {review.sample ? <strong>{review.nickname}</strong> : <Link className="user-link" href={userPath(review.nickname)}>{review.nickname}</Link>}
       {review.badge && <QuizBadge badge={review.badge} compact />}
       {review.sample && <span className="sample">샘플</span>}
       <time dateTime={review.updatedAt} className="sr-only">{review.updatedAt.slice(0, 10)}</time>

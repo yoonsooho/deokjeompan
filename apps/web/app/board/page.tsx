@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PenLine } from 'lucide-react';
+import { PenLine, Search } from 'lucide-react';
 import { BoardRow } from '../../components/board-row';
 import { Duck } from '../../components/duck';
 import { Pager } from '../../components/pager';
@@ -34,7 +34,8 @@ export default async function Board({ searchParams }: { searchParams: Promise<Re
   const work = works.find((anime) => anime.slug === first(params.anime));
   const requested = first(params.episode);
   const episode = work && /^\d+$/.test(requested) && Number(requested) <= work.episodeCount ? requested : '';
-  const filters = { type, anime: work?.slug ?? '', episode };
+  const q = first(params.q).trim().slice(0, 100);
+  const filters = { type, anime: work?.slug ?? '', episode, q };
   const board = await getBoard({ ...filters, page: first(params.page) || '1' });
 
   return <>
@@ -45,9 +46,14 @@ export default async function Board({ searchParams }: { searchParams: Promise<Re
         <Link className="button button-primary" href="/board/write"><PenLine size={18} aria-hidden="true" /> 글쓰기</Link>
       </header>
       <nav className="tabs" aria-label="게시판 종류">{tabs.map(([value, label]) =>
-        <Link key={label} href={boardLink({ type: value })} aria-current={value === type ? 'page' : undefined}>{label}</Link>)}</nav>
+        <Link key={label} href={boardLink({ type: value, q })} aria-current={value === type ? 'page' : undefined}>{label}</Link>)}</nav>
+      <form className="board-search" action="/board" role="search">
+        {type && <input type="hidden" name="type" value={type} />}
+        <input name="q" type="search" aria-label="게시판 검색" placeholder="제목, 내용, 작품 이름으로 찾기" maxLength={100} defaultValue={q} />
+        <button className="button button-ghost" type="submit"><Search size={17} aria-hidden="true" /> 찾기</button>
+      </form>
       {type === 'reviews' && <form className="board-filter" action="/board">
-        <input type="hidden" name="type" value="reviews" />
+        <input type="hidden" name="type" value="reviews" />{q && <input type="hidden" name="q" value={q} />}
         <label>작품 <select key={filters.anime} name="anime" defaultValue={filters.anime}>
           <option value="">모든 작품</option>{works.map((anime) => <option key={anime.slug} value={anime.slug}>{anime.title}</option>)}
         </select></label>
@@ -58,7 +64,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Re
         <button className="button button-ghost" type="submit">보기</button>
       </form>}
       {board?.items.length ? <ul className="board-list">{board.items.map((item) => <BoardRow key={`${item.kind}-${item.id}`} item={item} />)}</ul>
-        : <div className="empty-state"><Duck /><p>{type === 'reviews' ? '조건에 맞는 감상이 아직 없어요.' : '아직 글이 없어요. 첫 글을 남겨 보세요.'}</p></div>}
+        : <div className="empty-state"><Duck /><p>{q ? `“${q}”에 맞는 글이 없어요.` : type === 'reviews' ? '조건에 맞는 감상이 아직 없어요.' : '아직 글이 없어요. 첫 글을 남겨 보세요.'}</p></div>}
       {board && <Pager page={board.page} hasNext={board.page < board.pageCount} label={`${board.page} / ${board.pageCount}`} link={(page) => boardLink({ ...filters, page: String(page) })} />}
     </main>
   </>;

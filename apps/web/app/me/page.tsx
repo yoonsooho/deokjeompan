@@ -3,10 +3,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { LogOut, Plus } from 'lucide-react';
 import { redirect } from 'next/navigation';
+import { BadgeGrid } from '../../components/badge-grid';
 import { BoardRow } from '../../components/board-row';
 import { Duck } from '../../components/duck';
 import { Pager } from '../../components/pager';
-import { QuizBadge } from '../../components/quiz-badge';
 import { SessionHeader } from '../../components/session-header';
 import { loginPath } from '../../lib/return-path';
 import { koreanTime } from '../../lib/date';
@@ -59,16 +59,7 @@ async function MyBadges() {
   if (!badges.length) return <div className="empty-state"><Duck /><p>작품 퀴즈를 풀면 첫 뱃지를 받을 수 있어요.</p>
     <Link href="/quiz" className="button button-primary">작품 퀴즈 고르기</Link>
   </div>;
-  return <ul className="badge-grid">
-    {badges.map((badge) => <li className="badge-card" key={badge.animeSlug}>
-      <div className="badge-cover"><Image src={badge.cover} alt="" fill sizes="75px" /></div>
-      <div className="badge-info">
-        <Link href={`/anime/${badge.animeSlug}`}>{badge.animeTitle}</Link>
-        <QuizBadge badge={badge} />
-        <p>{badge.total}문제 중 {badge.score}개 정답</p>
-      </div>
-    </li>)}
-  </ul>;
+  return <BadgeGrid badges={badges} />;
 }
 
 async function MyAnime() {

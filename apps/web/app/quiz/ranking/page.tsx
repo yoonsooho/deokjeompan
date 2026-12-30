@@ -4,6 +4,7 @@ import { Duck } from '../../../components/duck';
 import { SessionHeader } from '../../../components/session-header';
 import { rankTitle } from '../../../lib/rank-title';
 import { getRanking } from '../../../lib/session';
+import { userPath } from '../../../lib/user-path';
 import { shareCard } from '../../../lib/site';
 import '../quiz.css';
 
@@ -22,7 +23,7 @@ export default async function RankingPage() {
       {me && <p className="ranking-me">{me.nickname}님은 {me.rank}위, 덕력 {me.score}점이에요. 칭호는 “{rankTitle(me.score)}”!</p>}
       {entries.length ? <ol className="ranking">{entries.map((entry) => <li key={entry.rank} className={[entry.rank <= 3 && `top-${entry.rank}`, entry.mine && 'mine'].filter(Boolean).join(' ')}>
         <span className="place">{entry.rank}<span className="sr-only">위</span></span>
-        <span><strong>{entry.nickname}</strong><small>{rankTitle(entry.score)} · 골드 {entry.golds}개 · 퀴즈 {entry.quizzes}개</small></span>
+        <span><Link href={userPath(entry.nickname)}><strong>{entry.nickname}</strong></Link><small>{rankTitle(entry.score)} · 골드 {entry.golds}개 · 퀴즈 {entry.quizzes}개</small></span>
         <span className="score">{entry.score}점</span>
       </li>)}</ol> : <div className="empty-state"><Duck /><p>아직 아무도 없어요. 지금 퀴즈를 풀면 1위예요!</p>
         <Link className="button button-primary" href="/quiz">퀴즈 풀러 가기</Link></div>}
