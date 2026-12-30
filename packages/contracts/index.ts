@@ -301,3 +301,13 @@ export interface Report {
   /** 신고된 내용이 있는 게시판 글 */
   link: { kind: BoardKind; id: string };
 }
+
+export type WatchStatus = 'want' | 'watching' | 'done';
+
+/** 내 애니 목록의 작품 하나 */
+export interface WatchEntry {
+  slug: string;
+  title: string;
+  cover: string;
+  status: WatchStatus;
+}

@@ -7,7 +7,10 @@ import { SessionHeader } from '../../../components/session-header';
 import { Rating, ReviewList } from '../../../components/reviews';
 import { ReviewAccess } from '../../../components/review-access';
 import { getAnime } from '../../../lib/api';
+import { loginPath } from '../../../lib/return-path';
+import { getViewer, getWatchlist } from '../../../lib/session';
 import { shareCard, shorten, siteUrl } from '../../../lib/site';
+import { WatchButtons } from './watch-buttons';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -23,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AnimePage({ params }: Props) {
   const anime = await getAnime((await params).slug);
   if (!anime) notFound();
+  const [viewer, watchlist] = await Promise.all([getViewer(), getWatchlist()]);
   // 검색엔진이 작품과 평점을 읽을 수 있는 형식(schema.org). '<'를 바꿔야 줄거리 글자가 스크립트를 깨지 못한다.
   const structured = JSON.stringify({
     '@context': 'https://schema.org',
@@ -56,6 +60,8 @@ export default async function AnimePage({ params }: Props) {
             <Link className="button button-primary" href="#episodes"><ListVideo size={19} aria-hidden="true" /> 회차 고르기</Link>
             {anime.hasQuiz && <Link className="button button-ghost" href={`/anime/${anime.slug}/quiz`}>작품 퀴즈</Link>}
           </div>
+          <WatchButtons key={anime.slug} slug={anime.slug} initial={watchlist.find((item) => item.slug === anime.slug)?.status ?? null}
+            joinHref={viewer ? null : loginPath(`/anime/${anime.slug}`)} />
         </div>
       </section>
       <section className="section" id="episodes" aria-labelledby="episodes-title">

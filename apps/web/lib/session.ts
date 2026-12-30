@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, WatchEntry } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -42,6 +42,15 @@ export async function getNotifications(): Promise<Notification[]> {
   if (!response || response.status === 401) return [];
   if (!response.ok) throw new Error(`Unable to load notifications (${response.status})`);
   return response.json() as Promise<Notification[]>;
+}
+
+/** 내 애니 목록. 로그인하지 않았으면 빈 목록 */
+export async function getWatchlist(): Promise<WatchEntry[]> {
+  const headers = await sessionAuthorization();
+  const response = headers && await api('/watchlist', { headers });
+  if (!response || response.status === 401) return [];
+  if (!response.ok) throw new Error(`Unable to load watchlist (${response.status})`);
+  return response.json() as Promise<WatchEntry[]>;
 }
 
 export async function getMyBoard(type: string, page: string): Promise<BoardPage | null> {

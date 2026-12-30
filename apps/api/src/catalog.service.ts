@@ -182,6 +182,7 @@ export class CatalogService {
   remove(slug: string) {
     this.database.prepare("INSERT OR IGNORE INTO removed_anime SELECT anilist_id FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
     this.database.prepare('DELETE FROM quizzes WHERE anime_slug = ?').run(slug);
+    this.database.prepare('DELETE FROM watchlist WHERE anime_slug = ?').run(slug);
     this.database.prepare("DELETE FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
   }
 

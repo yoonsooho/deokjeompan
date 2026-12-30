@@ -70,6 +70,20 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   assert.equal((await call('GET', `/board/posts/${mine}`)).status, 404);
   assert.equal(await openReports(boss), 1);
 
+  // 내 애니 목록: 바꾸면 덮어쓰고, 나에게만 보인다.
+  const watch = (token, slug, status) => call('PUT', `/watchlist/${slug}`, token, { status });
+  assert.equal((await watch(null, 'frieren', 'want')).status, 401);
+  assert.equal((await watch(leaver, 'nothing', 'want')).status, 404);
+  assert.equal((await watch(leaver, 'frieren', 'later')).status, 400);
+  await watch(leaver, 'dungeon-meshi', 'want');
+  await watch(leaver, 'frieren', 'want');
+  await watch(leaver, 'frieren', 'done');
+  const watched = async (token) => (await call('GET', '/watchlist', token)).body.map((item) => [item.slug, item.status]);
+  assert.deepEqual(await watched(leaver), [['frieren', 'done'], ['dungeon-meshi', 'want']]);
+  assert.deepEqual(await watched(reader), []);
+  assert.equal((await call('DELETE', '/watchlist/dungeon-meshi', leaver)).status, 204);
+  assert.deepEqual(await watched(leaver), [['frieren', 'done']]);
+
   // 탈퇴: 비밀번호가 맞아야 하고, 관리자는 할 수 없다.
   assert.equal((await call('POST', '/auth/withdraw', leaver, { password: 'wrong-password' })).status, 403);
   assert.equal((await call('POST', '/auth/withdraw', boss, { password: 'test-password' })).status, 400);

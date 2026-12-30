@@ -11,7 +11,8 @@ import { SessionHeader } from '../../components/session-header';
 import { loginPath } from '../../lib/return-path';
 import { koreanTime } from '../../lib/date';
 import { rankTitle } from '../../lib/rank-title';
-import { getMyBadges, getMyBoard, getNotifications, getRanking, getViewer } from '../../lib/session';
+import { getMyBadges, getMyBoard, getNotifications, getRanking, getViewer, getWatchlist } from '../../lib/session';
+import { watchLabels } from '../../lib/watch-labels';
 import { signOut } from '../login/actions';
 import { MarkNewsSeen } from './mark-news-seen';
 import { PasswordForm } from './password-form';
@@ -20,7 +21,7 @@ import '../board/board.css';
 
 export const metadata: Metadata = { title: '내 정보', robots: { index: false } };
 
-const tabs = [['', '내 뱃지'], ['news', '새 소식'], ['reviews', '내 리뷰'], ['posts', '내 글']] as const;
+const tabs = [['', '내 뱃지'], ['list', '내 애니'], ['news', '새 소식'], ['reviews', '내 리뷰'], ['posts', '내 글']] as const;
 
 function first(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value) ?? '';
@@ -46,7 +47,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
       </header>
       <nav className="tabs" aria-label="내 정보">{tabs.map(([value, label]) =>
         <Link key={label} href={value ? `/me?tab=${value}` : '/me'} aria-current={value === tab ? 'page' : undefined}>{label}{value === 'news' && account.unread > 0 && ` ${account.unread}`}</Link>)}</nav>
-      {tab === 'news' ? <News /> : tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
+      {tab === 'list' ? <MyAnime /> : tab === 'news' ? <News /> : tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
       <PasswordForm />
       {account.openReports === null && <WithdrawForm />}
     </main>
@@ -68,6 +69,20 @@ async function MyBadges() {
       </div>
     </li>)}
   </ul>;
+}
+
+async function MyAnime() {
+  const list = await getWatchlist();
+  if (!list.length) return <div className="empty-state"><Duck /><p>아직 목록이 비어 있어요. 작품 화면에서 “보고 싶어요”를 눌러 보세요.</p>
+    <Link className="button button-primary" href="/#works">작품 둘러보기</Link></div>;
+  return <>{watchLabels.map(([status, label]) => {
+    const works = list.filter((item) => item.status === status);
+    return works.length > 0 && <section key={status} className="my-anime"><h2>{label} {works.length}</h2>
+      <ul>{works.map((item) => <li key={item.slug}><Link href={`/anime/${item.slug}`}>
+        <span className="my-anime-cover"><Image src={item.cover} alt="" fill sizes="130px" /></span><strong>{item.title}</strong>
+      </Link></li>)}</ul>
+    </section>;
+  })}</>;
 }
 
 async function News() {
