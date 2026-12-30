@@ -152,6 +152,29 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   assert.deepEqual(registered.filter((item) => item.source === 'anilist').map((item) => [item.title, item.episodeCount, item.reviewCount, item.canDelete]),
     [['테스트 히어로', 7, 1, false], ['새 한국어 제목', 7, 0, true]]);
 
+  // 퀴즈 만들기: 만든 뒤에는 퀴즈를 풀어야 새 리뷰를 쓸 수 있다.
+  const questions = Array.from({ length: 5 }, (_, index) => ({ prompt: `문제 ${index}`, answer: '정답', wrong: ['가', '나', '다'] }));
+  const quizPath = `/admin/anime/${second}/quiz`;
+  assert.equal((await call(quizPath, { token: reader })).status, 403);
+  assert.deepEqual((await call(quizPath, { token: admin })).body, { slug: second, title: '새 한국어 제목', canDelete: false, questions: [] });
+  assert.equal(await send('PUT', quizPath, { questions: questions.slice(1) }), 400);
+  assert.equal(await send('PUT', quizPath, { questions: [{ ...questions[0], wrong: ['정답', '나', '다'] }, ...questions.slice(1)] }), 400);
+  assert.equal(await send('PUT', quizPath, { questions }), 204);
+  assert.equal((await call('/anime/' + second)).body.hasQuiz, true);
+  const newReview = { token: reader, body: { rating: 7, comment: '', spoiler: false } };
+  assert.equal((await call(`/anime/${second}/reviews`, newReview)).status, 403);
+  const quiz = (await call(`/anime/${second}/quiz`, { token: reader })).body;
+  assert.equal(quiz.questions.length, 5);
+  assert.equal(JSON.stringify(quiz).includes('correct'), false, '정답은 문제와 함께 나가지 않는다');
+  const attempt = await call(`/anime/${second}/quiz/attempts`, { token: reader, body: {
+    quizVersion: quiz.quizVersion,
+    choices: quiz.questions.map((q) => ({ questionId: q.id, optionId: q.options.find((option) => option.label === '정답').id })),
+  } });
+  assert.equal(attempt.body.badge.tier, 'gold');
+  assert.equal(await send('DELETE', '/admin/anime/frieren/quiz'), 409);
+  assert.equal(await send('DELETE', quizPath), 204);
+  assert.equal((await call('/anime/' + second)).body.hasQuiz, false);
+
   // 리뷰가 있거나 처음부터 있던 작품은 지울 수 없다.
   assert.equal(await send('DELETE', '/admin/anime/test-hero-academy'), 409);
   assert.equal(await send('DELETE', '/admin/anime/frieren'), 409);

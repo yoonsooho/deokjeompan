@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BulkImportResult, CatalogRefreshResult } from '@cutlog/contracts';
+import type { BulkImportResult, CatalogRefreshResult, QuizDraftQuestion } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { sessionAuthorization } from '../../lib/session';
 
@@ -90,4 +90,18 @@ export async function removeAnime(slug: string): Promise<AdminState> {
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/', 'layout');
   return { status: 'success', message: '지웠어요.' };
+}
+
+export async function saveQuiz(slug: string, questions: QuizDraftQuestion[]): Promise<AdminState> {
+  const result = await send(`/admin/anime/${encodeURIComponent(slug)}/quiz`, 'PUT', { questions });
+  if (!result.ok) return { status: 'error', message: result.message };
+  revalidatePath('/', 'layout');
+  return { status: 'success', message: '퀴즈를 저장했어요. 이제 이 작품은 퀴즈를 풀어야 새 리뷰를 쓸 수 있어요.' };
+}
+
+export async function removeQuiz(slug: string): Promise<AdminState> {
+  const result = await send(`/admin/anime/${encodeURIComponent(slug)}/quiz`, 'DELETE');
+  if (!result.ok) return { status: 'error', message: result.message };
+  revalidatePath('/', 'layout');
+  return { status: 'success', message: '퀴즈를 없앴어요. 이제 로그인만 하면 리뷰를 쓸 수 있어요.' };
 }

@@ -51,6 +51,22 @@ export async function authenticate(
   redirect(internalPath(next, '/me'));
 }
 
+/** 성공하면 빈 문자열, 아니면 화면에 보여줄 안내 */
+export async function changePassword(current: string, next: string): Promise<string> {
+  const authorization = await sessionAuthorization();
+  if (!authorization) return '다시 로그인해 주세요.';
+  try {
+    const response = await api('/auth/password', {
+      method: 'POST', headers: { ...authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ current, next }),
+    });
+    if (response.ok) return '';
+    const error = await response.json().catch(() => null) as { message?: string } | null;
+    return response.status < 500 && error?.message ? error.message : '비밀번호를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.';
+  } catch {
+    return '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
+  }
+}
+
 export async function signOut() {
   const headers = await sessionAuthorization();
   if (headers) {

@@ -44,6 +44,19 @@ test('비밀번호 무차별 시도와 도배를 막는다', async (t) => {
   assert.equal(burst.filter((result) => result.status === 401).length, 10);
   assert.equal(burst.filter((result) => result.status === 429).length, 5);
 
+  // 비밀번호 바꾸기: 지금 쓰는 로그인만 남고 다른 기기는 로그아웃된다.
+  const other = { Authorization: 'Bearer ' + (await post('/auth/login', right, from('2.2.2.2'))).body.token };
+  const change = (body, headers = token) => fetch(url + '/api/auth/password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
+  }).then((response) => response.status);
+  assert.equal(await change({ current: 'wrong-password', next: 'brand-new-password' }), 403);
+  assert.equal(await change({ current: right.password, next: 'short' }), 400);
+  assert.equal(await change({ current: right.password, next: 'brand-new-password' }), 204);
+  const me = async (headers) => (await fetch(url + '/api/auth/me', { headers })).status;
+  assert.deepEqual([await me(token), await me(other)], [200, 401]);
+  assert.equal((await post('/auth/login', right, from('2.2.2.2'))).status, 401);
+  assert.equal((await post('/auth/login', { ...right, password: 'brand-new-password' }, from('2.2.2.2'))).status, 200);
+
   // 글은 5분에 5개까지. 잘못 입력해서 거절된 글은 세지 않는다.
   assert.equal((await post('/board/posts', { title: '', body: '' }, token)).status, 400);
   for (let index = 0; index < 5; index++) assert.equal((await post('/board/posts', { title: '글', body: '내용' }, token)).status, 201);

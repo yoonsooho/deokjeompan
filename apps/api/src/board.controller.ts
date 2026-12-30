@@ -46,6 +46,16 @@ export class BoardController {
     });
   }
 
+  /** 내가 쓴 리뷰와 글 */
+  @Get('mine')
+  mine(@Headers('authorization') authorization?: string, @Query('type') type?: string, @Query('page') page?: string): BoardPage {
+    return this.board.list({
+      accountId: this.accounts.requireAccount(authorization).id,
+      kind: type === 'reviews' || type === 'posts' ? type : undefined,
+      page: Math.max(1, parseNumber(page) ?? 1),
+    });
+  }
+
   @Get(':kind/:id')
   detail(@Param('kind') value: string, @Param('id') id: string, @Headers('authorization') authorization?: string): BoardDetail {
     const kind = parseKind(value);

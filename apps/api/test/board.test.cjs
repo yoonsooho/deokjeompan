@@ -59,6 +59,13 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   assert.deepEqual(filtered.items.map((item) => [item.animeTitle, item.episode, item.comment]), [['장송의 프리렌', 3, '3화 최고']]);
   assert.deepEqual(await kinds('?type=reviews&anime=dungeon-meshi'), []);
 
+  // 내 활동: 내가 쓴 것만, 평점만 남긴 리뷰까지
+  assert.equal((await call('GET', '/board/mine')).status, 401);
+  assert.equal((await call('GET', '/board/mine', reader)).body.total, 0);
+  const mine = (await call('GET', '/board/mine', writer)).body.items;
+  assert.deepEqual(mine.map((item) => item.kind), ['posts', 'reviews', 'reviews', 'reviews']);
+  assert.equal((await call('GET', '/board/mine?type=posts', writer)).body.total, 1);
+
   // 댓글: 리뷰와 자유글 모두
   const reviewPath = '/board/reviews/' + third.id;
   assert.equal((await call('POST', reviewPath + '/comments', null, { body: '공감' })).status, 401);
@@ -115,7 +122,10 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   const account = (await call('GET', '/auth/me', writer)).body;
   for (let index = 0; index < 21; index++) app.get(BoardService).createPost(account, `글 ${index}`, '내용');
   const second = (await call('GET', '/board?type=posts&page=2')).body;
-  assert.deepEqual([second.total, second.pageCount, second.items.length, second.items[0].title], [21, 2, 1, '글 0']);
+  assert.deepEqual([second.total, second.pageCount, second.items.length], [21, 2, 1]);
+  // 같은 순간에 만든 글은 순서가 정해져 있지 않다. 두 페이지를 합쳤을 때 빠지거나 겹치는 글이 없으면 된다.
+  const firstPage = (await call('GET', '/board?type=posts')).body.items;
+  assert.equal(new Set([...firstPage, ...second.items].map((item) => item.title)).size, 21);
 
   // 전체 회차: 모든 작품의 회차가 평점과 함께 나온다.
   const works = (await call('GET', '/episodes')).body;

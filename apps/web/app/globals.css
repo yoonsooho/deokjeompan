@@ -307,6 +307,12 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .review-author { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
 .review-gate p { margin-block: 9px 16px; color: var(--muted); }
 
+.password-box { max-width: 480px; margin-top: 34px; padding: 16px 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.password-box summary { font-weight: 700; }
+.password-box fieldset { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
+.password-box .field input { border: 1.5px solid #8fa9bb; }
+.password-box .button { margin-top: 16px; }
+
 @media (max-width: 1050px) {
   .poster-grid { gap: 24px 14px; }
   .episode-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

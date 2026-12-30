@@ -158,6 +158,7 @@ export interface CatalogEntrySummary {
   cover: string;
   /** 처음부터 있던 작품이면 seed, 관리자가 가져왔으면 anilist */
   source: 'seed' | 'anilist';
+  hasQuiz: boolean;
   reviewCount: number;
   /** AniList에서 가져왔고 아직 리뷰가 없는 작품만 지울 수 있다. */
   canDelete: boolean;
@@ -213,5 +214,21 @@ export interface BoardDetail {
   /** 내가 쓴 자유게시판 글이면 true */
   canEdit: boolean;
   /** 내가 쓴 글이거나 관리자면 true (리뷰는 작품 화면에서 지운다) */
+  canDelete: boolean;
+}
+
+/** 관리자가 만드는 퀴즈 문제: 정답 하나와 오답 셋 */
+export interface QuizDraftQuestion {
+  prompt: string;
+  answer: string;
+  wrong: string[];
+}
+
+export interface QuizDraft {
+  slug: string;
+  title: string;
+  /** 아직 퀴즈가 없으면 빈 배열 */
+  questions: QuizDraftQuestion[];
+  /** 처음부터 있던 작품의 퀴즈는 고칠 수만 있고 없앨 수 없다. */
   canDelete: boolean;
 }

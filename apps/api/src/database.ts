@@ -36,6 +36,12 @@ export class CutlogDatabase implements OnModuleDestroy {
         earned_at TEXT NOT NULL,
         PRIMARY KEY (account_id, anime_slug)
       ) STRICT;
+      -- questions는 [문제, 정답, [오답 셋]] 목록의 JSON
+      CREATE TABLE IF NOT EXISTS quizzes (
+        anime_slug TEXT PRIMARY KEY,
+        questions TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS posts (
         id TEXT PRIMARY KEY,
         account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
