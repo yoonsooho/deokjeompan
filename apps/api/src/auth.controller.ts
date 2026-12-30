@@ -35,6 +35,17 @@ export class AuthController {
     return session;
   }
 
+  @Post('password')
+  @HttpCode(204)
+  async password(@Headers('authorization') authorization: string | undefined, @Body() value: unknown) {
+    const { id } = this.accounts.requireAccount(authorization);
+    const fields = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
+    const [current, next] = [fields.current, fields.next].map((field) => typeof field === 'string' ? field : '');
+    this.limiter.use('loginFailure', id);
+    await this.accounts.changePassword(authorization, current, next);
+    this.limiter.clear('loginFailure', id);
+  }
+
   @Post('logout')
   @HttpCode(204)
   logout(@Headers('authorization') authorization?: string) {

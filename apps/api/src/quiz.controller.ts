@@ -4,7 +4,7 @@ import type { AnimeQuiz, QuizFeedback, QuizQuestion, QuizResult } from '@cutlog/
 import { AccountsService } from './accounts.service';
 import { badgeFromScore, BadgesService } from './badges.service';
 import { CatalogService } from './catalog.service';
-import { quizContent } from './quiz-content';
+import { QuizService } from './quiz.service';
 
 function hash(value: string) {
   return createHash('sha256').update(value).digest('hex').slice(0, 16);
@@ -19,9 +19,9 @@ function shuffle<T>(items: readonly T[]): T[] {
   return result;
 }
 
-function findQuiz(catalog: CatalogService, slug: string) {
+function findQuiz(catalog: CatalogService, quizzes: QuizService, slug: string) {
   const work = catalog.find(slug);
-  const content = quizContent[slug];
+  const content = quizzes.find(slug);
   if (!work || !content) throw new NotFoundException('작품 퀴즈를 찾을 수 없어요.');
 
   const { title, cover } = work;
@@ -45,12 +45,13 @@ export class QuizController {
     private readonly accounts: AccountsService,
     private readonly badges: BadgesService,
     private readonly catalog: CatalogService,
+    private readonly quizzes: QuizService,
   ) {}
 
   @Get()
   questions(@Param('slug') slug: string, @Headers('authorization') authorization?: string): AnimeQuiz {
     const account = this.accounts.requireAccount(authorization);
-    const quiz = findQuiz(this.catalog, slug);
+    const quiz = findQuiz(this.catalog, this.quizzes, slug);
     const questions: QuizQuestion[] = shuffle(quiz.questions).map(({ id, prompt, options }) => ({
       id, prompt, options: shuffle(options),
     }));
@@ -70,7 +71,7 @@ export class QuizController {
     @Body() body: unknown,
   ): QuizResult {
     const account = this.accounts.requireAccount(authorization);
-    const quiz = findQuiz(this.catalog, slug);
+    const quiz = findQuiz(this.catalog, this.quizzes, slug);
     const fields = typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
     if (typeof fields.quizVersion !== 'string') throw new BadRequestException('퀴즈 정보가 올바르지 않아요.');
     if (fields.quizVersion !== quiz.quizVersion) throw new ConflictException('문제가 바뀌었어요. 새로고침해서 다시 시작해 주세요.');

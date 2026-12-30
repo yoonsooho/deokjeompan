@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { Account, AccountSession } from '@cutlog/contracts';
 import { CutlogDatabase } from './database';
@@ -89,6 +89,20 @@ export class AccountsService {
     const expected = account ? Buffer.from(account.password_hash, 'hex') : Buffer.alloc(hash.length);
     if (!timingSafeEqual(hash, expected) || !account) throw new UnauthorizedException(authFailure);
     return this.createSession(toAccount(account));
+  }
+
+  /** 비밀번호를 바꾸고 다른 기기의 로그인을 모두 끊는다. 지금 쓰는 로그인은 유지한다. */
+  async changePassword(authorization: string | undefined, current: string, next: string) {
+    const { id } = this.requireAccount(authorization);
+    if (next.length < 9 || next.length > 128) throw new BadRequestException('새 비밀번호를 9~128자로 입력해 주세요.');
+    const database = this.storage.connection;
+    const row = database.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as unknown as AccountRow;
+    const hash = await passwordHash(current.slice(0, 128), Buffer.from(row.password_salt, 'hex'));
+    if (!timingSafeEqual(hash, Buffer.from(row.password_hash, 'hex'))) throw new ForbiddenException('지금 비밀번호가 맞지 않아요.');
+    const salt = randomBytes(16);
+    const nextHash = await passwordHash(next, salt);
+    database.prepare('UPDATE accounts SET password_hash = ?, password_salt = ? WHERE id = ?').run(nextHash.toString('hex'), salt.toString('hex'), id);
+    database.prepare('DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?').run(id, sessionHash(authorization));
   }
 
   requireAccount(authorization: string | undefined): Account {

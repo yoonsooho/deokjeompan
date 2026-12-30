@@ -61,6 +61,7 @@ export function CatalogRow({ anime }: { anime: CatalogEntrySummary }) {
         <span>{anime.year} · {anime.episodeCount}화 · 리뷰 {anime.reviewCount}개 · {anime.source === 'seed' ? '기본 작품' : 'AniList'}</span></span>
       <span className={`form-status ${state?.status ?? ''}`} role="status">{state?.message}</span>
     </form>
+    <Link className="subtle-link" href={`/admin/quiz/${anime.slug}`}>{anime.hasQuiz ? '퀴즈 고치기' : '퀴즈 만들기'}</Link>
     <Link className="subtle-link" href={`/anime/${anime.slug}`}>보기</Link>
     {anime.canDelete && <button className="text-button" type="button" disabled={pending} aria-label={`${anime.title} 지우기`} onClick={() => {
       if (window.confirm(`${anime.title}을(를) 덕점판에서 지울까요?`)) startTransition(async () => setState(await removeAnime(anime.slug)));

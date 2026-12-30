@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { seedCatalog, type CatalogEntry } from './catalog';
 import { CutlogDatabase } from './database';
-import { quizContent } from './quiz-content';
 
 interface AnimeRow {
   slug: string;
@@ -15,7 +14,10 @@ interface AnimeRow {
   cover: string;
   description: string;
   source: 'seed' | 'anilist';
+  has_quiz: number;
 }
+
+const selectAnime = 'SELECT anime.*, EXISTS (SELECT 1 FROM quizzes WHERE anime_slug = anime.slug) AS has_quiz FROM anime';
 
 export type Anime = CatalogEntry & { hasQuiz: boolean; source: AnimeRow['source'] };
 
@@ -35,7 +37,7 @@ function toAnime(row: AnimeRow): Anime {
     cover: row.cover,
     description: row.description,
     source: row.source,
-    hasQuiz: Boolean(quizContent[row.slug]),
+    hasQuiz: Boolean(row.has_quiz),
   };
 }
 
@@ -83,11 +85,11 @@ export class CatalogService {
 
   /** 기본 작품이 먼저, 가져온 작품은 가져온 순서대로 */
   list(): Anime[] {
-    return (this.database.prepare('SELECT * FROM anime ORDER BY rowid').all() as unknown as AnimeRow[]).map(toAnime);
+    return (this.database.prepare(`${selectAnime} ORDER BY rowid`).all() as unknown as AnimeRow[]).map(toAnime);
   }
 
   find(slug: string): Anime | null {
-    const row = this.database.prepare('SELECT * FROM anime WHERE slug = ?').get(slug) as unknown as AnimeRow | undefined;
+    const row = this.database.prepare(`${selectAnime} WHERE slug = ?`).get(slug) as unknown as AnimeRow | undefined;
     return row ? toAnime(row) : null;
   }
 
@@ -139,6 +141,7 @@ export class CatalogService {
 
   remove(slug: string) {
     this.database.prepare("INSERT OR IGNORE INTO removed_anime SELECT anilist_id FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
+    this.database.prepare('DELETE FROM quizzes WHERE anime_slug = ?').run(slug);
     this.database.prepare("DELETE FROM anime WHERE slug = ? AND source = 'anilist'").run(slug);
   }
 

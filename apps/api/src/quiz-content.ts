@@ -1,5 +1,6 @@
-type Question = readonly [prompt: string, answer: string, wrong: readonly [string, string, string]];
+export type Question = readonly [prompt: string, answer: string, wrong: readonly [string, string, string]];
 
+/** 기본 작품의 퀴즈. 처음 실행할 때 DB에 넣고, 이후에는 관리자가 화면에서 고친다. */
 export const quizContent: Record<string, readonly Question[]> = {
   frieren: [
     ['프리렌은 어떤 종족인가요?', '엘프', ['드워프', '인간', '마족']],

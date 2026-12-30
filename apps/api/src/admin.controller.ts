@@ -1,9 +1,10 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import type { AnilistBrowse, AnilistCandidate, BulkImportResult, CatalogEntrySummary, CatalogRefreshResult } from '@cutlog/contracts';
+import type { AnilistBrowse, AnilistCandidate, BulkImportResult, CatalogEntrySummary, CatalogRefreshResult, QuizDraft } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { AnilistClient, toAnimeImport, type AnilistMedia } from './anilist.client';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
+import { QuizService, parseQuestions } from './quiz.service';
 import { ReviewsService } from './reviews.service';
 
 const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
@@ -16,6 +17,7 @@ export class AdminController {
     private readonly anilist: AnilistClient,
     private readonly sync: CatalogSyncService,
     private readonly reviews: ReviewsService,
+    private readonly quizzes: QuizService,
   ) {}
 
   /** AniList에서 작품을 검색한다. 이미 가져온 작품은 importedSlug로 표시한다. */
@@ -49,9 +51,9 @@ export class AdminController {
   registered(@Headers('authorization') authorization: string | undefined): CatalogEntrySummary[] {
     this.requireAdmin(authorization);
     const counts = this.reviews.countsByAnime();
-    return this.catalog.list().map(({ slug, title, originalTitle, year, episodeCount, cover, source }) => {
+    return this.catalog.list().map(({ slug, title, originalTitle, year, episodeCount, cover, source, hasQuiz }) => {
       const reviewCount = counts.get(slug) ?? 0;
-      return { slug, title, originalTitle, year, episodeCount, cover, source, reviewCount, canDelete: source === 'anilist' && reviewCount === 0 };
+      return { slug, title, originalTitle, year, episodeCount, cover, source, hasQuiz, reviewCount, canDelete: source === 'anilist' && reviewCount === 0 };
     });
   }
 
@@ -107,6 +109,33 @@ export class AdminController {
   async refresh(@Headers('authorization') authorization: string | undefined): Promise<CatalogRefreshResult> {
     this.requireAdmin(authorization);
     return this.sync.refreshAll();
+  }
+
+  /** 작품의 퀴즈. 정답이 들어 있으니 관리자만 볼 수 있다. */
+  @Get('anime/:slug/quiz')
+  quiz(@Headers('authorization') authorization: string | undefined, @Param('slug') slug: string): QuizDraft {
+    this.requireAdmin(authorization);
+    const anime = this.catalog.require(slug);
+    return {
+      slug, title: anime.title, canDelete: anime.source === 'anilist' && anime.hasQuiz,
+      questions: (this.quizzes.find(slug) ?? []).map(([prompt, answer, wrong]) => ({ prompt, answer, wrong: [...wrong] })),
+    };
+  }
+
+  /** 퀴즈를 만들거나 고친다. 이때부터 이 작품은 퀴즈를 풀어야 새 리뷰를 쓸 수 있다. */
+  @Put('anime/:slug/quiz')
+  @HttpCode(204)
+  saveQuiz(@Headers('authorization') authorization: string | undefined, @Param('slug') slug: string, @Body() body: unknown) {
+    this.requireAdmin(authorization);
+    this.quizzes.save(this.catalog.require(slug).slug, parseQuestions(body));
+  }
+
+  @Delete('anime/:slug/quiz')
+  @HttpCode(204)
+  removeQuiz(@Headers('authorization') authorization: string | undefined, @Param('slug') slug: string) {
+    this.requireAdmin(authorization);
+    if (this.catalog.require(slug).source === 'seed') throw new ConflictException('처음부터 있던 작품의 퀴즈는 없앨 수 없어요.');
+    this.quizzes.remove(slug);
   }
 
   private toCandidates(media: AnilistMedia[]): AnilistCandidate[] {

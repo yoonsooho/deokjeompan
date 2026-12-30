@@ -30,7 +30,7 @@ export function Header({ query, current, signedIn = false }: { query?: string; c
         <Link href="/?sort=rating#works">평점 순위</Link>
         <Link href="/board" aria-current={mark('board')}>게시판</Link>
         <Link href="/quiz" aria-current={mark('quiz')}>퀴즈</Link>
-        {signedIn ? <Link href="/me">내 뱃지</Link> : <Link href="/login">로그인</Link>}
+        {signedIn ? <Link href="/me">내 정보</Link> : <Link href="/login">로그인</Link>}
       </nav>
       <SearchForm initialQuery={query} />
     </div>

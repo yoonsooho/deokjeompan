@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Account, BoardDetail, EarnedBadge } from '@cutlog/contracts';
+import type { Account, BoardDetail, BoardPage, EarnedBadge } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -27,6 +27,15 @@ export const getMyBadges = cache(async (): Promise<EarnedBadge[]> => {
   if (!response.ok) throw new Error(`Unable to load badges (${response.status})`);
   return response.json() as Promise<EarnedBadge[]>;
 });
+
+export async function getMyBoard(type: string, page: string): Promise<BoardPage | null> {
+  const headers = await sessionAuthorization();
+  if (!headers) return null;
+  const response = await api(`/board/mine?${new URLSearchParams({ type, page })}`, { headers });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Unable to load my posts (${response.status})`);
+  return response.json() as Promise<BoardPage>;
+}
 
 /** 게시판 글 하나와 댓글. 로그인했으면 수정·삭제할 수 있는지도 함께 온다. */
 export const getBoardItem = cache(async (kind: string, id: string): Promise<BoardDetail | null> => {
