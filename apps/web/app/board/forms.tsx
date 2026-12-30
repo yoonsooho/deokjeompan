@@ -1,10 +1,11 @@
 'use client';
 
-import { CornerDownRight, Send, Trash2 } from 'lucide-react';
+import { CornerDownRight, Heart, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { BoardKind } from '@cutlog/contracts';
-import { addComment, deleteComment, deletePost, savePost } from './actions';
+import { addComment, deleteComment, deletePost, savePost, setLike } from './actions';
 
 /** 자유게시판 글쓰기·수정. 실패해도 쓰던 글이 지워지지 않게 값을 직접 들고 있는다. */
 export function PostForm({ id = null, title: initialTitle = '', body: initialBody = '' }: { id?: string | null; title?: string; body?: string }) {
@@ -71,6 +72,23 @@ export function CommentForm({ kind, id, parentId = null, mention = '', onDone }:
     </fieldset>
     <p className="form-status error" role="status">{error}</p>
   </form>;
+}
+
+/** 좋아요. 누르자마자 바뀌고, 실패하면 되돌린다. 로그인하지 않았으면 로그인 화면으로 간다. */
+export function LikeButton({ kind, id, liked: initial, count, joinHref }: CommentTarget & { liked: boolean; count: number; joinHref: string | null }) {
+  const [liked, setLiked] = useState(initial);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const shown = count - Number(initial) + Number(liked);
+  return <button type="button" className="like-button" aria-pressed={liked} disabled={pending} onClick={() => {
+    if (joinHref) return router.push(joinHref);
+    const next = !liked;
+    setLiked(next);
+    startTransition(async () => {
+      const result = await setLike(kind, id, next);
+      if (result.status === 'error') { setLiked(!next); window.alert(result.message); }
+    });
+  }}><Heart key={String(liked)} size={19} aria-hidden="true" /> 좋아요 {shown}</button>;
 }
 
 /** 답글 버튼. 누르면 그 자리에 입력칸이 열린다. */

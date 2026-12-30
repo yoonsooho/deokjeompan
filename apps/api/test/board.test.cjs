@@ -87,6 +87,26 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   const thread = (await call('GET', postPath)).body;
   assert.equal(thread.item.commentCount, 3);
   assert.deepEqual(thread.comments.map((item) => [item.body, item.replies.map((child) => child.body)]), [['던전밥이요', ['고마워요', '@글쓴이 천만에요']]]);
+  // 새 소식: 내 글의 댓글, 내 댓글의 답글, @닉네임으로 부른 답글. 내가 쓴 것은 빼고 센다.
+  const unread = async (token) => (await call('GET', '/auth/me', token)).body.unread;
+  const news = (await call('GET', '/board/notifications', writer)).body;
+  assert.deepEqual(news.map((item) => [item.type, item.body, item.target.title]),
+    [['comment', '@글쓴이 천만에요', '이번 분기 뭐 봐요?'], ['comment', '던전밥이요', '이번 분기 뭐 봐요?'], ['comment', '공감해요', '장송의 프리렌 3화 감상']]);
+  assert.deepEqual((await call('GET', '/board/notifications', reader)).body.map((item) => [item.type, item.body]), [['reply', '고마워요']]);
+  assert.deepEqual([await unread(writer), await unread(reader), await unread(boss)], [3, 1, 0]);
+  await call('POST', '/board/notifications/seen', writer, {});
+  assert.deepEqual([await unread(writer), (await call('GET', '/board/notifications', writer)).body.length], [0, 3]);
+
+  // 좋아요: 한 사람이 한 번만
+  assert.equal((await call('PUT', postPath + '/like')).status, 401);
+  for (const token of [reader, reader, boss]) assert.equal((await call('PUT', postPath + '/like', token)).status, 204);
+  const likes = async (path, token) => { const { item, liked } = (await call('GET', path, token)).body; return [item.likeCount, liked]; };
+  assert.deepEqual([await likes(postPath, reader), await likes(postPath, writer)], [[2, true], [2, false]]);
+  await call('DELETE', postPath + '/like', reader);
+  assert.deepEqual(await likes(postPath, reader), [1, false]);
+  await call('PUT', reviewPath + '/like', reader);
+  assert.equal((await call('GET', '/anime/frieren/episodes/3')).body.reviews[0].likeCount, 1);
+
   // 답글이 있는 댓글을 지우면 자리만 남고, 답글이 모두 지워지면 자리도 사라진다.
   assert.equal((await call('DELETE', '/board/comments/' + rootId, writer)).status, 403);
   assert.equal((await call('DELETE', '/board/comments/' + rootId, reader)).status, 204);

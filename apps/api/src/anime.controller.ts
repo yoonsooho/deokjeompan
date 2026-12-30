@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import type { AnimeCard, AnimeDetail, AnimeEpisodes, EpisodeDetail, LatestReview, MyReview, ScoreSummary } from '@cutlog/contracts';
+import type { AnimeCard, AnimeDetail, AnimeEpisodes, EpisodeDetail, LatestReview, MyReview, Ranking, ScoreSummary } from '@cutlog/contracts';
 import { CatalogService, type Anime } from './catalog.service';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
@@ -85,6 +85,11 @@ export class AnimeController {
       ...animeCard(anime, summaries.get(`${anime.slug}/0`)),
       episodes: episodeSummaries(anime, summaries),
     }));
+  }
+
+  @Get('ranking')
+  ranking(@Headers('authorization') authorization?: string): Ranking {
+    return this.badges.ranking(this.accounts.findAccount(authorization)?.id ?? null);
   }
 
   @Get('reviews/recent')

@@ -19,7 +19,7 @@ export function SearchForm({ initialQuery = '' }: { initialQuery?: string }) {
 
 export type Section = 'episodes' | 'board' | 'quiz';
 
-export function Header({ query, current, signedIn = false }: { query?: string; current?: Section; signedIn?: boolean }) {
+export function Header({ query, current, signedIn = false, unread = 0 }: { query?: string; current?: Section; signedIn?: boolean; unread?: number }) {
   const mark = (section: Section) => current === section ? 'page' : undefined;
   return <header className="site-header">
     <div className="wrap header-inner">
@@ -30,7 +30,7 @@ export function Header({ query, current, signedIn = false }: { query?: string; c
         <Link href="/?sort=rating#works">평점 순위</Link>
         <Link href="/board" aria-current={mark('board')}>게시판</Link>
         <Link href="/quiz" aria-current={mark('quiz')}>퀴즈</Link>
-        {signedIn ? <Link href="/me">내 정보</Link> : <Link href="/login">로그인</Link>}
+        {signedIn ? <Link href={unread ? '/me?tab=news' : '/me'}>내 정보{unread > 0 && <span className="unread" aria-label={`새 소식 ${unread}개`}>{unread > 9 ? '9+' : unread}</span>}</Link> : <Link href="/login">로그인</Link>}
       </nav>
       <SearchForm initialQuery={query} />
     </div>

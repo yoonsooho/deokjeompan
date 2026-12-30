@@ -25,6 +25,7 @@ export interface Review {
   updatedAt: string;
   badge: AnimeBadge | null;
   commentCount: number;
+  likeCount: number;
 }
 
 /** 내가 이 작품(또는 회차)에 남긴 리뷰. 아직 없으면 null */
@@ -189,6 +190,7 @@ export interface BoardPost {
   /** 수정한 적이 없으면 null */
   editedAt: string | null;
   commentCount: number;
+  likeCount: number;
 }
 
 export type BoardItem = BoardReview | BoardPost;
@@ -215,6 +217,8 @@ export interface BoardComment {
 export interface BoardDetail {
   item: BoardItem;
   comments: BoardComment[];
+  /** 내가 좋아요를 눌렀으면 true */
+  liked: boolean;
   /** 내가 쓴 자유게시판 글이면 true */
   canEdit: boolean;
   /** 내가 쓴 글이거나 관리자면 true (리뷰는 작품 화면에서 지운다) */
@@ -244,4 +248,37 @@ export interface AnimeSearch {
   items: AnilistCandidate[];
   /** 오늘 더 추가할 수 있는 작품 수 */
   remaining: number;
+}
+
+/** 로그인한 회원 본인에게만 보내는 정보 */
+export interface Viewer extends Account {
+  /** 아직 보지 않은 새 소식 수 */
+  unread: number;
+}
+
+/** 내 글이나 내 댓글에 다른 사람이 남긴 댓글 */
+export interface Notification {
+  id: string;
+  /** reply는 내 댓글의 답글, comment는 내 글·리뷰의 댓글 */
+  type: 'reply' | 'comment';
+  nickname: string;
+  body: string;
+  createdAt: string;
+  unread: boolean;
+  target: { kind: BoardKind; id: string; title: string };
+}
+
+export interface RankingEntry {
+  rank: number;
+  nickname: string;
+  score: number;
+  golds: number;
+  quizzes: number;
+  mine: boolean;
+}
+
+export interface Ranking {
+  entries: RankingEntry[];
+  /** 순위표에 없더라도 내 순위. 로그인하지 않았거나 퀴즈를 푼 적이 없으면 null */
+  me: RankingEntry | null;
 }

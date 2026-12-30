@@ -35,6 +35,17 @@ export async function savePost(id: string | null, form: FormData): Promise<Board
   redirect(`/board/posts/${id ?? result.body?.id ?? ''}`);
 }
 
+export async function setLike(kind: BoardKind, id: string, liked: boolean): Promise<BoardState> {
+  const result = await send(`/board/${kind}/${encodeURIComponent(id)}/like`, liked ? 'PUT' : 'DELETE');
+  if (!result.ok) return { status: 'error', message: result.message };
+  revalidatePath('/board', 'layout');
+  return { status: 'success', message: '' };
+}
+
+export async function markNewsSeen() {
+  await send('/board/notifications/seen', 'POST');
+}
+
 export async function deletePost(id: string): Promise<BoardState> {
   const result = await send(`/board/posts/${encodeURIComponent(id)}`, 'DELETE');
   if (!result.ok) return { status: 'error', message: result.message };

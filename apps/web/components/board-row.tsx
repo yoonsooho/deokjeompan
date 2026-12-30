@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle } from 'lucide-react';
 import type { BoardItem } from '@cutlog/contracts';
 import { koreanTime } from '../lib/date';
 import { QuizBadge } from './quiz-badge';
@@ -20,7 +20,7 @@ export function BoardRow({ item }: { item: BoardItem }) {
       {review && item.badge && <QuizBadge badge={item.badge} compact />}
       {review && item.sample && <span>샘플</span>}
       <time dateTime={review ? item.updatedAt : item.createdAt}>{koreanTime(review ? item.updatedAt : item.createdAt)}</time>
-      <span className="board-comments"><MessageCircle size={16} aria-hidden="true" /> 댓글 {item.commentCount}</span>
+      <span className="board-comments"><MessageCircle size={16} aria-hidden="true" /> 댓글 {item.commentCount} <Heart size={16} aria-hidden="true" /> <span className="sr-only">좋아요</span>{item.likeCount}</span>
     </span>
   </Link></li>;
 }

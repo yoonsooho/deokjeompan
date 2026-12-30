@@ -10,7 +10,7 @@ import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
 import { shareCard } from '../../../../lib/site';
 import { getBoardItem, getViewer } from '../../../../lib/session';
-import { CommentForm, DeleteButton, ReplyButton } from '../../forms';
+import { CommentForm, DeleteButton, LikeButton, ReplyButton } from '../../forms';
 import '../../board.css';
 
 type Props = { params: Promise<{ kind: string; id: string }> };
@@ -71,6 +71,7 @@ export default async function BoardItemPage({ params }: Props) {
           ? <details className="spoiler"><summary>스포일러가 포함된 감상 보기</summary><p className="board-body">{review.comment}</p></details>
           : <p className="board-body">{review ? review.comment || '평점만 남긴 감상이에요.' : item.kind === 'posts' && item.body}</p>}
         <div className="board-tools">
+          <LikeButton key={String(detail.liked)} kind={item.kind} id={item.id} liked={detail.liked} count={item.likeCount} joinHref={viewer ? null : loginPath(path)} />
           {review && <Link className="button button-ghost" href={`/anime/${review.animeSlug}${review.episode ? `/episodes/${review.episode}` : ''}`}>{review.episode ? '이 회차 보기' : '이 작품 보기'}</Link>}
           {detail.canEdit && <Link className="text-button" href={`${path}/edit`}><PenLine size={15} aria-hidden="true" /> 수정</Link>}
           {detail.canDelete && <DeleteButton target="post" id={item.id} />}

@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
-import type { BoardDetail, BoardKind, BoardPage } from '@cutlog/contracts';
+import type { BoardDetail, BoardKind, BoardPage, Notification } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { BoardService } from './board.service';
 import { RateLimiter } from './rate-limiter.service';
@@ -56,6 +56,29 @@ export class BoardController {
     });
   }
 
+  @Get('notifications')
+  notifications(@Headers('authorization') authorization?: string): Notification[] {
+    return this.board.notifications(this.accounts.requireAccount(authorization).id);
+  }
+
+  @Post('notifications/seen')
+  @HttpCode(204)
+  seen(@Headers('authorization') authorization?: string) {
+    this.board.markNewsSeen(this.accounts.requireAccount(authorization).id);
+  }
+
+  @Put(':kind/:id/like')
+  @HttpCode(204)
+  like(@Param('kind') kind: string, @Param('id') id: string, @Headers('authorization') authorization?: string) {
+    this.setLike(kind, id, authorization, true);
+  }
+
+  @Delete(':kind/:id/like')
+  @HttpCode(204)
+  unlike(@Param('kind') kind: string, @Param('id') id: string, @Headers('authorization') authorization?: string) {
+    this.setLike(kind, id, authorization, false);
+  }
+
   @Get(':kind/:id')
   detail(@Param('kind') value: string, @Param('id') id: string, @Headers('authorization') authorization?: string): BoardDetail {
     const kind = parseKind(value);
@@ -65,6 +88,7 @@ export class BoardController {
     const canEdit = kind === 'posts' && viewer !== null && this.board.postAuthor(id) === viewer.id;
     return {
       item, canEdit,
+      liked: viewer !== null && this.board.liked(kind, id, viewer.id),
       canDelete: canEdit || (kind === 'posts' && admin),
       comments: this.board.comments(kind, id, viewer, admin),
     };
@@ -125,6 +149,13 @@ export class BoardController {
     const parent = typeof parentId === 'string' ? this.board.findComment(parentId) : null;
     if (!parent || parent.kind !== kind || parent.target_id !== targetId) throw new NotFoundException('답글을 달 댓글이 없어요.');
     return parent.parent_id ?? parent.id;
+  }
+
+  private setLike(value: string, id: string, authorization: string | undefined, liked: boolean) {
+    const account = this.accounts.requireAccount(authorization);
+    const kind = parseKind(value);
+    this.requireItem(kind, id);
+    this.board.setLike(kind, id, account.id, liked);
   }
 
   private requireItem(kind: BoardKind, id: string) {

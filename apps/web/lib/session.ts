@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Account, BoardDetail, BoardPage, EarnedBadge } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -10,13 +10,13 @@ export async function sessionAuthorization() {
   return token ? { Authorization: `Bearer ${token}` } : null;
 }
 
-export const getViewer = cache(async (): Promise<Account | null> => {
+export const getViewer = cache(async (): Promise<Viewer | null> => {
   const headers = await sessionAuthorization();
   if (!headers) return null;
   const response = await api('/auth/me', { headers });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`Unable to load account (${response.status})`);
-  return response.json() as Promise<Account>;
+  return response.json() as Promise<Viewer>;
 });
 
 export const getMyBadges = cache(async (): Promise<EarnedBadge[]> => {
@@ -27,6 +27,22 @@ export const getMyBadges = cache(async (): Promise<EarnedBadge[]> => {
   if (!response.ok) throw new Error(`Unable to load badges (${response.status})`);
   return response.json() as Promise<EarnedBadge[]>;
 });
+
+/** 덕력 순위. 로그인했으면 내 순위도 함께 온다. */
+export async function getRanking(): Promise<Ranking> {
+  const headers = await sessionAuthorization();
+  const response = await api('/ranking', headers ? { headers } : undefined);
+  if (!response.ok) throw new Error(`Unable to load ranking (${response.status})`);
+  return response.json() as Promise<Ranking>;
+}
+
+export async function getNotifications(): Promise<Notification[]> {
+  const headers = await sessionAuthorization();
+  const response = headers && await api('/board/notifications', { headers });
+  if (!response || response.status === 401) return [];
+  if (!response.ok) throw new Error(`Unable to load notifications (${response.status})`);
+  return response.json() as Promise<Notification[]>;
+}
 
 export async function getMyBoard(type: string, page: string): Promise<BoardPage | null> {
   const headers = await sessionAuthorization();

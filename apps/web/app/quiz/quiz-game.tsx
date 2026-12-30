@@ -141,6 +141,7 @@ export function QuizGame({ initialQuiz, reviewHref, signedIn, joinHref }: {
         <button type="button" className="button button-ghost" onClick={() => share(badge.score, badge.total)}>
           <Share2 size={17} aria-hidden="true" /> 결과 자랑하기
         </button>
+        {result.saved && <Link className="button button-ghost" href="/quiz/ranking">덕력 랭킹 보기</Link>}
         <button type="button" className="button button-ghost" onClick={replay} disabled={pending}>
           <RotateCcw size={17} aria-hidden="true" /> {pending ? '문제 준비 중…' : '다시 도전하기'}
         </button>

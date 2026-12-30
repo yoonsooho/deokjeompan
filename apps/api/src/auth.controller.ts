@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
+import type { Viewer } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
+import { BoardService } from './board.service';
 import { RateLimiter } from './rate-limiter.service';
 
 @Controller('auth')
@@ -8,6 +10,7 @@ export class AuthController {
   constructor(
     private readonly accounts: AccountsService,
     private readonly badges: BadgesService,
+    private readonly board: BoardService,
     private readonly limiter: RateLimiter,
   ) {}
 
@@ -53,8 +56,9 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@Headers('authorization') authorization?: string) {
-    return this.accounts.requireAccount(authorization);
+  me(@Headers('authorization') authorization?: string): Viewer {
+    const account = this.accounts.requireAccount(authorization);
+    return { ...account, unread: this.board.unreadCount(account.id) };
   }
 
   @Get('badges')
