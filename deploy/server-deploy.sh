@@ -26,7 +26,11 @@ cmp -s Caddyfile Caddyfile.new || caddy_changed=1
 mv compose.yaml.new compose.yaml
 mv Caddyfile.new Caddyfile
 
-# 2. 버전 바꾸기 (이미지 받기에 실패하면 원래 버전으로 되돌린다)
+# 2. 지금 켜져 있지 않은 옛 이미지를 지워서 자리를 만든다. (DB와 인증서 볼륨은 건드리지 않는다)
+#    -a가 없으면 이름표가 붙은 옛 버전이 남아서, 배포할 때마다 쌓이다가 디스크가 꽉 찬다.
+docker image prune -af > /dev/null
+
+# 3. 버전 바꾸기 (이미지 받기에 실패하면 원래 버전으로 되돌린다)
 previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$SHA/" .env
 if ! docker compose pull --quiet; then
@@ -35,10 +39,11 @@ if ! docker compose pull --quiet; then
   exit 1
 fi
 
-# 3. 새 버전으로 교체. 바뀐 컨테이너만 다시 만든다. (DB와 인증서는 볼륨에 있어서 그대로 남는다)
+# 4. 새 버전으로 교체. 바뀐 컨테이너만 다시 만든다. (DB와 인증서는 볼륨에 있어서 그대로 남는다)
 docker compose up -d --remove-orphans
 [ "$caddy_changed" -eq 0 ] || docker compose restart proxy
-docker image prune -f > /dev/null
+docker image prune -af > /dev/null
 
 echo "배포 완료: $previous -> $SHA"
 docker compose ps
+df -h / | tail -1
