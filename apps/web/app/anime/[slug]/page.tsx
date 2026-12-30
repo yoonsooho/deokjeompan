@@ -6,9 +6,10 @@ import { notFound } from 'next/navigation';
 import { SessionHeader } from '../../../components/session-header';
 import { Rating, ReviewList } from '../../../components/reviews';
 import { ReviewAccess } from '../../../components/review-access';
-import { getAnime } from '../../../lib/api';
+import { getAnime, getAnimeList } from '../../../lib/api';
 import { loginPath } from '../../../lib/return-path';
 import { getViewer, getWatchlist } from '../../../lib/session';
+import { similarWorks } from '../../../lib/similar';
 import { shareCard, shorten, siteUrl } from '../../../lib/site';
 import { WatchButtons } from './watch-buttons';
 
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AnimePage({ params }: Props) {
   const anime = await getAnime((await params).slug);
   if (!anime) notFound();
-  const [viewer, watchlist] = await Promise.all([getViewer(), getWatchlist()]);
+  const [viewer, watchlist, works] = await Promise.all([getViewer(), getWatchlist(), getAnimeList({ q: '', genre: '', sort: '' })]);
+  const similar = similarWorks(anime, works ?? []);
   // 검색엔진이 작품과 평점을 읽을 수 있는 형식(schema.org). '<'를 바꿔야 줄거리 글자가 스크립트를 깨지 못한다.
   const structured = JSON.stringify({
     '@context': 'https://schema.org',
@@ -77,6 +79,12 @@ export default async function AnimePage({ params }: Props) {
         </section>
         <ReviewAccess slug={anime.slug} hasQuiz={anime.hasQuiz} />
       </div>
+      {similar.length > 0 && <section className="section my-anime" aria-labelledby="similar-title">
+        <h2 id="similar-title">비슷한 작품</h2>
+        <ul>{similar.map((work) => <li key={work.slug}><Link href={`/anime/${work.slug}`}>
+          <span className="my-anime-cover"><Image src={work.cover} alt="" fill sizes="170px" /></span><strong>{work.title}</strong>
+        </Link></li>)}</ul>
+      </section>}
     </main>
   </>;
 }
