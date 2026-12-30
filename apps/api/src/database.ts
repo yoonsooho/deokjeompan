@@ -72,6 +72,13 @@ export class CutlogDatabase implements OnModuleDestroy {
         target_id TEXT NOT NULL,
         PRIMARY KEY (kind, target_id, account_id)
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS watchlist (
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        anime_slug TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('want', 'watching', 'done')),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (account_id, anime_slug)
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS reports (
         kind TEXT NOT NULL CHECK (kind IN ('reviews', 'posts', 'comments')),
         target_id TEXT NOT NULL,
