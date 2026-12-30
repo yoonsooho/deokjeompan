@@ -66,7 +66,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
       <header className="admin-heading">
         <div>
           <h1>작품 관리</h1>
-          <p>AniList에서 작품을 찾아 덕점판에 추가해요. 가져온 작품은 퀴즈 없이 바로 리뷰를 쓸 수 있어요.</p>
+          <p>AniList에서 작품을 찾아 덕점판에 추가해요. 퀴즈가 없는 작품은 바로 리뷰를 쓸 수 있고, ‘등록한 작품’에서 퀴즈를 만들 수 있어요.</p>
         </div>
       </header>
       <nav className="tabs" aria-label="관리 메뉴">{views.map(([value, label]) =>

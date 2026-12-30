@@ -8,6 +8,7 @@ import { Scenery } from '../components/scenery';
 import { SessionHeader } from '../components/session-header';
 import { Rating, ReviewCard } from '../components/reviews';
 import { getAnime, getAnimeList, getRecentReviews } from '../lib/api';
+import { getViewer } from '../lib/session';
 
 const genres = ['판타지', '모험', '드라마', '미스터리', '음악', '액션'] as const;
 
@@ -32,7 +33,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const genre = genres.find((value) => value === requestedGenre) ?? '';
   const requestedSort = first(params.sort);
   const sort = ['rating', 'recent'].includes(requestedSort) ? requestedSort : '';
-  const [works, recent, featured] = await Promise.all([
+  const [viewer, works, recent, featured] = await Promise.all([
+    getViewer(),
     getAnimeList({ q, genre, sort }),
     getRecentReviews(),
     getAnime('frieren'),
@@ -57,7 +59,9 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             <Rating {...featured} />
           </div>
           <div className="hero-actions">
-            <Link className="button button-primary" href={`/anime/${featured.slug}`}><CirclePlay size={19} aria-hidden="true" /> 작품 보기</Link>
+            {viewer
+              ? <Link className="button button-primary" href={`/anime/${featured.slug}`}><CirclePlay size={19} aria-hidden="true" /> 작품 보기</Link>
+              : <Link className="button button-primary" href={`/anime/${featured.slug}/quiz`}><CirclePlay size={19} aria-hidden="true" /> 퀴즈 풀어 보기</Link>}
             <Link className="button button-ghost" href={`/anime/${featured.slug}/episodes/${featureEpisode.number}#review`}><MessageSquare size={17} aria-hidden="true" /> 1화 감상 남기기</Link>
           </div>
         </div>
@@ -67,6 +71,11 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         </div></div>
       </section>}
       <div className="wrap">
+      {!viewer && !q && !genre && !sort && page === 1 && <ol className="how-to" aria-label="덕점판 이용 방법">
+        <li><strong>퀴즈를 풀어요</strong><span>본 애니를 골라 5문제에 도전해요. 가입 없이도 돼요.</span></li>
+        <li><strong>뱃지를 받아요</strong><span>맞힌 만큼 브론즈, 실버, 골드 뱃지가 생겨요.</span></li>
+        <li><strong>감상을 남겨요</strong><span>뱃지를 달고 회차마다 평점과 이야기를 나눠요.</span></li>
+      </ol>}
       <section id="works" className="catalog section" aria-labelledby="works-title">
         <div className="section-heading">
           <div>

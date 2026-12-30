@@ -17,6 +17,10 @@ function media(id) {
       genres: ['Fantasy'], description: 'Frieren', coverImage: { extraLarge: 'https://s4.anilist.co/frieren.jpg', large: null },
     };
   }
+  // 한국 제목과 퀴즈가 준비된 작품
+  if (id === 1535) {
+    return { ...media(9001), id, title: { romaji: 'DEATH NOTE', english: 'Death Note', native: 'DEATH NOTE' }, synonyms: [] };
+  }
   return {
     id, title: { romaji: 'Test Hero Academy', english: 'Test Hero', native: 'テストヒーロー' },
     synonyms: ['Test Hero!', '테스트 히어로'], format: 'TV', episodes: null,
@@ -156,7 +160,7 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   const questions = Array.from({ length: 5 }, (_, index) => ({ prompt: `문제 ${index}`, answer: '정답', wrong: ['가', '나', '다'] }));
   const quizPath = `/admin/anime/${second}/quiz`;
   assert.equal((await call(quizPath, { token: reader })).status, 403);
-  assert.deepEqual((await call(quizPath, { token: admin })).body, { slug: second, title: '새 한국어 제목', canDelete: false, questions: [] });
+  assert.deepEqual((await call(quizPath, { token: admin })).body, { slug: second, title: '새 한국어 제목', prepared: false, canDelete: false, questions: [] });
   assert.equal(await send('PUT', quizPath, { questions: questions.slice(1) }), 400);
   assert.equal(await send('PUT', quizPath, { questions: [{ ...questions[0], wrong: ['정답', '나', '다'] }, ...questions.slice(1)] }), 400);
   assert.equal(await send('PUT', quizPath, { questions }), 204);
@@ -174,6 +178,24 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   assert.equal(await send('DELETE', '/admin/anime/frieren/quiz'), 409);
   assert.equal(await send('DELETE', quizPath), 204);
   assert.equal((await call('/anime/' + second)).body.hasQuiz, false);
+
+  // 준비된 인기작은 한국 제목, 한국어 소개, 퀴즈까지 함께 들어온다. 퀴즈를 없애도 준비된 문제로 다시 채울 수 있다.
+  assert.equal((await call('/admin/anime', { token: admin, body: { anilistId: 1535 } })).body.title, '데스노트');
+  const prepared = (await call('/anime/death-note')).body;
+  assert.equal(prepared.hasQuiz, true);
+  assert.match(prepared.description, /라이토/);
+  assert.equal(await send('DELETE', '/admin/anime/death-note/quiz'), 204);
+  const draft = (await call('/admin/anime/death-note/quiz', { token: admin })).body;
+  assert.deepEqual([draft.prepared, draft.questions.length], [true, 5]);
+  assert.equal((await call('/anime/death-note')).body.hasQuiz, false);
+  assert.equal(await send('DELETE', '/admin/anime/death-note'), 204);
+
+  // 준비된 퀴즈는 모두 관리 화면의 규칙(5문제, 서로 다른 보기 4개)을 지킨다.
+  const { preparedWorks } = require('../dist/prepared-works');
+  const { parseQuestions } = require('../dist/quiz.service');
+  for (const { quiz: list } of Object.values(preparedWorks)) {
+    assert.deepEqual(parseQuestions({ questions: list.map(([prompt, answer, wrong]) => ({ prompt, answer, wrong })) }), list);
+  }
 
   // 리뷰가 있거나 처음부터 있던 작품은 지울 수 없다.
   assert.equal(await send('DELETE', '/admin/anime/test-hero-academy'), 409);

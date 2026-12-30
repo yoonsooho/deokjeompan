@@ -26,8 +26,8 @@ export const getAllEpisodes = () => get<AnimeEpisodes[]>('/episodes');
 export const getBoard = (filters: Record<string, string>) => get<BoardPage>(`/board?${new URLSearchParams(filters)}`);
 export const getRecentReviews = () => get<LatestReview[]>('/reviews/recent');
 
-export async function getAnimeQuiz(slug: string, headers: { Authorization: string }) {
-  const response = await api(`/anime/${encodeURIComponent(slug)}/quiz`, { headers });
+export async function getAnimeQuiz(slug: string, headers: { Authorization: string } | null) {
+  const response = await api(`/anime/${encodeURIComponent(slug)}/quiz`, headers ? { headers } : undefined);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Unable to load quiz (${response.status})`);
   return response.json() as Promise<AnimeQuiz>;

@@ -19,10 +19,10 @@ export async function ReviewAccess({ slug, hasQuiz, episode = null }: { slug: st
       <div className="review-form review-gate">
         <div className="form-heading"><LockKeyhole size={20} aria-hidden="true" /><h2 id="review-title">평점과 감상 남기기</h2></div>
         <p>{hasQuiz ? '이 작품의 퀴즈를 마치면 작품과 회차에 평점과 감상을 남길 수 있어요.' : '로그인하면 작품과 회차에 평점과 감상을 남길 수 있어요.'}</p>
-        <Link className="button button-primary" href={account
+        <Link className="button button-primary" href={account || hasQuiz
           ? `/anime/${encodeURIComponent(slug)}/quiz?${new URLSearchParams({ next })}`
           : loginPath(next)}>
-          {account ? '작품 퀴즈 풀기' : '로그인하고 참여하기'}
+          {account || hasQuiz ? '작품 퀴즈 풀기' : '로그인하고 참여하기'}
         </Link>
       </div>}
   </section>;

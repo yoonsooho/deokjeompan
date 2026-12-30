@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, RotateCcw, Star } from 'lucide-react';
+import { Check, RotateCcw, Share2, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { AnimeQuiz, QuizResult } from '@cutlog/contracts';
@@ -8,7 +8,32 @@ import { Duck } from '../../components/duck';
 import { QuizBadge } from '../../components/quiz-badge';
 import { startQuizRound, submitQuiz } from './actions';
 
-export function QuizGame({ initialQuiz, reviewHref }: { initialQuiz: AnimeQuiz; reviewHref: string }) {
+// 가입하지 않고 푼 답. 가입하고 돌아오면 다시 풀지 않아도 뱃지가 저장된다.
+const pendingKey = 'deokjeompan-guest-quiz';
+
+interface GuestAnswers {
+  slug: string;
+  quizVersion: string;
+  choices: Record<string, string>;
+}
+
+function takeGuestAnswers(slug: string): GuestAnswers | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null') as GuestAnswers | null;
+    if (saved?.slug !== slug) return null;
+    sessionStorage.removeItem(pendingKey);
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+export function QuizGame({ initialQuiz, reviewHref, signedIn, joinHref }: {
+  initialQuiz: AnimeQuiz;
+  reviewHref: string;
+  signedIn: boolean;
+  joinHref: string;
+}) {
   const [quiz, setQuiz] = useState(initialQuiz);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -22,6 +47,42 @@ export function QuizGame({ initialQuiz, reviewHref }: { initialQuiz: AnimeQuiz; 
   useEffect(() => {
     if (index > 0 || result || quiz !== initialQuiz) title.current?.focus();
   }, [index, result, quiz, initialQuiz]);
+
+  // 가입하고 돌아왔으면 아까 푼 답을 바로 제출한다.
+  const slug = initialQuiz.anime.slug;
+  useEffect(() => {
+    const saved = signedIn ? takeGuestAnswers(slug) : null;
+    if (!saved) return;
+    startTransition(async () => {
+      const response = await submitQuiz(slug, saved.quizVersion, Object.entries(saved.choices).map(([questionId, optionId]) => ({ questionId, optionId })));
+      // 그 사이 문제가 바뀌었으면 조용히 새로 풀게 둔다.
+      if (response.data) setResult(response.data);
+    });
+  }, [signedIn, slug]);
+
+  function rememberAnswers() {
+    try {
+      sessionStorage.setItem(pendingKey, JSON.stringify({ slug, quizVersion: quiz.quizVersion, choices } satisfies GuestAnswers));
+    } catch {
+      // 저장하지 못하면 가입한 뒤 다시 풀면 된다.
+    }
+  }
+
+  async function share(score: number, total: number) {
+    const text = `${quiz.anime.title} 퀴즈 ${total}문제 중 ${score}개 맞혔어요! 나보다 잘할 수 있어요?`;
+    const url = `${window.location.origin}/anime/${slug}/quiz`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setMessage('링크를 복사했어요. 친구에게 붙여 넣어 보세요!');
+    } catch (error) {
+      // 공유 창을 그냥 닫은 것은 실패가 아니다.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage(`이 주소를 친구에게 보내 주세요: ${url}`);
+    }
+  }
 
   function next() {
     if (!choices[question.id]) return;
@@ -70,16 +131,21 @@ export function QuizGame({ initialQuiz, reviewHref }: { initialQuiz: AnimeQuiz; 
       <p className="quiz-result-score">{badge.score}<span> / {badge.total}</span></p>
       <p>{badge.total}문제 중 {badge.score}개를 맞혔어요.</p>
       <div className="quiz-result-badge">
-        <span>{improved ? '내 뱃지에 저장됨' : '내 최고 뱃지'}</span><QuizBadge badge={bestBadge} />
+        <span>{!result.saved ? '받을 수 있는 뱃지' : improved ? '내 뱃지에 저장됨' : '내 최고 뱃지'}</span><QuizBadge badge={bestBadge} />
       </div>
+      {!result.saved && <p className="quiz-join">10초면 가입할 수 있어요. 다시 풀지 않아도 이 뱃지가 저장되고 리뷰를 쓸 수 있어요.</p>}
       <div className="quiz-result-actions">
-        <Link className="button button-primary" href={reviewHref}>리뷰 쓰러 가기</Link>
-        <Link className="button button-ghost" href="/me">내 뱃지 보기</Link>
+        {result.saved
+          ? <Link className="button button-primary" href={reviewHref}>리뷰 쓰러 가기</Link>
+          : <Link className="button button-primary" href={joinHref} onClick={rememberAnswers}>가입하고 뱃지 받기</Link>}
+        <button type="button" className="button button-ghost" onClick={() => share(badge.score, badge.total)}>
+          <Share2 size={17} aria-hidden="true" /> 결과 자랑하기
+        </button>
         <button type="button" className="button button-ghost" onClick={replay} disabled={pending}>
           <RotateCcw size={17} aria-hidden="true" /> {pending ? '문제 준비 중…' : '다시 도전하기'}
         </button>
       </div>
-      <p className="quiz-error" role="status">{message}</p>
+      <p className="quiz-notice" role="status">{message}</p>
       <details className="quiz-answer-key">
         <summary>문제별 정답 보기</summary>
         <ol>{quiz.questions.map((item) => {

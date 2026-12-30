@@ -49,6 +49,8 @@
 .quiz-result-score span { color: var(--muted); font-size: .62em; }
 .quiz-result > p:not(.quiz-result-score, .quiz-error) { color: var(--muted); }
 .quiz-result-badge { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 14px; font-weight: 700; }
+.quiz-result > .quiz-join { max-width: 440px; margin: 16px auto 0; padding: 10px 16px; border-radius: 14px; background: #fff4bf; color: var(--text); }
+.quiz-result > .quiz-notice:not(:empty) { margin-top: 14px; color: #0b7a45; font-weight: 700; overflow-wrap: anywhere; }
 .quiz-result-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 4px; background: var(--coral); animation: fall 2.6s ease-in both; }

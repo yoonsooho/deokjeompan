@@ -16,7 +16,6 @@ export async function submitQuiz(slug: string, quizVersion: string, choices: Qui
     return { error: '퀴즈 응답을 확인해 주세요.' };
   }
   const headers = await sessionAuthorization();
-  if (!headers) return expired;
 
   let result: QuizResult;
   try {
@@ -46,7 +45,6 @@ export async function submitQuiz(slug: string, quizVersion: string, choices: Qui
 export async function startQuizRound(slug: string): Promise<Result<AnimeQuiz>> {
   if (typeof slug !== 'string' || slug.length > 90) return { error: '작품 정보가 올바르지 않아요.' };
   const headers = await sessionAuthorization();
-  if (!headers) return expired;
   try {
     const data = await getAnimeQuiz(slug, headers);
     return data ? { data } : { error: '이 작품의 퀴즈를 찾을 수 없어요.' };

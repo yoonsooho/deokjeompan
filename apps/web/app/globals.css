@@ -164,6 +164,15 @@ button:disabled { cursor: wait; }
 .poster-card h3 { font-size: 1.22rem; margin-top: 16px; }
 .poster-card p { color: var(--muted); font-size: .88rem; margin-top: 2px; }
 
+/* ── 처음 온 사람을 위한 안내 ── */
+.how-to { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 30px 0 0; padding: 0; list-style: none; }
+.how-to li { padding: 17px 20px 19px; border: 3px solid var(--text); border-radius: 20px; background: #fff0ae; }
+.how-to li:nth-child(2) { background: #ffd9df; }
+.how-to li:nth-child(3) { background: #cdf7e0; }
+.how-to strong { display: block; font: 400 1.35rem/1.3 var(--display); }
+.how-to span { display: block; margin-top: 3px; font-size: .95rem; }
+@media (max-width: 760px) { .how-to { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
 /* ── 감상 ── */
 .recent-section { padding-top: 6px; }
 .recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }

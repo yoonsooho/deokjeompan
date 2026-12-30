@@ -113,6 +113,8 @@ export interface QuizFeedback extends QuizChoice {
 }
 
 export interface QuizResult {
+  /** 로그인하지 않고 풀었으면 false. 뱃지가 저장되지 않는다. */
+  saved: boolean;
   badge: AnimeBadge;
   bestBadge: AnimeBadge;
   feedback: QuizFeedback[];
@@ -229,6 +231,8 @@ export interface QuizDraft {
   title: string;
   /** 아직 퀴즈가 없으면 빈 배열 */
   questions: QuizDraftQuestion[];
+  /** 미리 준비된 문제를 보여주는 것이고 아직 저장하지 않았으면 true */
+  prepared: boolean;
   /** 처음부터 있던 작품의 퀴즈는 고칠 수만 있고 없앨 수 없다. */
   canDelete: boolean;
 }
