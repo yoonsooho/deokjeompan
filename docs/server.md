@@ -11,6 +11,7 @@
    - 예전에 만든 `deokjeompan-cd` 스택이 남아 있으면 **CreateOidcProvider**를 `false`로 바꿉니다.
 3. 마지막 화면에서 IAM 승인을 체크하고 제출합니다. 여기서부터 요금이 나옵니다. (계속 켜 두면 한 달에 약 $21)
 4. **CREATE_COMPLETE**가 되고 5분쯤 뒤 **출력** 탭의 `SiteUrl`을 엽니다. 바로 관리자 아이디로 가입합니다.
+   - 작품은 처음 켜질 때 자동으로 채워집니다. (퀴즈가 있는 유명작 25개 + 이번 시즌 인기작 20개)
 5. [저장소 변수](https://github.com/yoonsooho/deokjeompan/settings/variables/actions)에 출력 탭의 값을 넣습니다. 이제 머지하면 자동으로 배포됩니다.
 
 | 저장소 변수 | 출력 탭 이름 |
