@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost } from '@cutlog/contracts';
+import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost, Notification } from '@cutlog/contracts';
 import { CatalogService } from './catalog.service';
 import { CutlogDatabase } from './database';
 import { ReviewsService } from './reviews.service';
@@ -27,6 +27,7 @@ interface PostRow {
   created_at: string;
   edited_at: string | null;
   comment_count: number;
+  like_count: number;
 }
 
 export interface CommentRow {
@@ -40,14 +41,28 @@ export interface CommentRow {
 
 const selectPost = `
   SELECT posts.*, accounts.nickname,
-    (SELECT COUNT(*) FROM comments WHERE kind = 'posts' AND target_id = posts.id AND deleted = 0) AS comment_count
+    (SELECT COUNT(*) FROM comments WHERE kind = 'posts' AND target_id = posts.id AND deleted = 0) AS comment_count,
+    (SELECT COUNT(*) FROM likes WHERE kind = 'posts' AND target_id = posts.id) AS like_count
   FROM posts JOIN accounts ON accounts.id = posts.account_id
+`;
+
+// 나에게 온 댓글: 내가 쓰지 않았고, 내 글·리뷰에 달렸거나 내 댓글의 답글이거나 나를 @닉네임으로 부른 것
+const incoming = `
+  FROM comments
+  JOIN accounts AS me ON me.id = ?
+  JOIN accounts AS author ON author.id = comments.account_id
+  LEFT JOIN comments AS parent ON parent.id = comments.parent_id
+  LEFT JOIN posts ON comments.kind = 'posts' AND posts.id = comments.target_id
+  LEFT JOIN reviews ON comments.kind = 'reviews' AND reviews.id = comments.target_id
+  WHERE comments.account_id <> me.id AND comments.deleted = 0
+    AND (posts.account_id = me.id OR reviews.account_id = me.id OR parent.account_id = me.id
+      OR (comments.parent_id IS NOT NULL AND substr(comments.body, 1, length(me.nickname) + 2) = '@' || me.nickname || ' '))
 `;
 
 function toPost(row: PostRow): BoardPost {
   return {
     kind: 'posts', id: row.id, nickname: row.nickname, title: row.title, body: row.body,
-    createdAt: row.created_at, editedAt: row.edited_at, commentCount: row.comment_count,
+    createdAt: row.created_at, editedAt: row.edited_at, commentCount: row.comment_count, likeCount: row.like_count,
   };
 }
 
@@ -137,6 +152,46 @@ export class BoardService {
       replies: rows.filter((reply) => reply.parent_id === row.id).map(toComment),
     });
     return rows.filter((row) => row.parent_id === null).map(toComment);
+  }
+
+  liked(kind: BoardKind, id: string, accountId: string): boolean {
+    return Boolean(this.database.prepare('SELECT 1 FROM likes WHERE kind = ? AND target_id = ? AND account_id = ?').get(kind, id, accountId));
+  }
+
+  /** 여러 번 눌러도 한 번만 센다. */
+  setLike(kind: BoardKind, id: string, accountId: string, liked: boolean) {
+    this.database.prepare(liked
+      ? 'INSERT INTO likes (kind, target_id, account_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING'
+      : 'DELETE FROM likes WHERE kind = ? AND target_id = ? AND account_id = ?').run(kind, id, accountId);
+  }
+
+  /** 내 글·리뷰에 달린 댓글과 내 댓글에 달린 답글을 최신순으로 30개 */
+  notifications(accountId: string): Notification[] {
+    const rows = this.database.prepare(`
+      SELECT comments.id, comments.kind, comments.target_id, comments.body, comments.created_at, author.nickname,
+        parent.account_id = me.id AS is_reply, comments.created_at > me.news_seen_at AS unread
+      ${incoming} ORDER BY comments.created_at DESC, comments.rowid DESC LIMIT 30
+    `).all(accountId) as unknown as {
+      id: string; kind: BoardKind; target_id: string; body: string; created_at: string; nickname: string; is_reply: number | null; unread: number;
+    }[];
+    return rows.flatMap((row) => {
+      const item = this.find(row.kind, row.target_id);
+      if (!item) return [];
+      const title = item.kind === 'posts' ? item.title : `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
+      return [{
+        id: row.id, type: row.is_reply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.body,
+        createdAt: row.created_at, unread: Boolean(row.unread), target: { kind: row.kind, id: row.target_id, title },
+      }];
+    });
+  }
+
+  unreadCount(accountId: string): number {
+    const row = this.database.prepare(`SELECT COUNT(*) AS count ${incoming} AND comments.created_at > me.news_seen_at`).get(accountId) as unknown as { count: number };
+    return row.count;
+  }
+
+  markNewsSeen(accountId: string) {
+    this.database.prepare('UPDATE accounts SET news_seen_at = ? WHERE id = ?').run(new Date().toISOString(), accountId);
   }
 
   findComment(id: string): CommentRow | null {

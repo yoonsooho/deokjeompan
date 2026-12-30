@@ -18,6 +18,7 @@ interface ReviewRow {
   badge_score?: number | null;
   badge_total?: number | null;
   comment_count: number;
+  like_count: number;
 }
 
 export interface ReviewInput {
@@ -39,13 +40,15 @@ function toReview(row: ReviewRow): Review {
       ? badgeFromScore(row.badge_score, row.badge_total)
       : null,
     commentCount: row.comment_count,
+    likeCount: row.like_count,
   };
 }
 
 // 뱃지는 리뷰를 처음 쓴 그때의 뱃지를 리뷰에 함께 저장해 둔다(badge_score, badge_total).
 // 나중에 퀴즈를 다시 풀어 뱃지가 올라가도 예전 리뷰의 뱃지는 바뀌지 않는다.
 const reviewsWithBadges = `
-  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id AND deleted = 0) AS comment_count
+  SELECT reviews.*, (SELECT COUNT(*) FROM comments WHERE kind = 'reviews' AND target_id = reviews.id AND deleted = 0) AS comment_count,
+    (SELECT COUNT(*) FROM likes WHERE kind = 'reviews' AND target_id = reviews.id) AS like_count
   FROM reviews
 `;
 
@@ -77,6 +80,8 @@ export class ReviewsService {
         CREATE INDEX IF NOT EXISTS reviews_latest ON reviews (updated_at DESC, id DESC);
         CREATE TRIGGER IF NOT EXISTS reviews_delete_comments AFTER DELETE ON reviews
           BEGIN DELETE FROM comments WHERE kind = 'reviews' AND target_id = OLD.id; END;
+        CREATE TRIGGER IF NOT EXISTS reviews_delete_likes AFTER DELETE ON reviews
+          BEGIN DELETE FROM likes WHERE kind = 'reviews' AND target_id = OLD.id; END;
       `);
       const columns = this.database.prepare('PRAGMA table_info(reviews)').all();
       if (!columns.some((column) => column.name === 'account_id')) {

@@ -68,6 +68,12 @@ test('리뷰에는 처음 쓴 그때의 뱃지가 남고, 나중에 뱃지가 �
   await call('POST', '/anime/frieren/episodes/1/reviews', { token: reader, body: { ...review, comment: '골드일 때 쓴 감상' } });
   assert.equal(await badgeOnReview('/anime/frieren/episodes/1'), 'gold');
 
+  // 덕력 순위: 다 맞히면 5문제 × 10점 + 30점. 최고 기록만 센다.
+  await solve(reader, 2);
+  const ranking = (await call('GET', '/ranking', { token: reader })).body;
+  assert.deepEqual(ranking.me, { rank: 1, nickname: '독자', score: 80, golds: 1, quizzes: 1, mine: true });
+  assert.equal((await call('GET', '/ranking')).body.me, null);
+
   // 지우고 다시 쓰면 새 리뷰라서 지금 뱃지(골드)가 붙는다.
   await call('DELETE', '/anime/frieren/reviews/mine', { token: reader });
   await call('POST', '/anime/frieren/reviews', { token: reader, body: review });

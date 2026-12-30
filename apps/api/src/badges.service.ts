@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AnimeBadge, EarnedBadge } from '@cutlog/contracts';
+import type { AnimeBadge, EarnedBadge, Ranking, RankingEntry } from '@cutlog/contracts';
 import { CatalogService } from './catalog.service';
 import { CutlogDatabase } from './database';
 
@@ -44,6 +44,25 @@ export class BadgesService {
         earnedAt: row.earned_at,
       }] : [];
     });
+  }
+
+  /**
+   * 덕력 순위: 작품마다 최고 기록만 세서 맞힌 문제 하나에 10점, 다 맞히면 30점을 더한다.
+   * 같은 점수면 먼저 도달한 사람이 앞선다.
+   */
+  ranking(viewerId: string | null): Ranking {
+    const rows = this.storage.connection.prepare(`
+      SELECT accounts.id, accounts.nickname, COUNT(*) AS quizzes, SUM(score = total) AS golds,
+        SUM(score * 10 + (score = total) * 30) AS score
+      FROM quiz_badges JOIN accounts ON accounts.id = quiz_badges.account_id
+      WHERE anime_slug IN (SELECT slug FROM anime)
+      GROUP BY accounts.id HAVING SUM(score) > 0
+      ORDER BY score DESC, MAX(earned_at), accounts.id
+    `).all() as unknown as (Omit<RankingEntry, 'rank' | 'mine'> & { id: string })[];
+    const entries = rows.map(({ id, nickname, quizzes, golds, score }, index) => ({
+      rank: index + 1, nickname, score, golds, quizzes, mine: id === viewerId,
+    }));
+    return { entries: entries.slice(0, 50), me: entries.find((entry) => entry.mine) ?? null };
   }
 
   award(accountId: string, slug: string, score: number, total: number): AnimeBadge {

@@ -83,6 +83,8 @@ button:disabled { cursor: wait; }
 .search input { min-width: 0; width: 100%; color: var(--text); padding: 0; border: 0; background: transparent; font-size: .95rem; outline: none; }
 .search input::placeholder { color: #6d688f; }
 
+.unread { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: #d92e4f; color: #fff; font: 700 .78rem/1 "Noto Sans KR Variable", sans-serif; vertical-align: 2px; }
+
 /* ── 첫 화면 ── */
 .home-main { padding-bottom: 80px; }
 .hero { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(#4cc3ff, #b9ebff 78%); border-bottom: 3px solid var(--text); }
@@ -324,6 +326,26 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .password-box fieldset { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
 .password-box .field input { border: 1.5px solid #8fa9bb; }
 .password-box .button { margin-top: 16px; }
+
+.rank-link { color: var(--accent); font-weight: 700; }
+.rank-link:hover { text-decoration: underline; }
+.badges-main .tabs { overflow-x: auto; scrollbar-width: none; }
+.news-list .board-row > span { display: block; }
+.news-list em { margin-right: 7px; padding: 2px 9px; border-radius: 99px; background: #d92e4f; color: #fff; font-size: .8rem; font-style: normal; font-weight: 700; }
+.news-list time { display: block; margin-top: 7px; color: var(--muted); font-size: .85rem; }
+.unread-row { background: #fff8f9; border-color: var(--coral); }
+.ranking { margin: 0; padding: 0; list-style: none; }
+.ranking li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px 18px; border: 3px solid var(--text); border-radius: 20px; background: #fff; animation: pop-in .5s both; }
+.ranking li + li { margin-top: 10px; }
+.ranking li:nth-child(-n + 3) { box-shadow: 0 5px 0 var(--text); margin-bottom: 15px; }
+.ranking .top-1 { background: var(--sun); } .ranking .top-2 { background: #dbe6f5; } .ranking .top-3 { background: #ffd3b0; }
+.ranking .place { font: 400 1.7rem/1 var(--display); text-align: center; }
+.ranking strong { display: block; font: 400 1.25rem/1.3 var(--display); overflow-wrap: anywhere; }
+.ranking small { font-size: .88rem; }
+.ranking .score { font: 400 1.35rem/1.2 var(--display); white-space: nowrap; }
+.ranking .mine { outline: 4px solid var(--accent); outline-offset: 2px; }
+.ranking-me { margin: 22px 0; padding: 15px 20px; border-radius: 18px; background: #e6deff; font-weight: 700; }
+.ranking-rule { margin-top: 24px; color: var(--muted); font-size: .92rem; }
 
 @media (max-width: 1050px) {
   .poster-grid { gap: 24px 14px; }

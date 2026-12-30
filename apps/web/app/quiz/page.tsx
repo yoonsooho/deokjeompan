@@ -25,6 +25,7 @@ export default async function QuizIndex() {
         <h1>작품 퀴즈</h1>
         <p>작품을 골라 퀴즈를 풀고 뱃지를 모아 보세요. 가입하지 않아도 풀어 볼 수 있어요.</p>
       </header>
+      <nav className="tabs" aria-label="퀴즈"><Link href="/quiz" aria-current="page">퀴즈 풀기</Link><Link href="/quiz/ranking">덕력 랭킹</Link></nav>
       <div className="quiz-library">
         {works?.filter((anime) => anime.hasQuiz).map((anime) => {
           const badge = badges.find((item) => item.animeSlug === anime.slug);

@@ -66,7 +66,20 @@ export class CutlogDatabase implements OnModuleDestroy {
       CREATE INDEX IF NOT EXISTS comments_target ON comments (kind, target_id, created_at);
       CREATE TRIGGER IF NOT EXISTS posts_delete_comments AFTER DELETE ON posts
         BEGIN DELETE FROM comments WHERE kind = 'posts' AND target_id = OLD.id; END;
+      CREATE TABLE IF NOT EXISTS likes (
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('reviews', 'posts')),
+        target_id TEXT NOT NULL,
+        PRIMARY KEY (kind, target_id, account_id)
+      ) STRICT;
+      CREATE TRIGGER IF NOT EXISTS posts_delete_likes AFTER DELETE ON posts
+        BEGIN DELETE FROM likes WHERE kind = 'posts' AND target_id = OLD.id; END;
     `);
+    // 새 소식을 마지막으로 본 때. 이 뒤에 달린 댓글을 새것으로 센다.
+    const accountColumns = this.connection.prepare('PRAGMA table_info(accounts)').all();
+    if (!accountColumns.some((column) => column.name === 'news_seen_at')) {
+      this.connection.exec("ALTER TABLE accounts ADD COLUMN news_seen_at TEXT NOT NULL DEFAULT ''");
+    }
     // 답글이 생기기 전에 만들어진 comments 테이블에 칸을 더한다.
     const columns = this.connection.prepare('PRAGMA table_info(comments)').all();
     if (!columns.some((column) => column.name === 'parent_id')) {

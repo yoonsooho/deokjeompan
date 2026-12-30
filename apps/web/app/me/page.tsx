@@ -9,14 +9,17 @@ import { Pager } from '../../components/pager';
 import { QuizBadge } from '../../components/quiz-badge';
 import { SessionHeader } from '../../components/session-header';
 import { loginPath } from '../../lib/return-path';
-import { getMyBadges, getMyBoard, getViewer } from '../../lib/session';
+import { koreanTime } from '../../lib/date';
+import { rankTitle } from '../../lib/rank-title';
+import { getMyBadges, getMyBoard, getNotifications, getRanking, getViewer } from '../../lib/session';
 import { signOut } from '../login/actions';
+import { MarkNewsSeen } from './mark-news-seen';
 import { PasswordForm } from './password-form';
 import '../board/board.css';
 
 export const metadata: Metadata = { title: '내 정보', robots: { index: false } };
 
-const tabs = [['', '내 뱃지'], ['reviews', '내 리뷰'], ['posts', '내 글']] as const;
+const tabs = [['', '내 뱃지'], ['news', '새 소식'], ['reviews', '내 리뷰'], ['posts', '내 글']] as const;
 
 function first(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value) ?? '';
@@ -25,21 +28,21 @@ function first(value: string | string[] | undefined) {
 export default async function Me({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const account = await getViewer();
   if (!account) redirect(loginPath('/me'));
-  const params = await searchParams;
+  const [params, { me }] = await Promise.all([searchParams, getRanking()]);
   const tab = tabs.find(([value]) => value === first(params.tab))?.[0] ?? '';
 
   return <>
     <SessionHeader />
     <main className="wrap badges-main">
       <header className="badges-heading">
-        <div><h1>{account.nickname}</h1><p>아이디 {account.username}</p></div>
+        <div><h1>{account.nickname}</h1><p>아이디 {account.username}{me && <> · <Link className="rank-link" href="/quiz/ranking">{rankTitle(me.score)} · 덕력 {me.score}점 · {me.rank}위</Link></>}</p></div>
         <form action={signOut}>
           <button className="button button-ghost" type="submit"><LogOut size={16} aria-hidden="true" /> 로그아웃</button>
         </form>
       </header>
       <nav className="tabs" aria-label="내 정보">{tabs.map(([value, label]) =>
-        <Link key={label} href={value ? `/me?tab=${value}` : '/me'} aria-current={value === tab ? 'page' : undefined}>{label}</Link>)}</nav>
-      {tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
+        <Link key={label} href={value ? `/me?tab=${value}` : '/me'} aria-current={value === tab ? 'page' : undefined}>{label}{value === 'news' && account.unread > 0 && ` ${account.unread}`}</Link>)}</nav>
+      {tab === 'news' ? <News /> : tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
       <PasswordForm />
     </main>
   </>;
@@ -60,6 +63,21 @@ async function MyBadges() {
       </div>
     </li>)}
   </ul>;
+}
+
+async function News() {
+  const news = await getNotifications();
+  if (!news.length) return <div className="empty-state"><Duck /><p>아직 새 소식이 없어요. 내 리뷰나 글에 댓글이 달리면 여기에 알려드릴게요.</p></div>;
+  return <>
+    <MarkNewsSeen />
+    <ul className="board-list news-list">{news.map((item) => <li key={item.id}>
+      <Link className={item.unread ? 'board-row unread-row' : 'board-row'} href={`/board/${item.target.kind}/${item.target.id}`}>
+        <span>{item.unread && <em>새 소식</em>}<strong>{item.nickname}</strong>님이 {item.type === 'reply' ? '내 댓글에 답글을' : <><b>{item.target.title}</b>에 댓글을</>} 남겼어요.</span>
+        <p className="board-excerpt">{item.body}</p>
+        <time dateTime={item.createdAt}>{koreanTime(item.createdAt)}</time>
+      </Link>
+    </li>)}</ul>
+  </>;
 }
 
 async function MyActivity({ type, page }: { type: 'reviews' | 'posts'; page: string }) {
