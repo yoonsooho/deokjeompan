@@ -96,6 +96,12 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   await call('POST', '/anime/frieren/reviews', leaver, { rating: 8, comment: '비밀 결말', spoiler: true });
   assert.deepEqual([await search('결말'), await search('프리렌')], [[], [review.id]]);
 
+  // 인기순: 최신 글보다 좋아요와 댓글이 많은 글이 먼저 나온다.
+  const fresh = (await call('POST', '/board/posts', reader, { title: '새 글', body: '방금 씀' })).body.id;
+  const order = async (query) => (await call('GET', '/board?type=posts' + query)).body.items.map((item) => item.id);
+  assert.deepEqual([await order(''), await order('&sort=popular')], [[fresh, other], [other, fresh]]);
+  await call('DELETE', '/board/posts/' + fresh, reader);
+
   // 닉네임 바꾸기: 전에 쓴 리뷰와 나를 부른 답글도 따라 바뀐다.
   const thread = (await call('GET', '/board/posts/' + other)).body.comments[0];
   await call('POST', '/board/posts/' + other + '/comments', reader, { body: '@떠날사람 고마워요', parentId: thread.id });
