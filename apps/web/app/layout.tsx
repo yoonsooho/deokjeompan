@@ -16,7 +16,7 @@ export function generateMetadata(): Metadata {
     title: { default: title, template: '%s | 덕점판' },
     description,
     ...shareCard(title, description),
-    icons: { icon: '/mark.svg' },
+    icons: { icon: '/mark.svg', apple: '/icon-180.png' },
   };
 }
 

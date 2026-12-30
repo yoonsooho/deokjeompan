@@ -8,6 +8,8 @@ import { Scenery } from '../components/scenery';
 import { SessionHeader } from '../components/session-header';
 import { Rating, ReviewCard } from '../components/reviews';
 import { getAnime, getAnimeList, getRecentReviews } from '../lib/api';
+import { dailyPick } from '../lib/daily-pick';
+import { shorten } from '../lib/site';
 import { getViewer } from '../lib/session';
 
 const genres = ['판타지', '모험', '드라마', '미스터리', '음악', '액션'] as const;
@@ -33,12 +35,16 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const genre = genres.find((value) => value === requestedGenre) ?? '';
   const requestedSort = first(params.sort);
   const sort = ['rating', 'recent'].includes(requestedSort) ? requestedSort : '';
-  const [viewer, works, recent, featured] = await Promise.all([
+  const [viewer, works, recent, all] = await Promise.all([
     getViewer(),
     getAnimeList({ q, genre, sort }),
     getRecentReviews(),
-    getAnime('frieren'),
+    q || genre ? getAnimeList({ q: '', genre: '', sort: '' }) : null,
   ]);
+  const pick = dailyPick(all ?? works ?? []);
+  const featured = pick ? await getAnime(pick.slug) : null;
+  // 관리자가 아직 옮기지 않은 영어 줄거리는 첫 화면에 보여주지 않는다.
+  const tagline = featured && /[가-힣]/.test(featured.description) ? shorten(featured.description, 60) : '';
   const { items: shown, page, pageCount } = paginate(works ?? [], first(params.page), 24);
   const featureEpisode = featured?.episodes[0];
 
@@ -48,9 +54,9 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       {featured && featureEpisode && <section className="hero" aria-labelledby="hero-title">
         <Scenery />
         <div className="wrap hero-inner"><div className="hero-content">
-          <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> 에디터 픽</p>
-          <h1 id="hero-title">{featured.title}</h1>
-          <p className="hero-tagline">여행이 끝난 뒤, 또 다른 이야기가 시작된다.</p>
+          <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> 오늘의 작품</p>
+          <h1 id="hero-title" className={featured.title.length > 12 ? 'long-title' : undefined}>{featured.title}</h1>
+          {tagline && <p className="hero-tagline">{tagline}</p>}
           <div className="hero-meta">
             <span>{featured.year}</span>
             <span className="meta-dot" aria-hidden="true" />
