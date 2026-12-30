@@ -68,6 +68,25 @@ export async function changePassword(current: string, next: string): Promise<str
   }
 }
 
+/** 성공하면 빈 문자열, 아니면 화면에 보여줄 안내 */
+export async function changeNickname(nickname: string): Promise<string> {
+  const authorization = await sessionAuthorization();
+  if (!authorization) return '다시 로그인해 주세요.';
+  try {
+    const response = await api('/auth/nickname', {
+      method: 'POST', headers: { ...authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname }),
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => null) as { message?: string } | null;
+      return response.status < 500 && error?.message ? error.message : '닉네임을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.';
+    }
+  } catch {
+    return '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
+  }
+  revalidatePath('/', 'layout');
+  return '';
+}
+
 /** 탈퇴하면 첫 화면으로 가고, 실패하면 화면에 보여줄 안내를 돌려준다. */
 export async function withdraw(password: string): Promise<string> {
   const authorization = await sessionAuthorization();

@@ -96,6 +96,17 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   await call('POST', '/anime/frieren/reviews', leaver, { rating: 8, comment: '비밀 결말', spoiler: true });
   assert.deepEqual([await search('결말'), await search('프리렌')], [[], [review.id]]);
 
+  // 닉네임 바꾸기: 전에 쓴 리뷰와 나를 부른 답글도 따라 바뀐다.
+  const thread = (await call('GET', '/board/posts/' + other)).body.comments[0];
+  await call('POST', '/board/posts/' + other + '/comments', reader, { body: '@떠날사람 고마워요', parentId: thread.id });
+  const rename = async (token, nickname) => (await call('POST', '/auth/nickname', token, { nickname })).status;
+  assert.deepEqual([await rename(null, '새이름'), await rename(leaver, '가'), await rename(leaver, '독자'), await rename(leaver, '새이름')], [401, 400, 409, 204]);
+  assert.equal((await call('GET', '/board/reviews/' + review.id)).body.item.nickname, '새이름');
+  assert.ok((await call('GET', '/board/posts/' + other)).body.comments[0].replies.some((reply) => reply.body === '@새이름 고마워요'));
+  assert.equal((await call('GET', '/profiles/' + encodeURIComponent('떠날사람'))).status, 404);
+  assert.deepEqual([await rename(leaver, '떠날사람'), await rename(leaver, '떠날사람'), await rename(leaver, '또바꿈')], [204, 204, 429]);
+  await call('DELETE', '/board/comments/' + (await call('GET', '/board/posts/' + other)).body.comments[0].replies.find((reply) => reply.body.startsWith('@')).id, reader);
+
   // 탈퇴: 비밀번호가 맞아야 하고, 관리자는 할 수 없다.
   assert.equal((await call('POST', '/auth/withdraw', leaver, { password: 'wrong-password' })).status, 403);
   assert.equal((await call('POST', '/auth/withdraw', boss, { password: 'test-password' })).status, 400);
