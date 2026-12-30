@@ -15,6 +15,8 @@ export interface BoardFilter {
   episode?: number;
   /** 이 계정이 쓴 것만. 평점만 남긴 리뷰도 나온다. */
   query?: string;
+  /** 좋아요와 댓글이 많은 순서 */
+  popular?: boolean;
   accountId?: string;
   page: number;
 }
@@ -76,7 +78,7 @@ export class BoardService {
     this.database = storage.connection;
   }
 
-  list({ kind, anime, episode, accountId, query, page }: BoardFilter): BoardPage {
+  list({ kind, anime, episode, accountId, query, popular, page }: BoardFilter): BoardPage {
     const sources: string[] = [];
     const values: (string | number)[] = [];
     // LIKE에서 특별한 뜻이 있는 글자도 그대로 찾는다.
@@ -105,7 +107,9 @@ export class BoardService {
     const { total } = this.database.prepare(`SELECT COUNT(*) AS total FROM (${union})`).get(...values) as unknown as { total: number };
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const current = Math.min(page, pageCount);
-    const rows = this.database.prepare(`${union} ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`)
+    const reactions = `(SELECT COUNT(*) FROM likes WHERE likes.kind = items.kind AND likes.target_id = items.id)
+      + (SELECT COUNT(*) FROM comments WHERE comments.kind = items.kind AND comments.target_id = items.id AND deleted = 0)`;
+    const rows = this.database.prepare(`SELECT kind, id FROM (${union}) AS items ORDER BY ${popular ? `${reactions} DESC,` : ''} at DESC, id DESC LIMIT ? OFFSET ?`)
       .all(...values, pageSize, (current - 1) * pageSize) as unknown as { kind: BoardKind; id: string }[];
     return {
       items: rows.flatMap((row) => this.find(row.kind, row.id) ?? []),
