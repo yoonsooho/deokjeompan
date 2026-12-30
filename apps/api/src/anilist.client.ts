@@ -2,7 +2,7 @@ import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/co
 import { setTimeout as wait } from 'node:timers/promises';
 import type { AnilistCandidate, AnimeSeason } from '@cutlog/contracts';
 import type { AnimeImport } from './catalog.service';
-import { koreanTitles } from './korean-titles';
+import { findByKoreanTitle, koreanTitles } from './korean-titles';
 import { preparedWorks } from './prepared-works';
 
 /** AniList GraphQL API에서 받는 작품 필드 */
@@ -87,12 +87,16 @@ export function toCandidates(media: AnilistMedia[], imported: Map<number, string
 
 @Injectable()
 export class AnilistClient {
+  /** AniList는 한국어 제목을 잘 못 찾으므로, 준비해 둔 한국 제목으로 찾은 작품을 앞에 둔다. */
   async search(query: string): Promise<AnilistMedia[]> {
-    const data = await this.request<{ Page: { media: AnilistMedia[] } }>(`
-      query ($search: String) {
+    const known = findByKoreanTitle(query);
+    const data = await this.request<{ known: { media: AnilistMedia[] }; Page: { media: AnilistMedia[] } }>(`
+      query ($search: String, $known: [Int]) {
+        known: Page(perPage: 10) { media(id_in: $known, type: ANIME, isAdult: false) { ${mediaFields} } }
         Page(perPage: 10) { media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { ${mediaFields} } }
-      }`, { search: query });
-    return data.Page.media;
+      }`, { search: query, known });
+    const first = known.flatMap((id) => data.known.media.filter((item) => item.id === id));
+    return [...first, ...data.Page.media.filter((item) => !known.includes(item.id))];
   }
 
   /** 인기순 목록 50개. season이 없으면 모든 시기에서 고른다. */

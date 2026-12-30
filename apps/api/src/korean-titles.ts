@@ -240,3 +240,14 @@ export const koreanTitles: Record<number, string> = {
   199111: '그랑블루 3기',
   204363: '사카모토 데이즈 2기',
 };
+
+// 띄어쓰기와 기호는 달라도 같은 제목으로 본다. (하이큐 = 하이큐!!)
+const simplify = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** 한국 제목에 검색어가 들어간 작품의 AniList ID. 제목이 짧은(검색어와 가까운) 순서로 10개까지 */
+export function findByKoreanTitle(query: string): number[] {
+  const term = simplify(query);
+  if (!term) return [];
+  return Object.entries(koreanTitles).filter(([, title]) => simplify(title).includes(term))
+    .sort((a, b) => a[1].length - b[1].length).slice(0, 10).map(([id]) => Number(id));
+}
