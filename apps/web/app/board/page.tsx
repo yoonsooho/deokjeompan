@@ -9,12 +9,14 @@ import { Rating } from '../../components/reviews';
 import { SessionHeader } from '../../components/session-header';
 import { getAnimeList, getBoard } from '../../lib/api';
 import { koreanTime } from '../../lib/date';
+import { shareCard } from '../../lib/site';
 import './board.css';
 
 export const metadata: Metadata = {
   title: '게시판',
   description: '애니 리뷰와 자유로운 이야기를 함께 보고 댓글을 나눠 보세요.',
   alternates: { canonical: '/board' },
+  ...shareCard('게시판 | 덕점판', '애니 리뷰와 자유로운 이야기를 함께 보고 댓글을 나눠 보세요.'),
 };
 
 const tabs = [['', '전체'], ['reviews', '애니 리뷰'], ['posts', '자유게시판']] as const;

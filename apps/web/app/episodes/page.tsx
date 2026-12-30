@@ -5,12 +5,14 @@ import { SessionHeader } from '../../components/session-header';
 import { Rating } from '../../components/reviews';
 import { Pager, paginate } from '../../components/pager';
 import { getAllEpisodes } from '../../lib/api';
+import { shareCard } from '../../lib/site';
 import './episodes.css';
 
 export const metadata: Metadata = {
   title: '전체 회차 평점',
   description: '모든 애니의 회차별 평점을 한 화면에서 비교해 보세요.',
   alternates: { canonical: '/episodes' },
+  ...shareCard('전체 회차 평점 | 덕점판', '모든 애니의 회차별 평점을 한 화면에서 비교해 보세요.'),
 };
 
 /** 평점에 따른 칸 색. 색만으로 구분하지 않도록 칸에는 점수도 함께 적는다. */

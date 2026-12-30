@@ -8,6 +8,7 @@ import { Rating } from '../../../../components/reviews';
 import { SessionHeader } from '../../../../components/session-header';
 import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
+import { shareCard } from '../../../../lib/site';
 import { getBoardItem, getViewer } from '../../../../lib/session';
 import { CommentForm, DeleteButton, ReplyButton } from '../../forms';
 import '../../board.css';
@@ -22,7 +23,12 @@ function heading(item: BoardItem) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { kind, id } = await params;
   const detail = await getBoardItem(kind, id);
-  return detail ? { title: heading(detail.item), alternates: { canonical: `/board/${kind}/${id}` } } : {};
+  if (!detail) return {};
+  const { item } = detail;
+  const title = heading(item);
+  // 스포일러가 미리보기에 새지 않도록 감상 내용은 넣지 않는다.
+  const description = `${item.nickname}님의 ${item.kind === 'reviews' ? `감상 · 평점 ${item.rating}점` : '글'} · 댓글 ${item.commentCount}개`;
+  return { title, description, alternates: { canonical: `/board/${kind}/${id}` }, ...shareCard(title, description) };
 }
 
 export default async function BoardItemPage({ params }: Props) {

@@ -110,7 +110,10 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   assert.equal((await call('POST', '/anime/frieren/episodes/3/reviews', writer, review(9, '새 감상'))).body.commentCount, 0);
 
   // 페이지 나누기
-  for (let index = 0; index < 21; index++) await call('POST', '/board/posts', writer, { title: `글 ${index}`, body: '내용' });
+  // API로는 5분에 5개까지만 쓸 수 있어서 서비스로 바로 넣는다.
+  const { BoardService } = require('../dist/board.service');
+  const account = (await call('GET', '/auth/me', writer)).body;
+  for (let index = 0; index < 21; index++) app.get(BoardService).createPost(account, `글 ${index}`, '내용');
   const second = (await call('GET', '/board?type=posts&page=2')).body;
   assert.deepEqual([second.total, second.pageCount, second.items.length, second.items[0].title], [21, 2, 1, '글 0']);
 
