@@ -254,6 +254,8 @@ export interface AnimeSearch {
 export interface Viewer extends Account {
   /** 아직 보지 않은 새 소식 수 */
   unread: number;
+  /** 관리자면 처리할 신고 수, 아니면 null */
+  openReports: number | null;
 }
 
 /** 내 글이나 내 댓글에 다른 사람이 남긴 댓글 */
@@ -281,4 +283,21 @@ export interface Ranking {
   entries: RankingEntry[];
   /** 순위표에 없더라도 내 순위. 로그인하지 않았거나 퀴즈를 푼 적이 없으면 null */
   me: RankingEntry | null;
+}
+
+export type ReportReason = '욕설·비방' | '스포일러' | '광고·도배' | '음란·불쾌한 내용' | '기타';
+
+export type ReportKind = BoardKind | 'comments';
+
+/** 같은 대상에 들어온 신고를 묶은 것 (관리자용) */
+export interface Report {
+  kind: ReportKind;
+  id: string;
+  count: number;
+  reasons: string[];
+  latest: string;
+  nickname: string;
+  excerpt: string;
+  /** 신고된 내용이 있는 게시판 글 */
+  link: { kind: BoardKind; id: string };
 }

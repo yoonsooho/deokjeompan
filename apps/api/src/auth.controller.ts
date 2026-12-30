@@ -1,9 +1,12 @@
-import { Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
 import type { Viewer } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
 import { BoardService } from './board.service';
+import { CatalogService } from './catalog.service';
 import { RateLimiter } from './rate-limiter.service';
+import { ReportsService } from './reports.service';
+import { ReviewsService } from './reviews.service';
 
 @Controller('auth')
 export class AuthController {
@@ -12,6 +15,9 @@ export class AuthController {
     private readonly badges: BadgesService,
     private readonly board: BoardService,
     private readonly limiter: RateLimiter,
+    private readonly reviews: ReviewsService,
+    private readonly catalog: CatalogService,
+    private readonly reports: ReportsService,
   ) {}
 
   @Post('register')
@@ -49,6 +55,24 @@ export class AuthController {
     this.limiter.clear('loginFailure', id);
   }
 
+  /** 회원 탈퇴. 비밀번호를 한 번 더 확인하고 계정과 쓴 내용을 모두 지운다. */
+  @Post('withdraw')
+  @HttpCode(204)
+  async withdraw(@Headers('authorization') authorization: string | undefined, @Body() value: unknown) {
+    const account = this.accounts.requireAccount(authorization);
+    // 관리자 아이디가 비면 다른 사람이 그 아이디로 가입해 관리자가 될 수 있다.
+    if (this.accounts.isAdmin(account)) throw new BadRequestException('관리자 계정은 탈퇴할 수 없어요.');
+    const password = (value as Record<string, unknown> | undefined)?.password;
+    this.limiter.use('loginFailure', account.id);
+    await this.accounts.verifyPassword(account.id, typeof password === 'string' ? password : '');
+    this.accounts.withdraw(account.id, () => {
+      this.reviews.removeAllBy(account.id);
+      this.board.removeAllBy(account.id);
+      this.catalog.forgetContributor(account.id);
+    });
+    this.limiter.clear('loginFailure', account.id);
+  }
+
   @Post('logout')
   @HttpCode(204)
   logout(@Headers('authorization') authorization?: string) {
@@ -58,7 +82,10 @@ export class AuthController {
   @Get('me')
   me(@Headers('authorization') authorization?: string): Viewer {
     const account = this.accounts.requireAccount(authorization);
-    return { ...account, unread: this.board.unreadCount(account.id) };
+    return {
+      ...account, unread: this.board.unreadCount(account.id),
+      openReports: this.accounts.isAdmin(account) ? this.reports.list().length : null,
+    };
   }
 
   @Get('badges')

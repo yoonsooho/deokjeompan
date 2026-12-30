@@ -207,6 +207,20 @@ export class BoardService {
   }
 
   /** 답글이 있으면 자리만 남기고, 없으면 완전히 지운다. 자리만 남은 댓글의 마지막 답글이 지워지면 그 자리도 지운다. */
+  /**
+   * 탈퇴하는 회원의 글과 댓글을 지운다. 남의 답글이 달린 댓글은 대화가 끊기지 않게
+   * "삭제된 댓글" 자리만 남기고, 누가 썼는지 알 수 없게 빈 계정으로 옮긴다.
+   */
+  removeAllBy(accountId: string) {
+    this.database.prepare('DELETE FROM posts WHERE account_id = ?').run(accountId);
+    const mine = this.database.prepare('SELECT * FROM comments WHERE account_id = ? AND deleted = 0').all(accountId) as unknown as CommentRow[];
+    for (const comment of mine) this.removeComment(comment);
+    // 아이디 규칙에 맞지 않는 이름이라 아무도 가입하거나 로그인할 수 없다.
+    this.database.prepare(`INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt)
+      VALUES ('withdrawn', '-withdrawn-', '탈퇴한 회원', '-withdrawn-' || char(1), '', '') ON CONFLICT DO NOTHING`).run();
+    this.database.prepare("UPDATE comments SET account_id = 'withdrawn' WHERE account_id = ?").run(accountId);
+  }
+
   removeComment({ id, parent_id: parentId }: CommentRow) {
     const hasReplies = this.database.prepare('SELECT 1 FROM comments WHERE parent_id = ?').get(id);
     if (hasReplies) {

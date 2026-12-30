@@ -56,3 +56,7 @@
 .comment-gate { margin-top: 18px; }
 .post-form .field:first-child { margin-top: 0; }
 .post-form .field input, .post-form .field textarea { border: 1.5px solid #8fa9bb; }
+
+.report-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.report-form select { min-height: 44px; padding: 0 10px; border: 1.5px solid #8fa9bb; border-radius: 12px; background: #fff; font: inherit; }
+.report-done { color: var(--muted); font-size: .92rem; }

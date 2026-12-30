@@ -1,11 +1,11 @@
 'use client';
 
-import { CornerDownRight, Heart, Send, Trash2 } from 'lucide-react';
+import { CornerDownRight, Flag, Heart, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { BoardKind } from '@cutlog/contracts';
-import { addComment, deleteComment, deletePost, savePost, setLike } from './actions';
+import type { BoardKind, ReportKind, ReportReason } from '@cutlog/contracts';
+import { addComment, deleteComment, deletePost, savePost, sendReport, setLike } from './actions';
 
 /** 자유게시판 글쓰기·수정. 실패해도 쓰던 글이 지워지지 않게 값을 직접 들고 있는다. */
 export function PostForm({ id = null, title: initialTitle = '', body: initialBody = '' }: { id?: string | null; title?: string; body?: string }) {
@@ -98,6 +98,32 @@ export function ReplyButton({ kind, id, commentId, mention = '' }: CommentTarget
   return <button type="button" className="text-button reply-button" data-mention={mention} onClick={() => setOpen(true)}>
     <CornerDownRight size={15} aria-hidden="true" /> 답글
   </button>;
+}
+
+const reportReasons: ReportReason[] = ['욕설·비방', '스포일러', '광고·도배', '음란·불쾌한 내용', '기타'];
+
+/** 신고. 누르면 이유를 고르는 칸이 열린다. */
+export function ReportButton({ kind, id }: { kind: ReportKind; id: string }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [done, setDone] = useState(false);
+  const [pending, startTransition] = useTransition();
+  if (done) return <span className="report-done" role="status">{message}</span>;
+  if (!open) return <button type="button" className="text-button" onClick={() => setOpen(true)}><Flag size={15} aria-hidden="true" /> 신고</button>;
+  return <form className="report-form" onSubmit={(event) => {
+    event.preventDefault();
+    const reason = String(new FormData(event.currentTarget).get('reason'));
+    startTransition(async () => {
+      const result = await sendReport(kind, id, reason);
+      setMessage(result.message);
+      setDone(result.status === 'success');
+    });
+  }}>
+    <select name="reason" aria-label="신고 이유" autoFocus>{reportReasons.map((reason) => <option key={reason}>{reason}</option>)}</select>
+    <button type="submit" className="text-button" disabled={pending}>{pending ? '보내는 중…' : '신고하기'}</button>
+    <button type="button" className="text-button" onClick={() => setOpen(false)}>취소</button>
+    {message && <span className="report-done" role="alert">{message}</span>}
+  </form>;
 }
 
 /** 한 번 더 확인하고 지우는 버튼 */

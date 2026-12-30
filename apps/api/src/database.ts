@@ -72,6 +72,14 @@ export class CutlogDatabase implements OnModuleDestroy {
         target_id TEXT NOT NULL,
         PRIMARY KEY (kind, target_id, account_id)
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS reports (
+        kind TEXT NOT NULL CHECK (kind IN ('reviews', 'posts', 'comments')),
+        target_id TEXT NOT NULL,
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (kind, target_id, account_id)
+      ) STRICT;
       CREATE TRIGGER IF NOT EXISTS posts_delete_likes AFTER DELETE ON posts
         BEGIN DELETE FROM likes WHERE kind = 'posts' AND target_id = OLD.id; END;
     `);

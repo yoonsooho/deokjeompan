@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BulkImportResult, CatalogRefreshResult, QuizDraftQuestion } from '@cutlog/contracts';
+import type { BulkImportResult, CatalogRefreshResult, QuizDraftQuestion, ReportKind } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { sessionAuthorization } from '../../lib/session';
 
@@ -104,4 +104,12 @@ export async function removeQuiz(slug: string): Promise<AdminState> {
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/', 'layout');
   return { status: 'success', message: '퀴즈를 없앴어요. 이제 로그인만 하면 리뷰를 쓸 수 있어요.' };
+}
+
+/** 신고를 닫는다. remove면 신고된 내용도 지운다. 실패하면 안내를 돌려준다. */
+export async function closeReport(kind: ReportKind, id: string, remove: boolean): Promise<string> {
+  const result = await send(`/admin/reports/${kind}/${encodeURIComponent(id)}${remove ? '/content' : ''}`, 'DELETE');
+  if (!result.ok) return result.message;
+  revalidatePath('/', 'layout');
+  return '';
 }

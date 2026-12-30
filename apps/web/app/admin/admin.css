@@ -50,3 +50,9 @@
 .quiz-editor .answer input { border-color: #0b7a45; background: #e2f8ec; }
 @media (max-width: 560px) { .quiz-editor-options { grid-template-columns: minmax(0, 1fr); } }
 .add-main { max-width: 860px; }
+
+.report-row { display: block; }
+.report-row blockquote { margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-row .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.admin-main .tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.admin-main .tabs a { flex-shrink: 0; white-space: nowrap; }

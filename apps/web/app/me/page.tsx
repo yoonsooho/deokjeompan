@@ -15,6 +15,7 @@ import { getMyBadges, getMyBoard, getNotifications, getRanking, getViewer } from
 import { signOut } from '../login/actions';
 import { MarkNewsSeen } from './mark-news-seen';
 import { PasswordForm } from './password-form';
+import { WithdrawForm } from './withdraw-form';
 import '../board/board.css';
 
 export const metadata: Metadata = { title: '내 정보', robots: { index: false } };
@@ -35,7 +36,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
     <SessionHeader />
     <main className="wrap badges-main">
       <header className="badges-heading">
-        <div><h1>{account.nickname}</h1><p>아이디 {account.username}{me && <> · <Link className="rank-link" href="/quiz/ranking">{rankTitle(me.score)} · 덕력 {me.score}점 · {me.rank}위</Link></>}</p></div>
+        <div><h1>{account.nickname}</h1><p>아이디 {account.username}{account.openReports !== null && <> · <Link className="rank-link" href={account.openReports ? '/admin?view=reports' : '/admin'}>관리 화면{account.openReports > 0 && ` (신고 ${account.openReports})`}</Link></>}{me && <> · <Link className="rank-link" href="/quiz/ranking">{rankTitle(me.score)} · 덕력 {me.score}점 · {me.rank}위</Link></>}</p></div>
         <form action={signOut}>
           <button className="button button-ghost" type="submit"><LogOut size={16} aria-hidden="true" /> 로그아웃</button>
         </form>
@@ -44,6 +45,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <Link key={label} href={value ? `/me?tab=${value}` : '/me'} aria-current={value === tab ? 'page' : undefined}>{label}{value === 'news' && account.unread > 0 && ` ${account.unread}`}</Link>)}</nav>
       {tab === 'news' ? <News /> : tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
       <PasswordForm />
+      {account.openReports === null && <WithdrawForm />}
     </main>
   </>;
 }
