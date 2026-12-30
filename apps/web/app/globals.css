@@ -175,8 +175,7 @@ button:disabled { cursor: wait; }
 .how-to span { display: block; margin-top: 3px; font-size: .95rem; }
 @media (max-width: 760px) { .how-to { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
-.add-hint { margin: -12px 0 16px; color: var(--muted); font-size: .95rem; }
-.empty-state .add-hint { margin: 0; }
+.add-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 18px; padding: 12px 18px 15px; border: 1.5px solid var(--line); border-radius: 18px; background: #fff; font-weight: 700; }
 
 /* ── 감상 ── */
 .recent-section { padding-top: 6px; }
@@ -328,6 +327,7 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .password-box .field input { border: 1.5px solid #8fa9bb; }
 .password-box .button { margin-top: 16px; }
 
+.me-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .rank-link { color: var(--accent); font-weight: 700; }
 .rank-link:hover { text-decoration: underline; }
 .badges-main .tabs { overflow-x: auto; scrollbar-width: none; }

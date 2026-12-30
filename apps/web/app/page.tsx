@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CirclePlay, ListFilter, MessageSquare, SearchX, Sparkles } from 'lucide-react';
+import { CirclePlay, ListFilter, MessageSquare, SearchX, Sparkles, Plus } from 'lucide-react';
 import { JumpingDuck } from '../components/jumping-duck';
 import { Pager, paginate } from '../components/pager';
 import { Scenery } from '../components/scenery';
@@ -86,7 +86,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             ? <Link className="subtle-link" href={catalogLink({ q, genre })}><ListFilter size={17} aria-hidden="true" /> 기본 순서</Link>
             : <Link className="subtle-link" href={catalogLink({ q, genre, sort: 'rating' })}><ListFilter size={17} aria-hidden="true" /> 평점순 보기</Link>}
         </div>
-        <p className="add-hint">찾는 작품이 없나요? <Link className="subtle-link" href="/add">작품 추가하기</Link></p>
+        <div className="add-hint"><span>찾는 작품이 없나요? 직접 추가할 수 있어요.</span><Link className="button button-primary" href="/add"><Plus size={18} aria-hidden="true" /> 작품 추가</Link></div>
         <nav className="filters" aria-label="작품 장르">
           {['', ...genres].map((value) => <Link key={value || 'all'} className={value === genre ? 'chip active' : 'chip'} aria-current={value === genre ? 'true' : undefined} href={catalogLink({ q, genre: value, sort })}>{value || '전체'}</Link>)}
           {q && <Link className="chip clear-chip" href={catalogLink({ genre, sort })}>검색 초기화</Link>}
