@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { AccountsService } from './accounts.service';
 import { AdminController } from './admin.controller';
+import { AnimeRequestController } from './anime-request.controller';
 import { AnilistClient } from './anilist.client';
 import { BoardController } from './board.controller';
 import { BoardService } from './board.service';
@@ -22,7 +23,7 @@ import { ReviewsService } from './reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController],
   providers: [CutlogDatabase, RateLimiter, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
 })
 export class AppModule {}

@@ -22,7 +22,7 @@ function media(id) {
     return { ...media(9001), id, title: { romaji: 'DEATH NOTE', english: 'Death Note', native: 'DEATH NOTE' }, synonyms: [] };
   }
   return {
-    id, title: { romaji: 'Test Hero Academy', english: 'Test Hero', native: 'テストヒーロー' },
+    id, isAdult: id === 9004, title: { romaji: 'Test Hero Academy', english: 'Test Hero', native: 'テストヒーロー' },
     synonyms: ['Test Hero!', '테스트 히어로'], format: 'TV', episodes: null,
     nextAiringEpisode: { episode: airedEpisodes + 1 }, seasonYear: id === 9003 ? null : 2026, startDate: { year: id === 9003 ? null : 2026 },
     genres: ['Action', 'Comedy'], description: 'A <i>new</i> hero.<br><br>(Source: Test)',
@@ -196,6 +196,21 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   for (const { quiz: list } of Object.values(preparedWorks)) {
     assert.deepEqual(parseQuestions({ questions: list.map(([prompt, answer, wrong]) => ({ prompt, answer, wrong })) }), list);
   }
+
+  // 회원도 AniList에서 찾아 하루 5개까지 추가할 수 있다.
+  assert.equal((await call('/anilist?q=hero')).status, 401);
+  const found = (await call('/anilist?q=hero', { token: reader })).body;
+  assert.deepEqual([found.remaining, found.items[1].importedSlug], [5, 'test-hero-academy']);
+  const add = (anilistId, token = reader) => call('/anime', { token, body: { anilistId } });
+  assert.equal((await call('/anime', { body: { anilistId: 9010 } })).status, 401);
+  assert.deepEqual([(await add(9001)).body.slug, (await call('/anilist?q=hero', { token: reader })).body.remaining], ['test-hero-academy', 5], '이미 있는 작품은 세지 않는다');
+  assert.equal((await add(9004)).status, 400, '성인 작품');
+  assert.equal((await add(1535)).status, 400, '관리자가 지운 작품');
+  for (const id of [9010, 9011, 9012, 9013, 9014]) assert.equal((await add(id)).status, 201);
+  assert.equal((await add(9015)).status, 429);
+  const contributed = (await call('/admin/anime', { token: admin })).body.filter((item) => item.addedBy);
+  assert.deepEqual(contributed.map((item) => item.addedBy), Array(5).fill('독자'));
+  for (const item of contributed) assert.equal(await send('DELETE', '/admin/anime/' + item.slug), 204);
 
   // 리뷰가 있거나 처음부터 있던 작품은 지울 수 없다.
   assert.equal(await send('DELETE', '/admin/anime/test-hero-academy'), 409);

@@ -161,6 +161,8 @@ export interface CatalogEntrySummary {
   /** 처음부터 있던 작품이면 seed, 관리자가 가져왔으면 anilist */
   source: 'seed' | 'anilist';
   hasQuiz: boolean;
+  /** 회원이 추가한 작품이면 그 닉네임 */
+  addedBy: string | null;
   reviewCount: number;
   /** AniList에서 가져왔고 아직 리뷰가 없는 작품만 지울 수 있다. */
   canDelete: boolean;
@@ -235,4 +237,11 @@ export interface QuizDraft {
   prepared: boolean;
   /** 처음부터 있던 작품의 퀴즈는 고칠 수만 있고 없앨 수 없다. */
   canDelete: boolean;
+}
+
+/** 회원이 작품을 추가할 때의 검색 결과 */
+export interface AnimeSearch {
+  items: AnilistCandidate[];
+  /** 오늘 더 추가할 수 있는 작품 수 */
+  remaining: number;
 }

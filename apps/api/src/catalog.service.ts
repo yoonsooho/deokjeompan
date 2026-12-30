@@ -73,6 +73,9 @@ export class CatalogService {
       -- 관리자가 지운 작품. 매일 도는 자동 추가가 되살리지 않게 기억해 둔다.
       CREATE TABLE IF NOT EXISTS removed_anime (anilist_id INTEGER PRIMARY KEY) STRICT;
     `);
+    // 회원이 추가한 작품이면 그 계정 id
+    const columns = this.database.prepare('PRAGMA table_info(anime)').all();
+    if (!columns.some((column) => column.name === 'added_by')) this.database.exec('ALTER TABLE anime ADD COLUMN added_by TEXT');
     const insert = this.database.prepare(`
       INSERT INTO anime (slug, anilist_id, title, original_title, aliases, year, genres, episode_count, cover, description, source, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?)
@@ -127,7 +130,7 @@ export class CatalogService {
   }
 
   /** 새 작품이면 추가하고, 이미 있으면 그대로 돌려준다. */
-  import(data: AnimeImport): Anime {
+  import(data: AnimeImport, addedBy: string | null = null): Anime {
     const existing = this.slugsByAnilistId([data.anilistId]).get(data.anilistId);
     if (existing) return this.require(existing);
 
@@ -135,10 +138,10 @@ export class CatalogService {
     const base = slugify(data.romajiTitle) || 'anime';
     const slug = this.find(base) ? `${base}-${data.anilistId}` : base;
     this.database.prepare(`
-      INSERT INTO anime (slug, anilist_id, title, original_title, aliases, year, genres, episode_count, cover, description, source, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'anilist', ?)
+      INSERT INTO anime (slug, anilist_id, title, original_title, aliases, year, genres, episode_count, cover, description, source, created_at, added_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'anilist', ?, ?)
     `).run(slug, data.anilistId, data.title, data.originalTitle, JSON.stringify(data.aliases), data.year,
-      JSON.stringify(data.genres), data.episodeCount, data.cover, data.description, new Date().toISOString());
+      JSON.stringify(data.genres), data.episodeCount, data.cover, data.description, new Date().toISOString(), addedBy);
     const quiz = preparedWorks[data.anilistId]?.quiz;
     if (quiz) {
       this.database.prepare('INSERT INTO quizzes (anime_slug, questions, updated_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
@@ -150,6 +153,20 @@ export class CatalogService {
   /** 제목을 한국어로 다듬을 때 쓴다. 새로고침해도 유지된다. */
   updateTitle(slug: string, title: string) {
     this.database.prepare('UPDATE anime SET title = ? WHERE slug = ?').run(title, slug);
+  }
+
+  /** 이 계정이 최근 24시간 동안 추가한 작품 수 */
+  addedInLastDay(accountId: string): number {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const row = this.database.prepare('SELECT COUNT(*) AS count FROM anime WHERE added_by = ? AND created_at > ?').get(accountId, since) as unknown as { count: number };
+    return row.count;
+  }
+
+  /** 회원이 추가한 작품의 slug → 닉네임 */
+  contributors(): Map<string, string> {
+    const rows = this.database.prepare('SELECT anime.slug, accounts.nickname FROM anime JOIN accounts ON accounts.id = anime.added_by').all() as
+      unknown as { slug: string; nickname: string }[];
+    return new Map(rows.map((row) => [row.slug, row.nickname]));
   }
 
   removedIds(): Set<number> {

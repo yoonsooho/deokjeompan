@@ -58,7 +58,7 @@ export function CatalogRow({ anime }: { anime: CatalogEntrySummary }) {
       <div><input id={`title-${anime.slug}`} required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setState(null); }} disabled={pending} />
         {title.trim() !== anime.title && <button className="button button-primary" type="submit" disabled={pending}>저장</button>}</div>
       <span className="admin-info"><span>{anime.originalTitle}</span>
-        <span>{anime.year} · {anime.episodeCount}화 · 리뷰 {anime.reviewCount}개 · {anime.source === 'seed' ? '기본 작품' : 'AniList'}</span></span>
+        <span>{anime.year} · {anime.episodeCount}화 · 리뷰 {anime.reviewCount}개 · {anime.source === 'seed' ? '기본 작품' : anime.addedBy ? `${anime.addedBy}님이 추가` : 'AniList'}</span></span>
       <span className={`form-status ${state?.status ?? ''}`} role="status">{state?.message}</span>
     </form>
     <Link className="subtle-link" href={`/admin/quiz/${anime.slug}`}>{anime.hasQuiz ? '퀴즈 고치기' : '퀴즈 만들기'}</Link>

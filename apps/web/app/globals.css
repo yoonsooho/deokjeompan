@@ -173,6 +173,9 @@ button:disabled { cursor: wait; }
 .how-to span { display: block; margin-top: 3px; font-size: .95rem; }
 @media (max-width: 760px) { .how-to { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
+.add-hint { margin: -12px 0 16px; color: var(--muted); font-size: .95rem; }
+.empty-state .add-hint { margin: 0; }
+
 /* ── 감상 ── */
 .recent-section { padding-top: 6px; }
 .recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }

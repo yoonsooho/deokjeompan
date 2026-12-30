@@ -86,6 +86,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             ? <Link className="subtle-link" href={catalogLink({ q, genre })}><ListFilter size={17} aria-hidden="true" /> 기본 순서</Link>
             : <Link className="subtle-link" href={catalogLink({ q, genre, sort: 'rating' })}><ListFilter size={17} aria-hidden="true" /> 평점순 보기</Link>}
         </div>
+        <p className="add-hint">찾는 작품이 없나요? <Link className="subtle-link" href="/add">작품 추가하기</Link></p>
         <nav className="filters" aria-label="작품 장르">
           {['', ...genres].map((value) => <Link key={value || 'all'} className={value === genre ? 'chip active' : 'chip'} aria-current={value === genre ? 'true' : undefined} href={catalogLink({ q, genre: value, sort })}>{value || '전체'}</Link>)}
           {q && <Link className="chip clear-chip" href={catalogLink({ genre, sort })}>검색 초기화</Link>}
@@ -100,7 +101,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             <h3>{anime.title}</h3>
             <p>{anime.year} <span aria-hidden="true">·</span> {anime.genres[0]} <span aria-hidden="true">·</span> {anime.episodeCount}화</p>
           </Link>)}
-        </div> : <div className="empty-state"><SearchX size={30} aria-hidden="true" /><p>조건에 맞는 작품이 없어요.</p><Link className="subtle-link" href="/#works">전체 작품 보기</Link></div>}
+        </div> : <div className="empty-state"><SearchX size={30} aria-hidden="true" /><p>{q ? `“${q}” 작품이 아직 없어요. 직접 찾아서 추가할 수 있어요.` : '조건에 맞는 작품이 없어요.'}</p>{q && <Link className="button button-primary" href={`/add?${new URLSearchParams({ q })}`}>작품 추가하기</Link>}<Link className="subtle-link" href="/#works">전체 작품 보기</Link></div>}
         <Pager page={page} hasNext={page < pageCount} label={`${page} / ${pageCount}`} link={(next) => catalogLink({ q, genre, sort, page: String(next) })} />
       </section>
       <section id="recent" className="section recent-section" aria-labelledby="recent-title">
