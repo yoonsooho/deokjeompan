@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { SessionHeader } from '../../../../../components/session-header';
 import { Rating, ReviewList } from '../../../../../components/reviews';
 import { ReviewAccess } from '../../../../../components/review-access';
+import { shareCard } from '../../../../../lib/site';
 import { getEpisode } from '../../../../../lib/api';
 
 type Props = { params: Promise<{ slug: string; episode: string }> };
@@ -13,11 +14,14 @@ type Props = { params: Promise<{ slug: string; episode: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, episode } = await params;
   const detail = await getEpisode(slug, episode);
-  return detail ? {
-    title: `${detail.anime.title} ${detail.number}화 평점과 감상`,
-    description: `${detail.anime.title} ${detail.number}화의 평점과 시청자 감상을 확인해 보세요.`,
+  if (!detail) return {};
+  const title = `${detail.anime.title} ${detail.number}화 평점과 감상`;
+  const description = `${detail.anime.title} ${detail.number}화의 평점과 시청자 감상을 확인해 보세요.`;
+  return {
+    title, description,
     alternates: { canonical: `/anime/${detail.anime.slug}/episodes/${detail.number}` },
-  } : {};
+    ...shareCard(title, description, detail.anime.cover),
+  };
 }
 
 export default async function EpisodePage({ params }: Props) {

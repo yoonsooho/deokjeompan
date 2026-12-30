@@ -16,12 +16,13 @@ import { BadgesService } from './badges.service';
 import { CutlogDatabase } from './database';
 import { AnimeController } from './anime.controller';
 import { QuizController } from './quiz.controller';
+import { RateLimiter } from './rate-limiter.service';
 import { ReviewsService } from './reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController],
-  providers: [CutlogDatabase, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
+  providers: [CutlogDatabase, RateLimiter, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
 })
 export class AppModule {}
 

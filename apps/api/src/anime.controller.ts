@@ -3,6 +3,7 @@ import type { AnimeCard, AnimeDetail, AnimeEpisodes, EpisodeDetail, LatestReview
 import { CatalogService, type Anime } from './catalog.service';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from './badges.service';
+import { RateLimiter } from './rate-limiter.service';
 import { ReviewsService, type ReviewInput } from './reviews.service';
 
 const unrated = { average: null, count: 0 };
@@ -50,6 +51,7 @@ export class AnimeController {
     private readonly accounts: AccountsService,
     private readonly badges: BadgesService,
     private readonly catalog: CatalogService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Get('health')
@@ -182,6 +184,8 @@ export class AnimeController {
     const badge = this.badges.get(account.id, anime.slug);
     // 퀴즈가 있는 작품만 퀴즈를 먼저 풀어야 한다. AniList에서 가져온 작품은 퀴즈가 없어 바로 쓸 수 있다.
     if (anime.hasQuiz && !badge) throw new ForbiddenException('이 작품의 퀴즈를 먼저 완료해 주세요.');
-    return this.reviews.save(anime.slug, episode, account, badge, validateReview(value));
+    const review = validateReview(value);
+    this.limiter.use('review', account.id);
+    return this.reviews.save(anime.slug, episode, account, badge, review);
   }
 }

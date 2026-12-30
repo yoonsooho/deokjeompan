@@ -33,6 +33,7 @@ export async function saveReview(
     return failure('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
   }
   if (response.status === 401) return failure('로그인 세션이 만료됐어요. 다시 로그인해 주세요.');
+  if (response.status === 429) return failure('너무 자주 저장했어요. 잠시 후 다시 해 주세요.');
   if (response.status === 403) return failure('이 작품의 퀴즈를 먼저 완료해 주세요.');
   if (!response.ok) return failure('저장에 실패했어요. 입력값을 확인한 뒤 다시 시도해 주세요.');
 

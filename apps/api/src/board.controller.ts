@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
 import type { BoardDetail, BoardKind, BoardPage } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { BoardService } from './board.service';
+import { RateLimiter } from './rate-limiter.service';
 
 function parseKind(value: string): BoardKind {
   if (value !== 'reviews' && value !== 'posts') throw new NotFoundException('글을 찾을 수 없어요.');
@@ -23,7 +24,11 @@ const postInput = (body: unknown) => [text(body, 'title', '제목을', 80), text
 
 @Controller('board')
 export class BoardController {
-  constructor(private readonly board: BoardService, private readonly accounts: AccountsService) {}
+  constructor(
+    private readonly board: BoardService,
+    private readonly accounts: AccountsService,
+    private readonly limiter: RateLimiter,
+  ) {}
 
   /** type이 reviews면 애니 리뷰, posts면 자유게시판, 없으면 둘 다 */
   @Get()
@@ -58,7 +63,9 @@ export class BoardController {
   @Post('posts')
   create(@Headers('authorization') authorization: string | undefined, @Body() body: unknown) {
     const account = this.accounts.requireAccount(authorization);
-    return { id: this.board.createPost(account, ...postInput(body)) };
+    const input = postInput(body);
+    this.limiter.use('post', account.id);
+    return { id: this.board.createPost(account, ...input) };
   }
 
   @Put('posts/:id')
@@ -88,7 +95,9 @@ export class BoardController {
     const kind = parseKind(value);
     this.requireItem(kind, id);
     const comment = text(body, 'body', '댓글을', 500);
-    return { id: this.board.addComment(kind, id, account, comment, this.replyParent(kind, id, body)) };
+    const parentId = this.replyParent(kind, id, body);
+    this.limiter.use('comment', account.id);
+    return { id: this.board.addComment(kind, id, account, comment, parentId) };
   }
 
   @Delete('comments/:id')

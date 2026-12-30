@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { AccountSession } from '@cutlog/contracts';
 import { api } from '../../lib/api';
@@ -21,11 +21,13 @@ export async function authenticate(
     return '입력한 아이디, 비밀번호, 닉네임을 확인해 주세요.';
   }
 
+  // 앞단의 Caddy가 적어 준 접속 주소. API가 무차별 로그인 시도를 막을 때 쓴다.
+  const client = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
   let session: AccountSession;
   try {
     const response = await api(mode === 'register' ? '/auth/register' : '/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Client-IP': client },
       body: JSON.stringify({ username, password, nickname }),
     });
     if (response.status >= 500) return '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
