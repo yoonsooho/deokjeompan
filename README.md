@@ -126,3 +126,8 @@ API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 
 | POST | `/api/admin/anime/refresh` | (관리자) 가져온 작품 정보 갱신 |
 
 Next.js는 로그인 세션 쿠키를 읽어 보호된 API에 Bearer 헤더를 보냅니다. 리뷰의 JSON 본문에는 `rating`(정수 1~10), `comment`, `spoiler`만 전달하고 작성자는 API에서 세션의 계정으로 결정합니다. 퀴즈는 `quizVersion`과 `choices`(각 `questionId`, `optionId`)를 제출합니다.
+
+## 서버와 배포
+
+- 서버를 만들고 지우는 방법: [`docs/server.md`](docs/server.md)
+- `main`에 머지하면 자동으로 배포되는 구조: [`docs/cd.md`](docs/cd.md)
