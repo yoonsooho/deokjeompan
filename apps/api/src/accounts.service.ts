@@ -135,6 +135,12 @@ export class AccountsService {
     return account;
   }
 
+  findByNickname(nickname: string): Account | null {
+    const row = this.storage.connection.prepare("SELECT id, username, nickname FROM accounts WHERE nickname_key = ? AND id <> 'withdrawn'")
+      .get(nickname.normalize('NFKC').toLowerCase()) as unknown as Account | undefined;
+    return row ?? null;
+  }
+
   /** 로그인하지 않아도 되는 화면에서 쓴다. 로그인했으면 계정, 아니면 null */
   findAccount(authorization: string | undefined): Account | null {
     try {

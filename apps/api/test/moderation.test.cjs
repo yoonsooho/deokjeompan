@@ -84,6 +84,18 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   assert.equal((await call('DELETE', '/watchlist/dungeon-meshi', leaver)).status, 204);
   assert.deepEqual(await watched(leaver), [['frieren', 'done']]);
 
+  // 프로필: 로그인 아이디는 내보내지 않는다.
+  const profile = (await call('GET', '/profiles/' + encodeURIComponent('떠날사람'))).body;
+  assert.deepEqual([profile.nickname, profile.badges.length, profile.board.items.map((item) => item.id)], ['떠날사람', 1, [review.id]]);
+  assert.equal(JSON.stringify(profile).includes('leaver'), false);
+  assert.equal((await call('GET', '/profiles/nobody')).status, 404);
+
+  // 게시판 검색: 특수문자는 글자 그대로 찾고, 스포일러 감상은 내용으로 찾아지지 않는다.
+  const search = async (q) => (await call('GET', '/board?q=' + encodeURIComponent(q))).body.items.map((item) => item.id);
+  assert.deepEqual([await search('남의'), await search('감상'), await search('프리렌'), await search('%'), await search('_')], [[other], [review.id], [review.id], [], []]);
+  await call('POST', '/anime/frieren/reviews', leaver, { rating: 8, comment: '비밀 결말', spoiler: true });
+  assert.deepEqual([await search('결말'), await search('프리렌')], [[], [review.id]]);
+
   // 탈퇴: 비밀번호가 맞아야 하고, 관리자는 할 수 없다.
   assert.equal((await call('POST', '/auth/withdraw', leaver, { password: 'wrong-password' })).status, 403);
   assert.equal((await call('POST', '/auth/withdraw', boss, { password: 'test-password' })).status, 400);
@@ -94,6 +106,7 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   assert.deepEqual(left.map((item) => [item.deleted, item.nickname, item.body, item.replies.map((reply) => reply.body)]), [[true, '', '', ['답글이에요']]]);
   assert.equal(await openReports(boss), 0);
   assert.equal((await call('GET', '/ranking')).body.entries.some((entry) => entry.nickname === '떠날사람'), false);
+  assert.equal((await call('GET', '/profiles/' + encodeURIComponent('탈퇴한 회원'))).status, 404);
   // 같은 아이디와 닉네임으로 다시 가입할 수 있다.
   assert.ok(await register('leaver', '떠날사람'));
 });

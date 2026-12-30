@@ -8,6 +8,7 @@ import { Rating } from '../../../../components/reviews';
 import { SessionHeader } from '../../../../components/session-header';
 import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
+import { userPath } from '../../../../lib/user-path';
 import { shareCard } from '../../../../lib/site';
 import { getBoardItem, getViewer } from '../../../../lib/session';
 import { CommentForm, DeleteButton, LikeButton, ReplyButton, ReportButton } from '../../forms';
@@ -41,7 +42,7 @@ export default async function BoardItemPage({ params }: Props) {
   const time = review ? review.updatedAt : item.kind === 'posts' ? item.createdAt : '';
   const renderComment = (comment: BoardComment, reply = false) => <li key={comment.id}>
     {comment.deleted ? <p className="comment-deleted">삭제된 댓글이에요.</p> : <>
-      <div><strong>{comment.nickname}</strong><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
+      <div><Link className="user-link" href={userPath(comment.nickname)}>{comment.nickname}</Link><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
         {comment.canDelete && <DeleteButton target="comment" id={comment.id} />}</div>
       <p>{comment.body}</p>
       {viewer && viewer.nickname !== comment.nickname && <ReportButton kind="comments" id={comment.id} />}
@@ -61,7 +62,7 @@ export default async function BoardItemPage({ params }: Props) {
       <article className="board-article">
         <h1>{heading(item)}</h1>
         <div className="board-meta">
-          <strong>{item.nickname}</strong>
+          {review?.sample ? <strong>{item.nickname}</strong> : <Link className="user-link" href={userPath(item.nickname)}>{item.nickname}</Link>}
           {review?.badge && <QuizBadge badge={review.badge} compact />}
           {review?.sample && <span>샘플</span>}
           <time dateTime={time}>{koreanTime(time)}</time>

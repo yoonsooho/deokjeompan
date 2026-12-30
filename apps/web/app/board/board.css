@@ -60,3 +60,6 @@
 .report-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .report-form select { min-height: 44px; padding: 0 10px; border: 1.5px solid #8fa9bb; border-radius: 12px; background: #fff; font: inherit; }
 .report-done { color: var(--muted); font-size: .92rem; }
+
+.board-search { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.board-search input[type="search"] { flex: 1; min-width: 0; max-width: 420px; min-height: 46px; padding: 6px 14px; border: 1.5px solid #8fa9bb; border-radius: 14px; background: #fff; color: var(--text); font: inherit; }

@@ -14,6 +14,7 @@ export interface BoardFilter {
   /** 0은 작품 전체 감상 */
   episode?: number;
   /** 이 계정이 쓴 것만. 평점만 남긴 리뷰도 나온다. */
+  query?: string;
   accountId?: string;
   page: number;
 }
@@ -75,20 +76,29 @@ export class BoardService {
     this.database = storage.connection;
   }
 
-  list({ kind, anime, episode, accountId, page }: BoardFilter): BoardPage {
+  list({ kind, anime, episode, accountId, query, page }: BoardFilter): BoardPage {
     const sources: string[] = [];
     const values: (string | number)[] = [];
+    // LIKE에서 특별한 뜻이 있는 글자도 그대로 찾는다.
+    const like = query && `%${query.replace(/[\\%_]/g, '\\$&')}%`;
     if (kind !== 'posts') {
       // 평점만 남긴 리뷰는 읽을 글이 없으니 뺀다.
       let where = 'anime_slug IN (SELECT slug FROM anime)';
       if (accountId) { where += ' AND account_id = ?'; values.push(accountId); } else where += " AND comment <> ''";
       if (anime) { where += ' AND anime_slug = ?'; values.push(anime); }
       if (anime && episode !== undefined) { where += ' AND episode = ?'; values.push(episode); }
+      if (like) {
+        // 스포일러 감상은 내용이 검색으로 새지 않게 작품 제목으로만 찾는다.
+        where += " AND ((spoiler = 0 AND comment LIKE ? ESCAPE '\\') OR anime_slug IN (SELECT slug FROM anime WHERE title LIKE ? ESCAPE '\\'))";
+        values.push(like, like);
+      }
       sources.push(`SELECT 'reviews' AS kind, id, updated_at AS at FROM reviews WHERE ${where}`);
     }
     if (kind !== 'reviews') {
-      sources.push(`SELECT 'posts' AS kind, id, created_at AS at FROM posts${accountId ? ' WHERE account_id = ?' : ''}`);
-      if (accountId) values.push(accountId);
+      let where = '1';
+      if (accountId) { where += ' AND account_id = ?'; values.push(accountId); }
+      if (like) { where += " AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')"; values.push(like, like); }
+      sources.push(`SELECT 'posts' AS kind, id, created_at AS at FROM posts WHERE ${where}`);
     }
     const union = sources.join(' UNION ALL ');
 

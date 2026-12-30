@@ -36,12 +36,14 @@ export class BoardController {
     @Query('type') type?: string,
     @Query('anime') anime?: string,
     @Query('episode') episode?: string,
+    @Query('q') query?: string,
     @Query('page') page?: string,
   ): BoardPage {
     return this.board.list({
       kind: type === 'reviews' || type === 'posts' ? type : undefined,
       anime: typeof anime === 'string' && anime ? anime : undefined,
       episode: parseNumber(episode),
+      query: typeof query === 'string' ? query.trim().slice(0, 100) : undefined,
       page: Math.max(1, parseNumber(page) ?? 1),
     });
   }
