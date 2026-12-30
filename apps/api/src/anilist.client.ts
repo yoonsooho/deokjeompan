@@ -1,6 +1,6 @@
 import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/common';
 import { setTimeout as wait } from 'node:timers/promises';
-import type { AnimeSeason } from '@cutlog/contracts';
+import type { AnilistCandidate, AnimeSeason } from '@cutlog/contracts';
 import type { AnimeImport } from './catalog.service';
 import { koreanTitles } from './korean-titles';
 import { preparedWorks } from './prepared-works';
@@ -8,6 +8,7 @@ import { preparedWorks } from './prepared-works';
 /** AniList GraphQL API에서 받는 작품 필드 */
 export interface AnilistMedia {
   id: number;
+  isAdult: boolean;
   title: { romaji: string | null; english: string | null; native: string | null };
   synonyms: string[];
   format: string | null;
@@ -21,7 +22,7 @@ export interface AnilistMedia {
 }
 
 const mediaFields = `
-  id title { romaji english native } synonyms format episodes nextAiringEpisode { episode }
+  id isAdult title { romaji english native } synonyms format episodes nextAiringEpisode { episode }
   seasonYear startDate { year } genres description(asHtml: false) coverImage { extraLarge large }
 `;
 
@@ -68,6 +69,20 @@ export function toAnimeImport(media: AnilistMedia): AnimeImport {
     cover: media.coverImage.extraLarge ?? media.coverImage.large ?? '',
     description: preparedWorks[media.id]?.description ?? plainText(media.description),
   };
+}
+
+/** AniList 검색 결과 → 화면에 보여줄 후보. 이미 있는 작품은 slug를 붙인다. */
+export function toCandidates(media: AnilistMedia[], imported: Map<number, string>): AnilistCandidate[] {
+  return media.map((item) => ({
+    anilistId: item.id,
+    title: displayTitle(item),
+    originalTitle: item.title.romaji ?? item.title.native ?? '',
+    year: item.seasonYear ?? item.startDate.year,
+    format: item.format,
+    episodeCount: item.episodes ?? (item.nextAiringEpisode ? item.nextAiringEpisode.episode - 1 : 0),
+    cover: item.coverImage.large ?? item.coverImage.extraLarge ?? '',
+    importedSlug: imported.get(item.id) ?? null,
+  }));
 }
 
 @Injectable()

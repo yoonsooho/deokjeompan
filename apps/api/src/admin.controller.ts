@@ -1,7 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import type { AnilistBrowse, AnilistCandidate, BulkImportResult, CatalogEntrySummary, CatalogRefreshResult, QuizDraft } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
-import { AnilistClient, displayTitle, toAnimeImport, type AnilistMedia } from './anilist.client';
+import { AnilistClient, toAnimeImport, toCandidates, type AnilistMedia } from './anilist.client';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
 import { preparedWorks } from './prepared-works';
@@ -52,9 +52,10 @@ export class AdminController {
   registered(@Headers('authorization') authorization: string | undefined): CatalogEntrySummary[] {
     this.requireAdmin(authorization);
     const counts = this.reviews.countsByAnime();
+    const contributors = this.catalog.contributors();
     return this.catalog.list().map(({ slug, title, originalTitle, year, episodeCount, cover, source, hasQuiz }) => {
       const reviewCount = counts.get(slug) ?? 0;
-      return { slug, title, originalTitle, year, episodeCount, cover, source, hasQuiz, reviewCount, canDelete: source === 'anilist' && reviewCount === 0 };
+      return { slug, title, originalTitle, year, episodeCount, cover, source, hasQuiz, addedBy: contributors.get(slug) ?? null, reviewCount, canDelete: source === 'anilist' && reviewCount === 0 };
     });
   }
 
@@ -143,17 +144,7 @@ export class AdminController {
   }
 
   private toCandidates(media: AnilistMedia[]): AnilistCandidate[] {
-    const imported = this.catalog.slugsByAnilistId(media.map((item) => item.id));
-    return media.map((item) => ({
-      anilistId: item.id,
-      title: displayTitle(item),
-      originalTitle: item.title.romaji ?? item.title.native ?? '',
-      year: item.seasonYear ?? item.startDate.year,
-      format: item.format,
-      episodeCount: item.episodes ?? (item.nextAiringEpisode ? item.nextAiringEpisode.episode - 1 : 0),
-      cover: item.coverImage.large ?? item.coverImage.extraLarge ?? '',
-      importedSlug: imported.get(item.id) ?? null,
-    }));
+    return toCandidates(media, this.catalog.slugsByAnilistId(media.map((item) => item.id)));
   }
 
   private requireAdmin(authorization: string | undefined) {
