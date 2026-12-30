@@ -30,6 +30,14 @@ test('로그인한 회원은 해당 작품 퀴즈를 완료한 후에만 리뷰�
     });
   }
 
+  // 가입하지 않아도 퀴즈는 풀어 볼 수 있지만 뱃지는 저장되지 않고 리뷰도 쓸 수 없다.
+  const guestQuiz = await (await request('/anime/frieren/quiz')).json();
+  assert.equal(guestQuiz.bestBadge, null);
+  const guestChoices = { quizVersion: guestQuiz.quizVersion, choices: guestQuiz.questions.map(q => ({ questionId: q.id, optionId: q.options[0].id })) };
+  const guestResult = await (await request('/anime/frieren/quiz/attempts', guestChoices)).json();
+  assert.equal(guestResult.saved, false);
+  assert.equal((await request('/anime/frieren/reviews', { rating: 8, comment: '', spoiler: false })).status, 401);
+
   const registration = await request('/auth/register', {
     username: 'reader', nickname: '독자', password: 'test-password',
   });
@@ -47,6 +55,7 @@ test('로그인한 회원은 해당 작품 퀴즈를 완료한 후에만 리뷰�
     choices: quiz.questions.map(q => ({ questionId: q.id, optionId: q.options[0].id })),
   });
   assert.equal(attempt.status, 200);
+  assert.equal((await attempt.json()).saved, true);
   assert.equal((await request(path + '/reviews', review)).status, 201);
   assert.equal((await request('/anime/dungeon-meshi/reviews', review)).status, 403);
 });

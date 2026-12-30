@@ -23,7 +23,7 @@ export function QuizEditor({ draft }: { draft: QuizDraft }) {
       const result = await saveQuiz(draft.slug, questions);
       setState(result);
       // 기본 작품이 아니면 저장한 뒤 없앨 수도 있다. (기본 작품은 서버가 거절한다)
-      if (result.status === 'success' && !draft.questions.length) setCanDelete(true);
+      if (result.status === 'success' && (draft.prepared || !draft.questions.length)) setCanDelete(true);
     });
   }}>
     <fieldset className="quiz-editor" disabled={pending}>

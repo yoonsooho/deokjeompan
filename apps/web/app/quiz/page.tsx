@@ -23,7 +23,7 @@ export default async function QuizIndex() {
     <main className="wrap quiz-main">
       <header className="quiz-heading">
         <h1>작품 퀴즈</h1>
-        <p>작품을 골라 퀴즈를 풀고 뱃지를 모아 보세요.</p>
+        <p>작품을 골라 퀴즈를 풀고 뱃지를 모아 보세요. 가입하지 않아도 풀어 볼 수 있어요.</p>
       </header>
       <div className="quiz-library">
         {works?.filter((anime) => anime.hasQuiz).map((anime) => {

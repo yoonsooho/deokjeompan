@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { seedCatalog, type CatalogEntry } from './catalog';
 import { CutlogDatabase } from './database';
+import { koreanTitles } from './korean-titles';
+import { preparedWorks } from './prepared-works';
 
 interface AnimeRow {
   slug: string;
@@ -81,6 +83,17 @@ export class CatalogService {
       insert.run(entry.slug, entry.anilistId, entry.title, entry.originalTitle, JSON.stringify(entry.aliases),
         entry.year, JSON.stringify(entry.genres), entry.episodeCount, entry.cover, entry.description, now);
     }
+    this.fillKoreanTitles();
+  }
+
+  /** 한국 제목을 준비하기 전에 가져온 작품 중 아직 한글이 없는 제목을 고친다. 관리자가 한글로 고친 제목은 건드리지 않는다. */
+  private fillKoreanTitles() {
+    const rows = this.database.prepare("SELECT slug, anilist_id, title FROM anime WHERE source = 'anilist'").all() as
+      unknown as Pick<AnimeRow, 'slug' | 'anilist_id' | 'title'>[];
+    for (const row of rows) {
+      const korean = row.anilist_id === null ? undefined : koreanTitles[row.anilist_id];
+      if (korean && !/\p{Script=Hangul}/u.test(row.title)) this.updateTitle(row.slug, korean);
+    }
   }
 
   /** 기본 작품이 먼저, 가져온 작품은 가져온 순서대로 */
@@ -126,6 +139,11 @@ export class CatalogService {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'anilist', ?)
     `).run(slug, data.anilistId, data.title, data.originalTitle, JSON.stringify(data.aliases), data.year,
       JSON.stringify(data.genres), data.episodeCount, data.cover, data.description, new Date().toISOString());
+    const quiz = preparedWorks[data.anilistId]?.quiz;
+    if (quiz) {
+      this.database.prepare('INSERT INTO quizzes (anime_slug, questions, updated_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
+        .run(slug, JSON.stringify(quiz), new Date().toISOString());
+    }
     return this.require(slug);
   }
 

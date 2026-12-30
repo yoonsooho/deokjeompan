@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const works = await getAnimeList({ q: '', genre: '', sort: '' }).catch(() => null);
   for (const anime of works ?? []) {
     pages.push({ url: `${base}/anime/${anime.slug}`, changeFrequency: 'daily', priority: 0.8 });
+    if (anime.hasQuiz) pages.push({ url: `${base}/anime/${anime.slug}/quiz`, changeFrequency: 'monthly', priority: 0.7 });
     for (let episode = 1; episode <= anime.episodeCount; episode++) {
       pages.push({ url: `${base}/anime/${anime.slug}/episodes/${episode}`, changeFrequency: 'weekly', priority: 0.5 });
     }

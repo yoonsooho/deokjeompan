@@ -50,7 +50,8 @@ export class QuizController {
 
   @Get()
   questions(@Param('slug') slug: string, @Headers('authorization') authorization?: string): AnimeQuiz {
-    const account = this.accounts.requireAccount(authorization);
+    // 가입하지 않아도 풀어 볼 수 있다. 뱃지만 저장되지 않는다.
+    const account = this.accounts.findAccount(authorization);
     const quiz = findQuiz(this.catalog, this.quizzes, slug);
     const questions: QuizQuestion[] = shuffle(quiz.questions).map(({ id, prompt, options }) => ({
       id, prompt, options: shuffle(options),
@@ -59,7 +60,7 @@ export class QuizController {
       quizVersion: quiz.quizVersion,
       anime: quiz.anime,
       questions,
-      bestBadge: this.badges.get(account.id, slug),
+      bestBadge: account && this.badges.get(account.id, slug),
     };
   }
 
@@ -70,7 +71,7 @@ export class QuizController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: unknown,
   ): QuizResult {
-    const account = this.accounts.requireAccount(authorization);
+    const account = this.accounts.findAccount(authorization);
     const quiz = findQuiz(this.catalog, this.quizzes, slug);
     const fields = typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
     if (typeof fields.quizVersion !== 'string') throw new BadRequestException('퀴즈 정보가 올바르지 않아요.');
@@ -97,9 +98,11 @@ export class QuizController {
       return { questionId: id, optionId, correctOptionId };
     });
     const total = quiz.questions.length;
+    const badge = badgeFromScore(score, total);
     return {
-      badge: badgeFromScore(score, total),
-      bestBadge: this.badges.award(account.id, slug, score, total),
+      saved: account !== null,
+      badge,
+      bestBadge: account ? this.badges.award(account.id, slug, score, total) : badge,
       feedback,
     };
   }

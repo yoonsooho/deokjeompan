@@ -1,9 +1,10 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import type { AnilistBrowse, AnilistCandidate, BulkImportResult, CatalogEntrySummary, CatalogRefreshResult, QuizDraft } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
-import { AnilistClient, toAnimeImport, type AnilistMedia } from './anilist.client';
+import { AnilistClient, displayTitle, toAnimeImport, type AnilistMedia } from './anilist.client';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
+import { preparedWorks } from './prepared-works';
 import { QuizService, parseQuestions } from './quiz.service';
 import { ReviewsService } from './reviews.service';
 
@@ -116,9 +117,12 @@ export class AdminController {
   quiz(@Headers('authorization') authorization: string | undefined, @Param('slug') slug: string): QuizDraft {
     this.requireAdmin(authorization);
     const anime = this.catalog.require(slug);
+    const saved = this.quizzes.find(slug);
+    // 아직 퀴즈가 없는데 준비된 문제가 있으면 바로 저장할 수 있게 채워서 보여준다.
+    const questions = saved ?? (anime.anilistId !== null && preparedWorks[anime.anilistId]?.quiz) ?? [];
     return {
-      slug, title: anime.title, canDelete: anime.source === 'anilist' && anime.hasQuiz,
-      questions: (this.quizzes.find(slug) ?? []).map(([prompt, answer, wrong]) => ({ prompt, answer, wrong: [...wrong] })),
+      slug, title: anime.title, prepared: !saved && Boolean(questions && questions.length), canDelete: anime.source === 'anilist' && anime.hasQuiz,
+      questions: (questions || []).map(([prompt, answer, wrong]) => ({ prompt, answer, wrong: [...wrong] })),
     };
   }
 
@@ -142,7 +146,7 @@ export class AdminController {
     const imported = this.catalog.slugsByAnilistId(media.map((item) => item.id));
     return media.map((item) => ({
       anilistId: item.id,
-      title: item.synonyms.find((name) => /\p{Script=Hangul}/u.test(name)) ?? item.title.english ?? item.title.romaji ?? '',
+      title: displayTitle(item),
       originalTitle: item.title.romaji ?? item.title.native ?? '',
       year: item.seasonYear ?? item.startDate.year,
       format: item.format,

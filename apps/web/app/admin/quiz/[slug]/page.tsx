@@ -28,9 +28,10 @@ export default async function QuizEditorPage({ params }: { params: Promise<{ slu
         <Link href="/admin?view=list">등록한 작품</Link><span aria-hidden="true">/</span><span aria-current="page">{draft.title}</span>
       </nav>
       <header className="page-heading">
-        <h1>{draft.questions.length ? '퀴즈 고치기' : '퀴즈 만들기'}</h1>
+        <h1>{draft.questions.length && !draft.prepared ? '퀴즈 고치기' : '퀴즈 만들기'}</h1>
         <p>문제 5개와 보기를 적어 주세요. 문제와 보기 순서는 풀 때마다 자동으로 섞여요. 저장하면 이 작품은 퀴즈를 풀어야 새 리뷰를 쓸 수 있어요.</p>
       </header>
+      {draft.prepared && <p className="form-status success">이 작품은 준비된 문제가 있어서 미리 채워 뒀어요. 확인하고 저장하면 바로 쓸 수 있어요.</p>}
       <QuizEditor draft={draft} />
     </main>
   </>;

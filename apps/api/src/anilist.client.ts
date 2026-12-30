@@ -2,6 +2,8 @@ import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/co
 import { setTimeout as wait } from 'node:timers/promises';
 import type { AnimeSeason } from '@cutlog/contracts';
 import type { AnimeImport } from './catalog.service';
+import { koreanTitles } from './korean-titles';
+import { preparedWorks } from './prepared-works';
 
 /** AniList GraphQL API에서 받는 작품 필드 */
 export interface AnilistMedia {
@@ -42,24 +44,29 @@ function plainText(value: string | null) {
     .replace(/\(Source:[^)]*\)/gi, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000);
 }
 
-/** AniList 응답 → 덕점판 작품. 한국어 제목은 별칭 중 한글이 들어간 첫 번째 값을 쓴다. */
+/** 준비해 둔 한국 제목 → 별칭 중 한글이 들어간 첫 번째 값 → 영어 → 로마자 순서로 고른다. */
+export function displayTitle(media: Pick<AnilistMedia, 'id' | 'title' | 'synonyms'>): string {
+  return koreanTitles[media.id] ?? media.synonyms.find((name) => hangul.test(name))
+    ?? media.title.english ?? media.title.romaji ?? media.title.native ?? `AniList ${media.id}`;
+}
+
+/** AniList 응답 → 덕점판 작품 */
 export function toAnimeImport(media: AnilistMedia): AnimeImport {
   const { romaji, english, native } = media.title;
   const romajiTitle = romaji ?? english ?? native ?? `AniList ${media.id}`;
-  const korean = media.synonyms.find((name) => hangul.test(name));
   const year = media.seasonYear ?? media.startDate.year;
   if (!year) throw new BadRequestException('방영 연도가 정해지지 않은 작품은 아직 가져올 수 없어요.');
   return {
     anilistId: media.id,
     romajiTitle,
-    title: korean ?? english ?? romajiTitle,
+    title: displayTitle(media),
     originalTitle: english ?? romajiTitle,
     aliases: [...new Set([romaji, english, native, ...media.synonyms].filter((name): name is string => Boolean(name)))].slice(0, 20),
     year,
     genres: media.genres.map((genre) => genreNames[genre] ?? genre),
     episodeCount: media.episodes ?? (media.nextAiringEpisode ? media.nextAiringEpisode.episode - 1 : 0),
     cover: media.coverImage.extraLarge ?? media.coverImage.large ?? '',
-    description: plainText(media.description),
+    description: preparedWorks[media.id]?.description ?? plainText(media.description),
   };
 }
 
