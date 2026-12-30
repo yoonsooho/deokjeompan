@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BoardKind } from '@cutlog/contracts';
+import type { BoardKind, ReportKind } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { sessionAuthorization } from '../../lib/session';
 
@@ -40,6 +40,11 @@ export async function setLike(kind: BoardKind, id: string, liked: boolean): Prom
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/board', 'layout');
   return { status: 'success', message: '' };
+}
+
+export async function sendReport(kind: ReportKind, id: string, reason: string): Promise<BoardState> {
+  const result = await send('/reports', 'POST', { kind, id, reason });
+  return result.ok ? { status: 'success', message: '신고했어요. 관리자가 확인할게요.' } : { status: 'error', message: result.message };
 }
 
 export async function markNewsSeen() {

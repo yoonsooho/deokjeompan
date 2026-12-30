@@ -96,13 +96,32 @@ export class AccountsService {
     const { id } = this.requireAccount(authorization);
     if (next.length < 9 || next.length > 128) throw new BadRequestException('새 비밀번호를 9~128자로 입력해 주세요.');
     const database = this.storage.connection;
-    const row = database.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as unknown as AccountRow;
-    const hash = await passwordHash(current.slice(0, 128), Buffer.from(row.password_salt, 'hex'));
-    if (!timingSafeEqual(hash, Buffer.from(row.password_hash, 'hex'))) throw new ForbiddenException('지금 비밀번호가 맞지 않아요.');
+    await this.verifyPassword(id, current);
     const salt = randomBytes(16);
     const nextHash = await passwordHash(next, salt);
     database.prepare('UPDATE accounts SET password_hash = ?, password_salt = ? WHERE id = ?').run(nextHash.toString('hex'), salt.toString('hex'), id);
     database.prepare('DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?').run(id, sessionHash(authorization));
+  }
+
+  async verifyPassword(id: string, password: string) {
+    const row = this.storage.connection.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as unknown as AccountRow;
+    const hash = await passwordHash(password.slice(0, 128), Buffer.from(row.password_salt, 'hex'));
+    if (!timingSafeEqual(hash, Buffer.from(row.password_hash, 'hex'))) throw new ForbiddenException('지금 비밀번호가 맞지 않아요.');
+  }
+
+  /** 계정을 지운다. removeContent가 회원이 쓴 내용을 먼저 지우고, 중간에 실패하면 모두 되돌린다. */
+  withdraw(id: string, removeContent: () => void) {
+    const database = this.storage.connection;
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      removeContent();
+      // 로그인, 뱃지, 좋아요, 신고 기록은 함께 지워진다. (ON DELETE CASCADE)
+      database.prepare('DELETE FROM accounts WHERE id = ?').run(id);
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   requireAccount(authorization: string | undefined): Account {

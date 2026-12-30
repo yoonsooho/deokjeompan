@@ -19,12 +19,14 @@ import { AnimeController } from './anime.controller';
 import { QuizController } from './quiz.controller';
 import { QuizService } from './quiz.service';
 import { RateLimiter } from './rate-limiter.service';
+import { ReportsController } from './reports.controller';
+import { ReportsService } from './reports.service';
 import { ReviewsService } from './reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController],
-  providers: [CutlogDatabase, RateLimiter, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController],
+  providers: [CutlogDatabase, RateLimiter, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService],
 })
 export class AppModule {}
 

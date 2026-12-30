@@ -15,6 +15,7 @@ export const limits = {
   anilistSearch: { max: 15, window: minute },
   /** 모든 회원의 AniList 요청을 합쳐서. AniList가 1분에 30번까지만 받아 주므로 관리자와 자동 갱신 몫을 남긴다. */
   anilistShared: { max: 20, window: minute },
+  report: { max: 10, window: 10 * minute },
   comment: { max: 20, window: 5 * minute },
 } as const;
 

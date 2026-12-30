@@ -154,6 +154,20 @@ export class ReviewsService {
     return row ? toReview(row) : null;
   }
 
+  /** 쓴 회원의 id. 샘플 리뷰면 null */
+  author(id: string): string | null {
+    const row = this.database.prepare('SELECT account_id FROM reviews WHERE id = ?').get(id) as { account_id: string | null } | undefined;
+    return row?.account_id ?? null;
+  }
+
+  removeById(id: string) {
+    this.database.prepare('DELETE FROM reviews WHERE id = ?').run(id);
+  }
+
+  removeAllBy(accountId: string) {
+    this.database.prepare('DELETE FROM reviews WHERE account_id = ?').run(accountId);
+  }
+
   remove(slug: string, episode: number, account: Account): boolean {
     const result = this.database.prepare(`
       DELETE FROM reviews WHERE anime_slug = ? AND episode = ? AND viewer_id = ?

@@ -10,7 +10,7 @@ import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
 import { shareCard } from '../../../../lib/site';
 import { getBoardItem, getViewer } from '../../../../lib/session';
-import { CommentForm, DeleteButton, LikeButton, ReplyButton } from '../../forms';
+import { CommentForm, DeleteButton, LikeButton, ReplyButton, ReportButton } from '../../forms';
 import '../../board.css';
 
 type Props = { params: Promise<{ kind: string; id: string }> };
@@ -44,6 +44,7 @@ export default async function BoardItemPage({ params }: Props) {
       <div><strong>{comment.nickname}</strong><time dateTime={comment.createdAt}>{koreanTime(comment.createdAt)}</time>
         {comment.canDelete && <DeleteButton target="comment" id={comment.id} />}</div>
       <p>{comment.body}</p>
+      {viewer && viewer.nickname !== comment.nickname && <ReportButton kind="comments" id={comment.id} />}
       {viewer && <ReplyButton kind={item.kind} id={item.id} commentId={comment.id} mention={reply ? `@${comment.nickname} ` : ''} />}
     </>}
     {comment.replies.length > 0 && <ul className="reply-list">{comment.replies.map((child) => renderComment(child, true))}</ul>}
@@ -74,6 +75,7 @@ export default async function BoardItemPage({ params }: Props) {
           <LikeButton key={String(detail.liked)} kind={item.kind} id={item.id} liked={detail.liked} count={item.likeCount} joinHref={viewer ? null : loginPath(path)} />
           {review && <Link className="button button-ghost" href={`/anime/${review.animeSlug}${review.episode ? `/episodes/${review.episode}` : ''}`}>{review.episode ? '이 회차 보기' : '이 작품 보기'}</Link>}
           {detail.canEdit && <Link className="text-button" href={`${path}/edit`}><PenLine size={15} aria-hidden="true" /> 수정</Link>}
+          {viewer && viewer.nickname !== item.nickname && <ReportButton kind={item.kind} id={item.id} />}
           {detail.canDelete && <DeleteButton target="post" id={item.id} />}
         </div>
       </article>

@@ -162,6 +162,11 @@ export class CatalogService {
     return row.count;
   }
 
+  /** 탈퇴한 회원이 추가한 작품은 남기고 누가 추가했는지만 지운다. */
+  forgetContributor(accountId: string) {
+    this.database.prepare('UPDATE anime SET added_by = NULL WHERE added_by = ?').run(accountId);
+  }
+
   /** 회원이 추가한 작품의 slug → 닉네임 */
   contributors(): Map<string, string> {
     const rows = this.database.prepare('SELECT anime.slug, accounts.nickname FROM anime JOIN accounts ON accounts.id = anime.added_by').all() as

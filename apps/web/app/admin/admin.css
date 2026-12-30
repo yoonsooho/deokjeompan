@@ -1,4 +1,4 @@
-.admin-main { display: grid; gap: 16px; }
+.admin-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .admin-main > * { min-width: 0; }
 .admin-main .tabs, .admin-main .pager, .admin-main .form-help { margin: 0; }
 .admin-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -50,3 +50,9 @@
 .quiz-editor .answer input { border-color: #0b7a45; background: #e2f8ec; }
 @media (max-width: 560px) { .quiz-editor-options { grid-template-columns: minmax(0, 1fr); } }
 .add-main { max-width: 860px; }
+
+.report-row { display: block; }
+.report-row blockquote { margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-row .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.admin-main .tabs { overflow-x: auto; scrollbar-width: none; }
+.admin-main .tabs a { flex-shrink: 0; white-space: nowrap; }
