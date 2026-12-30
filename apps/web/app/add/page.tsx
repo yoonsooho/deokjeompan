@@ -37,12 +37,12 @@ export default async function AddAnime({ searchParams }: { searchParams: Promise
       </div></header>
       <form className="admin-search" action="/add" role="search">
         <Search size={18} aria-hidden="true" />
-        <input name="q" type="search" aria-label="추가할 작품 검색" placeholder="영어나 일본어 제목으로 찾아 주세요 (예: naruto)" maxLength={100} defaultValue={q} />
+        <input name="q" type="search" aria-label="추가할 작품 검색" placeholder="작품 제목 (예: 나루토, naruto)" maxLength={100} defaultValue={q} />
         <button className="button button-primary" type="submit">찾기</button>
       </form>
       {error && <p className="form-status error" role="alert">{error}</p>}
       {q && data?.items.length === 0 && <div className="empty-state"><Duck />
-        <p>“{q}”를 찾지 못했어요. 영어 제목이나 일본어 발음(예: kimetsu no yaiba)으로 다시 찾아 보세요.</p></div>}
+        <p>“{q}”를 찾지 못했어요. 한글로 안 나오면 영어 제목이나 일본어 발음(예: kimetsu no yaiba)으로 다시 찾아 보세요.</p></div>}
       <ul className="admin-results">{data?.items.map((item) => <li key={item.anilistId} className="admin-result">
         <div className="admin-cover">{item.cover && <Image src={item.cover} alt="" fill sizes="60px" />}</div>
         <div className="admin-info">

@@ -134,7 +134,7 @@ function SearchView({ q, candidates }: { q: string; candidates: AnilistCandidate
   return <>
     <form className="admin-search" action="/admin" role="search">
       <Search size={18} aria-hidden="true" />
-      <input name="q" type="search" aria-label="AniList 작품 검색" placeholder="작품 이름 (영어·일본어 로마자가 잘 찾아져요)" maxLength={100} defaultValue={q} />
+      <input name="q" type="search" aria-label="AniList 작품 검색" placeholder="작품 이름 (예: 나루토, naruto)" maxLength={100} defaultValue={q} />
       <button className="button button-primary" type="submit">AniList 검색</button>
     </form>
     {q && candidates?.length === 0 && <div className="empty-state"><p>“{q}”에 해당하는 작품이 없어요.</p></div>}

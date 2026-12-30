@@ -41,7 +41,7 @@ function fakeAnilist() {
         : variables.page ? [media(9001), media(9002), media(154587), media(9003)] : [media(154587), media(9001)];
       lastVariables = variables;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({ data: { Page: { pageInfo: { hasNextPage: false }, media: list } } }));
+      response.end(JSON.stringify({ data: { known: { media: (variables.known ?? []).map(media) }, Page: { pageInfo: { hasNextPage: false }, media: list } } }));
     });
   });
 }
@@ -196,6 +196,9 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   for (const { quiz: list } of Object.values(preparedWorks)) {
     assert.deepEqual(parseQuestions({ questions: list.map(([prompt, answer, wrong]) => ({ prompt, answer, wrong })) }), list);
   }
+
+  // 한글로 찾으면 준비된 한국 제목에서 먼저 찾는다. 띄어쓰기는 달라도 된다.
+  assert.equal((await call('/admin/anilist?q=' + encodeURIComponent('데스 노트'), { token: admin })).body[0].title, '데스노트');
 
   // 회원도 AniList에서 찾아 하루 5개까지 추가할 수 있다.
   assert.equal((await call('/anilist?q=hero')).status, 401);
