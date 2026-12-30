@@ -34,6 +34,12 @@ function credentials(value: unknown) {
   return { username, password, nickname };
 }
 
+function checkNickname(nickname: string) {
+  if (nickname.length < 2 || nickname.length > 20 || /[\p{Cc}\p{Cf}]/u.test(nickname)) {
+    throw new BadRequestException('닉네임을 2~20자로 입력해 주세요.');
+  }
+}
+
 function toAccount({ id, username, nickname }: Account): Account {
   return { id, username, nickname };
 }
@@ -47,9 +53,7 @@ export class AccountsService {
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
       throw new BadRequestException('아이디는 영문, 숫자, 밑줄로 3~24자 입력해 주세요.');
     }
-    if (nickname.length < 2 || nickname.length > 20 || /[\p{Cc}\p{Cf}]/u.test(nickname)) {
-      throw new BadRequestException('닉네임을 2~20자로 입력해 주세요.');
-    }
+    checkNickname(nickname);
     if (password.length < 9 || password.length > 128) {
       throw new BadRequestException('비밀번호를 9~128자로 입력해 주세요.');
     }
@@ -89,6 +93,28 @@ export class AccountsService {
     const expected = account ? Buffer.from(account.password_hash, 'hex') : Buffer.alloc(hash.length);
     if (!timingSafeEqual(hash, expected) || !account) throw new UnauthorizedException(authFailure);
     return this.createSession(toAccount(account));
+  }
+
+  /** 닉네임을 바꾸고, 전에 쓴 리뷰와 나를 부른 답글에도 새 닉네임이 보이게 한다. */
+  rename(account: Account, value: unknown) {
+    const { nickname } = credentials(value);
+    checkNickname(nickname);
+    const database = this.storage.connection;
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      const taken = database.prepare('SELECT 1 FROM accounts WHERE nickname_key = ? AND id <> ?').get(nickname.toLowerCase(), account.id);
+      if (taken) throw new ConflictException('이미 사용 중인 닉네임이에요.');
+      database.prepare('UPDATE accounts SET nickname = ?, nickname_key = ? WHERE id = ?').run(nickname, nickname.toLowerCase(), account.id);
+      database.prepare('UPDATE reviews SET nickname = ? WHERE account_id = ?').run(nickname, account.id);
+      // 답글 알림은 맨 앞의 "@닉네임 "으로 찾는다. 그대로 두면 옛 닉네임을 새로 쓰는 사람에게 알림이 간다.
+      database.prepare(`UPDATE comments SET body = '@' || ? || substr(body, length(?) + 2)
+        WHERE parent_id IS NOT NULL AND substr(body, 1, length(?) + 2) = '@' || ? || ' '`)
+        .run(nickname, account.nickname, account.nickname, account.nickname);
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   /** 비밀번호를 바꾸고 다른 기기의 로그인을 모두 끊는다. 지금 쓰는 로그인은 유지한다. */

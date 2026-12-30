@@ -15,6 +15,7 @@ import { getMyBadges, getMyBoard, getNotifications, getRanking, getViewer, getWa
 import { watchLabels } from '../../lib/watch-labels';
 import { signOut } from '../login/actions';
 import { MarkNewsSeen } from './mark-news-seen';
+import { NicknameForm } from './nickname-form';
 import { PasswordForm } from './password-form';
 import { WithdrawForm } from './withdraw-form';
 import '../board/board.css';
@@ -48,6 +49,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
       <nav className="tabs" aria-label="내 정보">{tabs.map(([value, label]) =>
         <Link key={label} href={value ? `/me?tab=${value}` : '/me'} aria-current={value === tab ? 'page' : undefined}>{label}{value === 'news' && account.unread > 0 && ` ${account.unread}`}</Link>)}</nav>
       {tab === 'list' ? <MyAnime /> : tab === 'news' ? <News /> : tab ? <MyActivity type={tab} page={first(params.page) || '1'} /> : <MyBadges />}
+      <NicknameForm nickname={account.nickname} />
       <PasswordForm />
       {account.openReports === null && <WithdrawForm />}
     </main>

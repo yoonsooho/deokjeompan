@@ -44,6 +44,15 @@ export class AuthController {
     return session;
   }
 
+  @Post('nickname')
+  @HttpCode(204)
+  nickname(@Headers('authorization') authorization: string | undefined, @Body() value: unknown) {
+    const account = this.accounts.requireAccount(authorization);
+    this.limiter.check('rename', account.id);
+    this.accounts.rename(account, value);
+    this.limiter.record('rename', account.id);
+  }
+
   @Post('password')
   @HttpCode(204)
   async password(@Headers('authorization') authorization: string | undefined, @Body() value: unknown) {

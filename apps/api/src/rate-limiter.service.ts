@@ -9,6 +9,7 @@ export const limits = {
   /** 같은 곳에서 여러 아이디로 로그인 실패 */
   loginFailureByClient: { max: 50, window: 15 * minute },
   register: { max: 10, window: 60 * minute },
+  rename: { max: 3, window: 24 * 60 * minute },
   review: { max: 30, window: 5 * minute },
   post: { max: 5, window: 5 * minute },
   /** 회원 한 명의 AniList 검색 */
