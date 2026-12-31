@@ -1,12 +1,13 @@
 import { expect, test, uniqueId } from './helpers';
 
-test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', async ({ join }) => {
+test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', async ({ join }, { repeatEachIndex, retry }) => {
+  const title = `오리의 모험 ${1 + repeatEachIndex * 2 + retry}기`;
   const { page } = await join();
   await page.goto('/add');
   await page.getByLabel('추가할 작품 검색').fill('오리의');
   await page.getByRole('button', { name: '찾기' }).click();
-  await page.locator('.admin-result', { hasText: '오리의 모험' }).getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByRole('heading', { name: '오리의 모험', level: 1 })).toBeVisible();
+  await page.locator('.admin-result', { hasText: title }).getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
 
   const review = `오리가 귀여워요 ${uniqueId()}`;
   await page.locator('.score-choice', { hasText: /^10점$/ }).click();
@@ -15,9 +16,9 @@ test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', 
   await expect(page.getByRole('paragraph').filter({ hasText: review }).first()).toBeVisible();
 
   await page.goto('/');
-  await page.getByLabel('작품 검색').fill('오리의 모험');
+  await page.getByLabel('작품 검색').fill(title);
   await page.getByLabel('작품 검색').press('Enter');
-  await expect(page.locator('#works').getByRole('link', { name: /오리의 모험/ }).first()).toBeVisible();
+  await expect(page.locator('#works').getByRole('link', { name: title }).first()).toBeVisible();
 });
 
 test.describe('휴대폰 크기', () => {

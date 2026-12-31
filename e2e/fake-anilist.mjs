@@ -8,7 +8,8 @@ function media(id, korean, english) {
     genres: ['Comedy'], description: `${english} story`, coverImage: { extraLarge: '/art/frieren.jpg', large: null },
   };
 }
-const works = [media(990001, '오리의 모험', 'Duck Adventure'), media(990002, '오리의 휴일', 'Duck Holiday')];
+// 한 번 추가한 작품은 다시 추가할 수 없으므로, 다시 돌릴 때 쓸 것까지 넉넉히 둔다.
+const works = Array.from({ length: 12 }, (_, index) => media(990001 + index, `오리의 모험 ${index + 1}기`, `Duck Adventure ${index + 1}`));
 
 createServer((request, response) => {
   if (request.method === 'GET') return response.end('ok');
