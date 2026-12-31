@@ -1,17 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { AccountSession } from '@cutlog/contracts';
 import { api } from '../../lib/api';
+import { clientAddress } from '../../lib/client-address';
 import { internalPath } from '../../lib/return-path';
 import { sessionAuthorization, sessionCookie } from '../../lib/session';
-
-/** 앞단의 Caddy가 적어 준 접속 주소. API가 무차별 시도와 메일 도배를 막을 때 쓴다. */
-async function clientAddress() {
-  return (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
-}
 
 /** 인증번호를 메일로 보낸다. 성공하면 빈 문자열, 아니면 화면에 보여줄 안내 */
 export async function sendEmailCode(email: string): Promise<string> {

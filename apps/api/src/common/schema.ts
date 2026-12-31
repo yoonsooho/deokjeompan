@@ -110,10 +110,10 @@ export const posts = sqliteTable('posts', {
   editedAt: text('edited_at'),
 }, (table) => [index('posts_latest').on(desc(table.createdAt), desc(table.id))]);
 
-/** 댓글은 애니 리뷰와 자유게시판 글에 똑같이 달린다. 어느 쪽인지는 kind로 구분한다. */
+/** 댓글은 애니 리뷰, 자유게시판 글, 월드컵에 똑같이 달린다. 어느 쪽인지는 kind로 구분한다. */
 export const comments = sqliteTable('comments', {
   id: text().primaryKey(),
-  kind: text({ enum: ['reviews', 'posts'] }).notNull(),
+  kind: text({ enum: ['reviews', 'posts', 'worldcups'] }).notNull(),
   targetId: text('target_id').notNull(),
   accountId: accountId(),
   body: text().notNull(),
@@ -123,7 +123,7 @@ export const comments = sqliteTable('comments', {
   deleted: integer({ mode: 'boolean' }).notNull().default(false),
 }, (table) => [
   index('comments_target').on(table.kind, table.targetId, table.createdAt),
-  check('comments_kind', sql`${table.kind} IN ('reviews', 'posts')`),
+  check('comments_kind', sql`${table.kind} IN ('reviews', 'posts', 'worldcups')`),
   check('comments_deleted', sql`${table.deleted} IN (0, 1)`),
 ]);
 
@@ -157,7 +157,7 @@ export const reports = sqliteTable('reports', {
   check('reports_kind', sql`${table.kind} IN ('reviews', 'posts', 'comments', 'worldcups')`),
 ]);
 
-/** 회원이 만든 월드컵. 지우면 후보와 사진은 외래 키가, 신고는 트리거가 함께 지운다. */
+/** 회원이 만든 월드컵. 지우면 후보와 사진은 외래 키가, 신고와 댓글과 1등 선택은 트리거가 함께 지운다. */
 export const worldcups = sqliteTable('worldcups', {
   id: text().primaryKey(),
   accountId: accountId(),
@@ -189,3 +189,19 @@ export const worldcupPhotos = sqliteTable('worldcup_photos', {
   createdAt: text('created_at').notNull(),
   data: blob({ mode: 'buffer' }).notNull(),
 }, (table) => [index('worldcup_photos_account').on(table.accountId)]);
+
+/**
+ * 월드컵에서 뽑은 1등. 한 사람이 한 월드컵에 하나다.
+ * 덕점판이 만든 월드컵(strongest)은 DB에 없고, 고칠 때 후보를 지웠다가 다시 넣으므로 외래 키로 묶지 않는다.
+ */
+export const worldcupPicks = sqliteTable('worldcup_picks', {
+  worldcupId: text('worldcup_id').notNull(),
+  /** 회원은 account:계정id, 가입하지 않은 사람은 guest:브라우저 번호의 해시 */
+  voter: text().notNull(),
+  /** 탈퇴하면 함께 지우려고 둔다. 가입하지 않은 사람은 비어 있다. */
+  accountId: text('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+  candidateId: text('candidate_id').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.worldcupId, table.voter] }),
+  index('worldcup_picks_account').on(table.accountId),
+]);

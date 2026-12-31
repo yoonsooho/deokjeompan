@@ -26,7 +26,7 @@ test('관리자 주소는 모두 관리자만, 저장하는 주소는 모두 로
   }
 
   // 로그인하지 않아도 되는 저장 주소는 여기에 적은 것뿐이다. 늘릴 때는 정말 괜찮은지 한 번 더 생각한다.
-  const open = ['POST /auth/register', 'POST /auth/email-code', 'POST /auth/login', 'POST /auth/logout', 'POST /anime/:slug/quiz/attempts'];
+  const open = ['POST /auth/register', 'POST /auth/email-code', 'POST /auth/login', 'POST /auth/logout', 'POST /anime/:slug/quiz/attempts', 'PUT /worldcups/:id/pick'];
   const saving = all.filter(({ method, name, path }) => method !== 'GET' && !path.startsWith('/admin/') && !open.includes(name));
   assert.ok(saving.length > 10);
   for (const { method, name, path } of saving) assert.equal((await call(method, path)).status, 401, name);
@@ -86,6 +86,11 @@ test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async
   assert.equal((await upload(leaver, image)).status, 201, '붙이지 않은 사진');
   const worldcup = (await call('POST', '/worldcups', leaver, worldcupDraft({ photoIds }))).body.id;
   await call('POST', '/reports', reader, { kind: 'worldcups', id: worldcup, reason: '기타' });
+  const picked = (await call('GET', `/worldcups/${worldcup}`)).body.candidates[0].id;
+  for (const token of [leaver, reader]) assert.equal((await call('PUT', `/worldcups/${worldcup}/pick`, token, { candidateId: picked })).status, 200);
+  assert.equal((await call('PUT', '/worldcups/strongest/pick', leaver, { candidateId: 'luffy' })).status, 200);
+  for (const target of [worldcup, 'strongest']) assert.equal((await call('POST', `/board/worldcups/${target}/comments`, leaver, { body: '월드컵 댓글' })).status, 201);
+  await call('POST', `/board/worldcups/${worldcup}/comments`, reader, { body: '남의 월드컵 댓글' });
   const { CatalogService } = require('../dist/anime/catalog.service');
   app.get(CatalogService).import({
     anilistId: 990001, romajiTitle: 'Duck', title: '오리', originalTitle: 'Duck', aliases: [], year: 2026, genres: [], episodeCount: 1, cover: '', description: '',
@@ -101,8 +106,9 @@ test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async
   assert.equal((await call('POST', '/auth/withdraw', leaver, { password })).status, 204);
   assert.deepEqual(holding(), []);
   // 만든 월드컵에 딸린 후보와 사진, 남이 한 신고도 남지 않는다.
-  for (const table of ['worldcups', 'worldcup_candidates', 'worldcup_photos', 'reports']) {
+  for (const table of ['worldcups', 'worldcup_candidates', 'worldcup_photos', 'worldcup_picks', 'reports']) {
     assert.equal(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get().count, 0, table);
   }
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM comments WHERE kind = 'worldcups'").get().count, 0);
   assert.equal((await call('GET', '/anime/duck')).status, 200, '추가한 작품은 남는다');
 });

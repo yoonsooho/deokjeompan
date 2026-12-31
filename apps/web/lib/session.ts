@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry, WorldcupDetail, WorldcupPage } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry, WorldcupDetail, WorldcupPage, WorldcupResults } from '@cutlog/contracts';
 import { api } from './api';
+import { guestCookie } from './guest-cookie';
 
 export const sessionCookie = 'cutlog_session';
 
@@ -90,6 +91,16 @@ export const getWorldcup = cache(async (id: string): Promise<WorldcupDetail | 'h
   if (response.status === 403) return 'hidden';
   if (!response.ok) throw new Error(`Unable to load worldcup (${response.status})`);
   return response.json() as Promise<WorldcupDetail>;
+});
+
+/** 월드컵의 모두의 1등과 댓글. 없으면 null, 가려졌으면 'hidden' */
+export const getWorldcupResults = cache(async (id: string): Promise<WorldcupResults | 'hidden' | null> => {
+  const guest = (await cookies()).get(guestCookie)?.value;
+  const response = await api(`/worldcups/${encodeURIComponent(id)}/results`, { headers: { ...await sessionAuthorization(), ...(guest && { 'X-Guest-Id': guest }) } });
+  if (response.status === 404) return null;
+  if (response.status === 403) return 'hidden';
+  if (!response.ok) throw new Error(`Unable to load worldcup results (${response.status})`);
+  return response.json() as Promise<WorldcupResults>;
 });
 
 /** 내가 만든 월드컵. 로그인하지 않았으면 null */

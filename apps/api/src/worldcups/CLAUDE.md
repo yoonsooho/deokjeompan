@@ -3,10 +3,14 @@
 - `worldcups.controller.ts`, `worldcups.service.ts` 목록, 만들기, 고치기, 지우기, 관리자가 가리기
 - `worldcup-photos.controller.ts`, `worldcup-photos.service.ts` 사진 올리기와 보기, 전체 용량, 안 쓴 사진 정리
 - `photo-file.ts` 받은 사진을 확인하고 작은 WebP로 다시 만들기
+- `worldcup-picks.controller.ts`, `worldcup-picks.service.ts` 뽑은 1등 저장과 모두의 순위
+- `strongest.ts` 덕점판이 만든 최강자 월드컵의 id와 후보. DB에는 없다.
 
-신고는 게시판과 같은 주소를 쓴다(`board/reports.service.ts`). 고르기와 결과는 웹에서만 하고 저장하지 않는다.
+신고는 게시판과 같은 주소를 쓴다(`board/reports.service.ts`). 고르기는 웹에서 하고, 끝까지 해서 나온 1등만 저장한다. 댓글은 게시판과 같은 테이블을 쓴다(`board/board.service.ts`).
 
 ## 지킬 것
+- 누가 무엇을 뽑았는지는 만든 사람과 관리자에게도 보내지 않는다. 사용자가 사람 수만 보여주기로 정했다.
+- `worldcup_picks`를 후보에 외래 키로 묶지 않는다. 고칠 때 후보를 지웠다가 다시 넣어서 표가 모두 사라진다.
 - 가리는 것은 관리자만 한다. 신고 수로 저절로 가리지 않는다. 사용자가 그렇게 정했다.
 - 사진이 후보를 가리킨다(`candidate_id`). 후보가 사진을 가리키게 바꾸면, 사진을 뺀 메일 백업으로 되살렸을 때 없는 사진을 찾게 된다.
 - 후보를 지우면 붙은 사진도 지워진다. 고칠 때는 사진을 먼저 떼어 두었다가 다시 붙인다.

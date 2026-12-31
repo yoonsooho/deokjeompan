@@ -29,14 +29,16 @@ import { ProfilesController } from './auth/profiles.controller';
 import { WatchlistController } from './anime/watchlist.controller';
 import { WorldcupPhotosController } from './worldcups/worldcup-photos.controller';
 import { WorldcupPhotosService } from './worldcups/worldcup-photos.service';
+import { WorldcupPicksController } from './worldcups/worldcup-picks.controller';
+import { WorldcupPicksService } from './worldcups/worldcup-picks.service';
 import { WorldcupsController } from './worldcups/worldcups.controller';
 import { WorldcupsService } from './worldcups/worldcups.service';
 import { ReviewsService } from './reviews/reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController, BackupController, WorldcupsController, WorldcupPhotosController],
-  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService, BackupService, WorldcupsService, WorldcupPhotosService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController, BackupController, WorldcupsController, WorldcupPhotosController, WorldcupPicksController],
+  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService, BackupService, WorldcupsService, WorldcupPhotosService, WorldcupPicksService],
 })
 export class AppModule {}
 

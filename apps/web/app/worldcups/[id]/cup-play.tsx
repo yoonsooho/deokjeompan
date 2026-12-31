@@ -5,6 +5,7 @@ import { Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorldcupCandidate, WorldcupDetail } from '@cutlog/contracts';
 import { CupGame, type CupEntry } from '../../../components/cup-game';
+import { CupOthers } from '../../../components/cup-others';
 import { CupPicture } from '../../../components/cup-picture';
 import { Duck } from '../../../components/duck';
 import { josa, photoPath, shuffle, userCupPath } from '../../../lib/worldcup';
@@ -27,7 +28,7 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
     <section className="quiz-card cup-start" aria-labelledby="cup-title">
       {friend && <p className="challenge"><Duck /><span>친구는 <strong>{josa(friend.name, '을', '를')}</strong> 뽑았어요. 당신은요?</span></p>}
       <h1 id="cup-title">{cup.title}</h1>
-      <p className="cup-start-meta">{cup.nickname}님이 만들었어요 · {cup.size}명</p>
+      <p className="cup-start-meta">{cup.nickname}님이 만들었어요 · 후보 {cup.size}개</p>
       {cup.preview.length > 0 && <div className="cup-row-pictures" aria-hidden="true">{cup.preview.map(({ id, name, photoId }) =>
         <span key={id} className="cup-row-picture"><CupPicture key={photoId} name={name} src={photoPath(photoId)} sizes="200px" /></span>)}</div>}
       {cup.spoiler && <p className="cup-spoiler"><strong>스포일러가 있어요.</strong> 아직 작품을 다 보지 않았다면 조심하세요.</p>}
@@ -46,6 +47,7 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
       {friend && <p className="challenge-result">{friend.id === winner.id ? '친구와 생각이 같아요!' : `친구는 ${josa(friend.name, '을', '를')} 뽑았어요. 서로 이유를 물어볼까요?`}</p>}
       {!cup.hidden && <ShareLetter button="친구에게 결과 보내기" label="친구에게 보낼 결과" path={userCupPath(cup.id, winner.id)}
         text={`[${cup.title}] 나는 ${josa(winner.name, '을', '를')} 뽑았어요. 같은 생각이에요?`} />}
+      <CupOthers cupId={cup.id} winnerId={winner.id} entries={entries} />
       <div className="quiz-result-actions">
         <button type="button" className="button button-ghost" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> 다시 하기</button>
         <Link className="button button-ghost" href="/worldcups">다른 월드컵 보기</Link>

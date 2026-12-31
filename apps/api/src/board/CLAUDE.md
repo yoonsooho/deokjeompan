@@ -3,7 +3,7 @@
 - `board.controller.ts`, `board.service.ts` 글, 댓글과 답글, 좋아요, 새 소식
 - `reports.controller.ts`, `reports.service.ts` 신고와 관리자 처리
 
-`kind`는 `posts`(자유글)와 `reviews`(애니 리뷰)다. 댓글과 좋아요는 둘 다 같은 테이블을 쓴다.
+`kind`는 `posts`(자유글)와 `reviews`(애니 리뷰)다. 댓글은 `worldcups`(월드컵)에도 달리지만, 월드컵은 게시판 목록에 나오지 않고 좋아요도 없다.
 
 ## 지킬 것
 - 고치고 지울 수 있는지는 여기서 정해 `canEdit`, `canDelete`로 알려 준다. 리뷰는 신고 처리로만 지운다.

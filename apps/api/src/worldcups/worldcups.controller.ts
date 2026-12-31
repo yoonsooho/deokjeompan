@@ -21,7 +21,7 @@ function parseDraft(body: unknown): WorldcupDraft {
   if (!title) throw new BadRequestException('주제를 2~40자로 적어 주세요.');
   if (typeof spoiler !== 'boolean') throw new BadRequestException('스포일러가 있는지 확인해 주세요.');
   if (!Array.isArray(rawCandidates) || (rawCandidates.length !== 8 && rawCandidates.length !== 16)) {
-    throw new BadRequestException('후보는 8명이나 16명이어야 해요.');
+    throw new BadRequestException('후보는 8개나 16개여야 해요.');
   }
   const names = new Set<string>();
   const candidates = rawCandidates.map((value: unknown, index) => {

@@ -69,3 +69,11 @@ test('서버 이미지는 설치 스크립트를 돌리지 않는다', () => {
   // 돌리면 better-sqlite3를 직접 빌드하려다, 도구가 없는 이미지에서 실패한다. 이미지는 머지한 뒤에야 만들어져서 PR 검사로는 알 수 없다.
   assert.match(read('Dockerfile'), /^RUN npm ci .*--ignore-scripts/m);
 });
+
+test('최강자 월드컵의 후보가 웹과 API에서 같다', () => {
+  // 다르면 새 후보를 뽑은 선택이 저장되지 않는다.
+  const web = [...read('apps/web/lib/worldcup.ts').matchAll(/^ {2}\{ id: '([\w-]+)', name:/gm)].map(([, id]) => id);
+  const api = read('apps/api/src/worldcups/strongest.ts').split('strongestCandidates = [')[1].match(/'[\w-]+'/g).map((id) => id.slice(1, -1));
+  assert.equal(web.length, 16);
+  assert.deepEqual(api, web);
+});

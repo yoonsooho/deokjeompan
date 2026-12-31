@@ -190,6 +190,9 @@ export interface CatalogRefreshResult {
 /** 게시판 글 종류. 주소에서는 /board/reviews/:id, /board/posts/:id 로 쓴다. */
 export type BoardKind = 'reviews' | 'posts';
 
+/** 댓글이 달리는 곳. 월드컵의 댓글은 게시판 목록에 나오지 않는다 */
+export type CommentKind = BoardKind | 'worldcups';
+
 export interface BoardReview extends LatestReview {
   kind: 'reviews';
 }
@@ -283,16 +286,16 @@ export interface Viewer extends Account {
 /** 내 글이나 내 댓글에 다른 사람이 남긴 댓글 */
 export interface Notification {
   id: string;
-  /** reply는 내 댓글의 답글, comment는 내 글·리뷰의 댓글 */
+  /** reply는 내 댓글의 답글, comment는 내 글·리뷰·월드컵의 댓글 */
   type: 'reply' | 'comment';
   nickname: string;
   /** hidden이면 빈 문자열 */
   body: string;
-  /** 남의 스포일러 리뷰에 달린 답글이라 내용을 보내지 않았으면 true */
+  /** 남의 스포일러 리뷰나 월드컵에 달린 답글이라 내용을 보내지 않았으면 true */
   hidden: boolean;
   createdAt: string;
   unread: boolean;
-  target: { kind: BoardKind; id: string; title: string };
+  target: { kind: CommentKind; id: string; title: string };
 }
 
 export interface RankingEntry {
@@ -323,8 +326,8 @@ export interface Report {
   latest: string;
   nickname: string;
   excerpt: string;
-  /** 신고된 내용이 있는 게시판 글이나 월드컵 */
-  link: { kind: BoardKind | 'worldcups'; id: string };
+  /** 신고된 내용이 있는 게시판 글이나 월드컵. 덕점판이 만든 월드컵의 id는 strongest */
+  link: { kind: CommentKind; id: string };
   /** 관리자가 가렸으면 true. 지금은 월드컵만 가릴 수 있다 */
   hidden: boolean;
 }
@@ -389,6 +392,22 @@ export interface WorldcupDraft {
   spoiler: boolean;
   /** 8개나 16개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
   candidates: { id?: string; name: string; photoId: string | null }[];
+}
+
+/** 모두의 1등. 누가 뽑았는지는 아무에게도 보내지 않는다 */
+export interface WorldcupPicks {
+  total: number;
+  /** 한 명이라도 뽑은 후보만, 많은 순서 */
+  ranks: { candidateId: string; rank: number; count: number }[];
+  /** 내가 마지막으로 뽑은 후보 */
+  myPick: string | null;
+  /** 삭제된 댓글은 빼고 센 수 */
+  commentCount: number;
+}
+
+export interface WorldcupResults extends WorldcupPicks {
+  comments: BoardComment[];
+  canComment: boolean;
 }
 
 export interface WorldcupPhotoUsage { usedBytes: number; maxBytes: number }

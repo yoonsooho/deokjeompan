@@ -1,0 +1,164 @@
+import type { WorldcupDetail } from '@cutlog/contracts';
+import { call, cupNames, expect, finishCup, makeCup, newsCount, test, uniqueId } from './helpers';
+
+const winnerTitle = '내가 뽑은 1등은';
+
+test('가입하지 않아도 1등이 모이고, 로그인하고 돌아와 댓글을 남기면 만든 사람이 소식을 받는다', async ({ page: guest, join }) => {
+  test.slow();
+  await guest.setViewportSize({ width: 360, height: 740 });
+  const [owner, reader] = [await join(), await join()];
+  const title = `결과 테스트 ${uniqueId()}`;
+  const id = await makeCup(owner.token, { title });
+  const path = `/worldcups/${id}`;
+
+  await guest.goto(path);
+  await expect(guest.getByRole('link', { name: '결과와 댓글 보기' })).toHaveCount(0);
+  await guest.getByRole('button', { name: '시작하기' }).click();
+  await finishCup(guest, 8, winnerTitle);
+  await expect(guest.getByText('첫 번째로 골랐어요!')).toBeVisible();
+
+  await reader.page.goto(path);
+  await reader.page.getByRole('button', { name: '시작하기' }).click();
+  const name = await finishCup(reader.page, 8, winnerTitle);
+  await expect(reader.page.getByText('모두 2명이 골랐어요')).toBeVisible();
+  await expect(reader.page.locator('.cup-ranks .mine')).toContainText(name);
+  // 다시 해도 표가 늘지 않는다.
+  await reader.page.getByRole('button', { name: '다시 하기' }).click();
+  await finishCup(reader.page, 8, winnerTitle);
+  await expect(reader.page.getByText('모두 2명이 골랐어요')).toBeVisible();
+
+  await guest.getByRole('link', { name: '첫 댓글 남기기' }).click();
+  await expect(guest).toHaveURL(`${path}/results`);
+  await expect(guest.getByRole('heading', { name: title })).toBeVisible();
+  await expect(guest.getByText('모두 2명이 골랐어요')).toBeVisible();
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await guest.getByRole('link', { name: '로그인하고 댓글 남기기' }).click();
+  await guest.getByLabel('아이디').fill(reader.username);
+  await guest.getByLabel('비밀번호').fill('password123');
+  await guest.locator('form').getByRole('button', { name: '로그인' }).click();
+  await expect(guest).toHaveURL(`${path}/results`);
+  await guest.getByLabel('댓글', { exact: true }).fill('이게 왜 1등이에요?');
+  await guest.getByRole('button', { name: '댓글 남기기' }).click();
+  await expect(guest.locator('.comment-list')).toContainText('이게 왜 1등이에요?');
+
+  await owner.page.goto('/');
+  await expect(newsCount(owner.page)).toHaveText('1');
+  await owner.page.goto('/me?tab=news');
+  await owner.page.getByRole('link', { name: new RegExp(title) }).click();
+  await expect(owner.page).toHaveURL(`${path}/results`);
+  await owner.page.getByRole('button', { name: '답글' }).click();
+  await owner.page.getByLabel('답글', { exact: true }).fill('제 마음이에요');
+  await owner.page.getByRole('button', { name: '답글 남기기' }).click();
+  await expect(owner.page.locator('.reply-list')).toContainText('제 마음이에요');
+  await owner.page.goto(path);
+  await expect(owner.page.getByRole('link', { name: '결과와 댓글 보기' })).toBeVisible();
+});
+
+test('선택을 저장하지 못해도 결과를 보내고, 다시 해 볼 수 있다', async ({ page, join }) => {
+  const id = await makeCup((await join()).token);
+  await page.goto(`/worldcups/${id}`);
+  await page.getByRole('button', { name: '시작하기' }).click();
+  // 저장은 됐는데 답만 받지 못한 경우. 다시 해도 한 표여야 한다.
+  await page.route(`**/worldcups/${id}`, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    // route.fetch는 받지 못한 답의 쿠키까지 브라우저에 넣으므로 되돌린다.
+    const before = await page.context().cookies();
+    await route.fetch();
+    await page.context().clearCookies();
+    await page.context().addCookies(before);
+    await route.abort();
+  });
+  await finishCup(page, 8, winnerTitle);
+  await expect(page.getByText('내 선택을 저장하지 못했어요.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '친구에게 결과 보내기' })).toBeVisible();
+  await page.unroute(`**/worldcups/${id}`);
+  await page.getByRole('button', { name: '다시 해 보기' }).click();
+  await expect(page.getByText('첫 번째로 골랐어요!')).toBeVisible();
+});
+
+test('스포일러 월드컵의 결과는 접어 두고, 미리보기에 후보가 나오지 않는다', async ({ page, join }) => {
+  const [owner, reader] = [await join(), await join()];
+  const id = await makeCup(owner.token, { spoiler: true });
+  const { candidates } = await call('GET', `/worldcups/${id}`) as WorldcupDetail;
+  await call('PUT', `/worldcups/${id}/pick`, reader.token, { candidateId: candidates[0].id });
+  await call('POST', `/board/worldcups/${id}/comments`, reader.token, { body: '숨은 댓글', parentId: null });
+  await page.goto(`/worldcups/${id}/results`);
+  await expect(page.getByText('모두 1명이 골랐어요')).toBeHidden();
+  await expect(page.getByText('숨은 댓글')).toBeHidden();
+  expect(await page.locator('head').innerHTML()).not.toContain(cupNames(1)[0]);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await page.getByText('스포일러가 있을 수 있어요. 눌러서 보기', { exact: true }).click();
+  await expect(page.getByText('모두 1명이 골랐어요')).toBeVisible();
+});
+
+test('고치기에서 새 후보로 바꾸면 그 후보가 받은 선택은 넘어가지 않는다', async ({ join }) => {
+  const { page, token } = await join();
+  const id = await makeCup(token);
+  const { candidates } = await call('GET', `/worldcups/${id}`) as WorldcupDetail;
+  for (const index of [0, 1]) await call('PUT', `/worldcups/${id}/pick`, (await join()).token, { candidateId: candidates[index].id });
+  await page.goto(`/worldcups/${id}/edit`);
+  await page.getByLabel('2번 이름').fill('고친 이름');
+  await page.getByRole('button', { name: '1번 새 후보로 바꾸기' }).click();
+  await page.getByLabel('1번 이름').fill('새 후보');
+  await page.getByRole('button', { name: '고치기' }).click();
+  await expect(page).toHaveURL(`/worldcups/${id}`);
+  await page.goto(`/worldcups/${id}/results`);
+  await expect(page.getByText('모두 1명이 골랐어요')).toBeVisible();
+  await expect(page.locator('.cup-ranks')).toContainText('고친 이름');
+});
+
+test('최강자 월드컵도 끝나면 다른 사람들의 1등과 댓글로 이어진다', async ({ page }) => {
+  await page.goto('/quiz/worldcup');
+  await finishCup(page);
+  await page.getByRole('link', { name: /댓글 \d+개 보기|첫 댓글 남기기/ }).click();
+  await expect(page).toHaveURL('/quiz/worldcup/results');
+  await expect(page.locator('.cup-my-pick')).toBeVisible();
+  await page.goto('/quiz/worldcup');
+  await expect(page.getByRole('link', { name: '결과와 댓글 보기' })).toBeVisible();
+});
+
+test('고르는 사이 새 후보가 들어오면 순위에서 빠진 것을 알려 준다', async ({ page, join }) => {
+  const owner = await join();
+  const id = await makeCup(owner.token);
+  await page.goto(`/worldcups/${id}`);
+  await page.getByRole('button', { name: '시작하기' }).click();
+  const { title, spoiler, candidates } = await call('GET', `/worldcups/${id}`) as WorldcupDetail;
+  const shown = await page.locator('.cup-side').first().locator('.cup-name').innerText();
+  // 왼쪽만 고르므로 지금 왼쪽에 있는 후보가 1등이 된다. 다른 후보 하나를 바꾼다.
+  const changed = candidates.findIndex(({ name }) => name !== shown);
+  const draft = candidates.map(({ id, name, photoId }, index) => index === changed ? { name: '새로온후보', photoId: null } : { id, name, photoId });
+  await call('PUT', `/worldcups/${id}`, owner.token, { title, spoiler, candidates: draft });
+  const fresh = (await call('GET', `/worldcups/${id}`) as WorldcupDetail).candidates[changed].id;
+  await call('PUT', `/worldcups/${id}/pick`, owner.token, { candidateId: fresh });
+  await finishCup(page, 8, winnerTitle);
+  await expect(page.getByText('모두 2명이 골랐어요')).toBeVisible();
+  await expect(page.getByText('그 사이 새로 들어온 후보가 있어요.')).toBeVisible();
+  await page.getByRole('link', { name: '첫 댓글 남기기' }).click();
+  await expect(page.locator('.cup-ranks')).toContainText('새로온후보');
+});
+
+test('한곳에서 너무 많이 저장하면 언제 다시 할지 알려 준다', async ({ browser, baseURL, join }) => {
+  const { token } = await join();
+  const id = await makeCup(token);
+  const { candidates } = await call('GET', `/worldcups/${id}`) as WorldcupDetail;
+  const from = `e2e-${uniqueId()}`;
+  await Promise.all(Array.from({ length: 60 }, () => call('PUT', `/worldcups/${id}/pick`, token, { candidateId: candidates[0].id }, from)));
+  const context = await browser.newContext({ baseURL, extraHTTPHeaders: { 'x-forwarded-for': from } });
+  const page = await context.newPage();
+  await page.goto(`/worldcups/${id}`);
+  await page.getByRole('button', { name: '시작하기' }).click();
+  await finishCup(page, 8, winnerTitle);
+  await expect(page.getByText('10분쯤 뒤에 다시 해 보세요.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '친구에게 결과 보내기' })).toBeVisible();
+  await context.close();
+});
+
+test('댓글을 남기다 연결이 끊겨도 쓰던 글이 남는다', async ({ join }) => {
+  const { page } = await join();
+  await page.goto('/quiz/worldcup/results');
+  await page.getByLabel('댓글', { exact: true }).fill('지워지면 안 되는 글');
+  await page.route('**/quiz/worldcup/results', (route) => route.request().method() === 'POST' ? route.abort() : route.continue());
+  await page.getByRole('button', { name: '댓글 남기기' }).click();
+  await expect(page.getByText('서버에 연결할 수 없어요.')).toBeVisible();
+  await expect(page.getByLabel('댓글', { exact: true })).toHaveValue('지워지면 안 되는 글');
+});

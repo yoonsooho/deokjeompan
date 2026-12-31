@@ -55,12 +55,17 @@
 .cup-many { margin: 20px 0 16px; }
 .cup-file { position: relative; cursor: pointer; }
 .cup-file:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
-.cup-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 10px; padding: 0; list-style: none; }
+.cup-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0; padding: 0; list-style: none; }
 .cup-slots li { display: flex; gap: 12px; min-width: 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 16px; }
 .cup-slots li.wrong { border-color: #c0143c; }
 .cup-slot-picture { position: relative; flex: 0 0 84px; display: grid; place-items: center; align-self: flex-start; height: 108px; overflow: hidden; border-radius: 12px; background: #cdeeff; font: 400 2.2rem/1 var(--display); }
 .cup-slots li:nth-child(even) .cup-slot-picture { background: #ffd9df; }
 .cup-slot-picture img { object-fit: contain; }
+button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in; }
+.photo-zoom { max-width: min(94vw, 620px); max-height: 94dvh; padding: 0; border: 3px solid var(--text); border-radius: 22px; background: #fff; color: var(--text); }
+.photo-zoom::backdrop { background: rgb(20 16 50 / .72); }
+.photo-zoom > div { display: grid; justify-items: center; gap: 14px; padding: 14px; }
+.photo-zoom img { display: block; width: auto; min-width: min(70vw, 300px); max-width: 100%; max-height: calc(94dvh - 110px); object-fit: contain; border-radius: 12px; }
 .cup-slot-body { flex: 1; min-width: 0; }
 .cup-slot-state:not(:empty) { margin-top: 6px; font-size: .89rem; font-weight: 700; }
 .cup-slot-buttons { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 4px; }
@@ -70,3 +75,29 @@
 .cup-form .review-actions { flex-wrap: wrap; }
 .cup-login { margin-top: 8px; }
 @media (max-width: 720px) { .cup-slots { grid-template-columns: minmax(0, 1fr); } }
+
+/* 모두의 1등 */
+.cup-others { max-width: 480px; margin: 26px auto 0; text-align: left; overflow-wrap: anywhere; }
+.cup-others h2, .cup-others h3 { font-size: 1.35rem; }
+.cup-others > .button { margin-top: 14px; }
+.cup-ranks { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cup-ranks li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 10px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.cup-ranks li.mine { border-color: var(--accent); background: #f3eeff; }
+.cup-rank { flex: 0 0 2.6em; font-weight: 700; text-align: center; }
+.cup-rank-picture { position: relative; flex: 0 0 44px; display: grid; place-items: center; height: 52px; overflow: hidden; border-radius: 9px; background: #cdeeff; font: 400 1.4rem/1 var(--display); }
+.cup-rank-picture img { object-fit: cover; }
+.cup-rank-picture img.whole { object-fit: contain; }
+.cup-rank-text { flex: 1; min-width: 0; }
+.cup-rank-text > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.cup-rank-text em { color: var(--accent); font-size: .85rem; font-style: normal; font-weight: 700; }
+.cup-rank-text b { margin-left: auto; }
+.cup-rank-bar { display: block; height: 7px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: #e3eef5; }
+.cup-rank-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.cup-ranks-more summary { width: fit-content; min-height: 44px; padding-block: 10px; font-weight: 700; }
+.cup-results .cup-hidden { margin-inline: 0; }
+.cup-results .cup-others { margin: 18px 0 0; }
+.cup-results > .button { margin-top: 20px; }
+.cup-my-pick { margin-top: 10px; font-size: 1.1rem; }
+.cup-seen { margin-bottom: 12px; text-align: center; }
+.cup-breadcrumbs { flex-wrap: wrap; }
+.cup-breadcrumbs a { min-width: 0; overflow-wrap: anywhere; }

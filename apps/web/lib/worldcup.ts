@@ -1,4 +1,6 @@
-/** 최강자 월드컵: 후보, 대진, 고르기. 점수나 순위에는 쓰지 않는다. */
+import type { CommentKind } from '@cutlog/contracts';
+
+/** 최강자 월드컵: 후보, 대진, 고르기. 덕력과 뱃지에는 쓰지 않는다. */
 
 export interface Fighter {
   /** 결과 링크(?pick=)에 담는 이름표. 이미 보낸 링크가 깨지지 않게 바꾸지 않는다. */
@@ -36,6 +38,9 @@ export function pickedFighter(value: unknown): Fighter | null {
 }
 
 export const fighterImage = ({ image }: Fighter) => `https://s4.anilist.co/file/anilistcdn/character/large/${image}`;
+
+/** 최강자 월드컵의 선택과 댓글을 저장할 때 쓰는 id */
+export const strongestId = 'strongest';
 
 export const worldcupPath = (id: string) => `/quiz/worldcup?pick=${id}`;
 
@@ -90,3 +95,9 @@ export const photoPath = (photoId: string | null) => photoId && `/worldcup-photo
 /** 회원이 만든 월드컵의 주소. pick은 내가 뽑은 후보의 이름표다. */
 export const userCupPath = (id: string, pick?: string) =>
   `/worldcups/${encodeURIComponent(id)}${pick ? `?${new URLSearchParams({ pick })}` : ''}`;
+
+/** 모두의 1등과 댓글을 보는 화면. 회원이 만든 월드컵의 id나 strongestId를 받는다. */
+export const cupResultsPath = (id: string) => id === strongestId ? '/quiz/worldcup/results' : `${userCupPath(id)}/results`;
+
+/** 댓글이 달린 화면의 주소 */
+export const discussionPath = ({ kind, id }: { kind: CommentKind; id: string }) => kind === 'worldcups' ? cupResultsPath(id) : `/board/${kind}/${id}`;
