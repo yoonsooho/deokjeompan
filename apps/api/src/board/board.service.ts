@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost, Notification } from '@cutlog/contracts';
+import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost, Notification, ReviewLikers } from '@cutlog/contracts';
 import { CatalogService } from '../anime/catalog.service';
 import { CutlogDatabase } from '../common/database';
 import { ReviewsService } from '../reviews/reviews.service';
@@ -170,6 +170,15 @@ export class BoardService {
 
   liked(kind: BoardKind, id: string, accountId: string): boolean {
     return Boolean(this.database.prepare('SELECT 1 FROM likes WHERE kind = ? AND target_id = ? AND account_id = ?').get(kind, id, accountId));
+  }
+
+  /** 좋아요를 누른 회원의 닉네임. 아이디나 회원 번호는 내보내지 않는다. */
+  likers(kind: BoardKind, id: string): ReviewLikers {
+    const rows = this.database.prepare(`
+      SELECT accounts.nickname FROM likes JOIN accounts ON accounts.id = likes.account_id
+      WHERE likes.kind = ? AND likes.target_id = ? ORDER BY accounts.nickname
+    `).all(kind, id) as unknown as { nickname: string }[];
+    return { nicknames: rows.slice(0, 100).map(({ nickname }) => nickname), total: rows.length };
   }
 
   /** 여러 번 눌러도 한 번만 센다. */

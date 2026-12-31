@@ -80,3 +80,30 @@ test('스포일러 감상은 목록과 링크 미리보기에 새지 않고, 눌
   await expect(page.locator('details.spoiler').first()).toBeVisible();
   await expect(page.getByText(secret)).toBeHidden();
 });
+
+test('리뷰에 좋아요를 누른 사람을 로그인한 회원에게만 보여준다', async ({ join, page: guest }) => {
+  const [writer, reader] = [await join(), await join()];
+  await earnBadge(writer.token, 'frieren');
+  const { id } = await call('POST', '/anime/frieren/reviews', writer.token, { rating: 9, comment: '다시 봐도 좋아요', spoiler: false });
+  const path = `/board/reviews/${id}`;
+  const { page } = reader;
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(path);
+  await expect(page.getByText('좋아요 누른 사람 보기')).toHaveCount(0);
+
+  // 새로고침하지 않아도 내가 바로 나오고, 취소하면 사라진다.
+  await page.getByRole('button', { name: '좋아요 0' }).click();
+  await page.getByText('좋아요 누른 사람 보기').click();
+  await expect(page.locator('.likers').getByRole('link')).toHaveText([reader.nickname]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await guest.goto(path);
+  await expect(guest.getByText(reader.nickname)).toHaveCount(0);
+  await expect(guest.getByRole('link', { name: '로그인하고 좋아요 누른 사람 보기' })).toHaveAttribute('href', new RegExp(encodeURIComponent(path)));
+
+  await page.locator('.likers').getByRole('link').click();
+  await expect(page).toHaveURL(`/users/${encodeURIComponent(reader.nickname)}`);
+  await page.goBack();
+  await page.getByRole('button', { name: '좋아요 1' }).click();
+  await expect(page.getByText('좋아요 누른 사람 보기')).toHaveCount(0);
+});

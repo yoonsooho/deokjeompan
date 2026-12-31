@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
-import type { BoardDetail, BoardKind, BoardPage, Notification } from '@cutlog/contracts';
+import type { BoardDetail, BoardKind, BoardPage, Notification, ReviewLikers } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { BoardService } from './board.service';
 import { RateLimiter } from '../common/rate-limiter.service';
@@ -81,6 +81,14 @@ export class BoardController {
   @HttpCode(204)
   unlike(@Param('kind') kind: string, @Param('id') id: string, @Headers('authorization') authorization?: string) {
     this.setLike(kind, id, authorization, false);
+  }
+
+  /** 리뷰에 좋아요를 누른 회원. 로그인한 회원에게만 보여 준다. */
+  @Get('reviews/:id/likes')
+  likers(@Param('id') id: string, @Headers('authorization') authorization?: string): ReviewLikers {
+    this.accounts.requireAccount(authorization);
+    this.requireItem('reviews', id);
+    return this.board.likers('reviews', id);
   }
 
   @Get(':kind/:id')

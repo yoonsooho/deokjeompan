@@ -235,6 +235,14 @@ export interface BoardDetail {
   canDelete: boolean;
 }
 
+/** 리뷰에 좋아요를 누른 회원 */
+export interface ReviewLikers {
+  /** 가나다순, 최대 100명 */
+  nicknames: string[];
+  /** 100명이 넘어도 전체 수 */
+  total: number;
+}
+
 /** 관리자가 만드는 퀴즈 문제: 정답 하나와 오답 셋 */
 export interface QuizDraftQuestion {
   prompt: string;
