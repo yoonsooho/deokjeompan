@@ -4,7 +4,8 @@ COPY package*.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
-RUN npm ci --no-audit --no-fund
+# 설치 스크립트를 돌리지 않는다. 돌리면 npm이 better-sqlite3를 직접 빌드하려다 Python이 없어 실패한다. 완성된 파일은 패키지 안에 있다.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY apps apps
 COPY packages packages
 ENV NEXT_TELEMETRY_DISABLED=1

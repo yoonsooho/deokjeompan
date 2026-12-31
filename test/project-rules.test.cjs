@@ -64,3 +64,8 @@ test('키와 비밀번호가 저장소에 없고, 배포에 액세스 키를 쓰
   assert.deepEqual(files.filter((file) => /(^|\/)\.env(\.|$)/.test(file) && !/\.(example|development)$/.test(file)), []);
   assert.deepEqual(sources(/^\.github\/workflows\//).filter(({ code }) => /aws-secret-access-key|AWS_SECRET_ACCESS_KEY/.test(code)).map(({ file }) => file), []);
 });
+
+test('서버 이미지는 설치 스크립트를 돌리지 않는다', () => {
+  // 돌리면 better-sqlite3를 직접 빌드하려다, 도구가 없는 이미지에서 실패한다. 이미지는 머지한 뒤에야 만들어져서 PR 검사로는 알 수 없다.
+  assert.match(read('Dockerfile'), /^RUN npm ci .*--ignore-scripts/m);
+});
