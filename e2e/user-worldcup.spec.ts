@@ -277,6 +277,9 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   await guest.goto(path);
   await expect(guest.getByRole('heading', { name: '관리자가 확인하고 가린 월드컵이에요.' })).toBeVisible();
   expect(await guest.content()).not.toContain(title);
+  await guest.goto(`${path}/tier`);
+  await expect(guest.getByRole('heading', { name: '관리자가 확인하고 가린 월드컵이에요.' })).toBeVisible();
+  expect(await guest.content()).not.toContain(title);
   expect((await guest.request.get(photo)).status()).toBe(404);
   // 만든 사람은 보고 지울 수 있지만 고칠 수 없다. 사진은 기기에 기억시키지 않는다.
   await owner.page.goto(path);
@@ -284,6 +287,9 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   await expect(owner.page.getByText('관리자가 확인하고 가린 월드컵이에요.')).toBeVisible();
   await expect(owner.page.getByRole('button', { name: '지우기' })).toBeVisible();
   await expect(owner.page.getByRole('link', { name: '고치기' })).toHaveCount(0);
+  await owner.page.goto(`${path}/tier`);
+  await expect(owner.page.getByText('그림으로 만들거나 친구에게 보낼 수 없어요.')).toBeVisible();
+  await expect(owner.page.getByRole('button', { name: /티어표 그림 만들기|친구에게 보내기/ })).toHaveCount(0);
   expect((await owner.context.request.get(photo)).headers()['cache-control']).toContain('no-store');
   await owner.page.goto('/worldcups?view=mine');
   await expect(owner.page.locator('.cup-row', { hasText: title })).toContainText('가려짐');

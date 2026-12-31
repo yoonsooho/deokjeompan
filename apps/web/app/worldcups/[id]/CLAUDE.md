@@ -6,6 +6,7 @@
 - `not-found.tsx` 지워졌거나 없는 월드컵 안내
 - `hidden-cup.tsx` 가려진 월드컵 안내
 - `results/` 모두의 1등과 댓글. 내용은 `components/cup-results.tsx`에 있다.
+- `tier/` 후보를 줄에 나눠 담는 티어표. 내용은 `components/tier-board.tsx`, 모양은 `../tier.css`에 있다.
 - `edit/` 고치기. 고칠 수 없는 사람은 월드컵 화면으로 보낸다.
 
 ## 지킬 것

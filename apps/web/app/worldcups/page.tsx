@@ -17,7 +17,7 @@ import '../quiz/quiz.css';
 import './worldcups.css';
 
 const title = '이상형 월드컵';
-const description = '둘 중 하나씩 골라 나만의 1등을 뽑고 친구와 비교해 보세요. 가입하지 않아도 할 수 있어요.';
+const description = '둘 중 하나씩 골라 1등을 뽑거나, 티어표로 모두 줄 세워 친구와 비교해 보세요. 가입하지 않아도 할 수 있어요.';
 
 export const metadata: Metadata = { title, description, alternates: { canonical: '/worldcups' }, ...shareCard(`${title} | 덕점판`, description) };
 

@@ -4,6 +4,7 @@
 
 - `page.tsx` 후보에 사이트의 덕력 테스트를 붙이고 대진을 섞는다.
 - `results/` 모두의 1등과 댓글. 내용은 `components/cup-results.tsx`에 있다.
+- `tier/` 같은 후보로 만드는 티어표. 내용은 `components/tier-board.tsx`에 있다.
 - `worldcup-game.tsx` 1등이 나온 뒤의 화면. 고르기는 `components/cup-game.tsx`, 후보와 계산은 `lib/worldcup.ts`에 있다.
 
 ## 지킬 것

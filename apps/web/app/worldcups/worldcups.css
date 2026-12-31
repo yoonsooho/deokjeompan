@@ -99,3 +99,5 @@ button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in
 .cup-seen { margin-bottom: 12px; text-align: center; }
 .cup-breadcrumbs { flex-wrap: wrap; }
 .cup-breadcrumbs a { min-width: 0; overflow-wrap: anywhere; }
+.cup-tier-button { display: flex; width: min(100%, 320px); margin: 12px auto 0; }
+.cup-tier-link { margin-top: 26px; text-align: center; }
