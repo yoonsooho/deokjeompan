@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Duck } from '../../components/duck';
 import { Header } from '../../components/site-shell';
+import { getSignupOptions } from '../../lib/api';
 import { internalPath, loginPath } from '../../lib/return-path';
 import { getViewer } from '../../lib/session';
 import { AuthForm } from './auth-form';
@@ -16,6 +17,7 @@ export default async function Login({ searchParams }: Props) {
   const next = internalPath(params.next, '/me');
   const register = params.mode === 'register';
   if (await getViewer()) redirect(next.startsWith('/login') ? '/me' : next);
+  const emailRequired = register && (await getSignupOptions())?.emailRequired === true;
 
   return <>
     <Header />
@@ -24,7 +26,7 @@ export default async function Login({ searchParams }: Props) {
         <Duck />
         <h1 id="account-title">{register ? '회원가입' : '로그인'}</h1>
         <p>작품 퀴즈에서 받은 뱃지를 계정에 모아 보세요.</p>
-        <AuthForm register={register} next={next} />
+        <AuthForm register={register} emailRequired={emailRequired} next={next} />
         <Link className="subtle-link" href={loginPath(next, !register)}>
           {register ? '이미 계정이 있어요' : '처음이라면 회원가입'}
         </Link>

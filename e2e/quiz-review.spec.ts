@@ -1,4 +1,4 @@
-import { expect, password, solveQuiz, test, uniqueId } from './helpers';
+import { confirmEmail, expect, password, solveQuiz, test, uniqueId } from './helpers';
 
 test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지가 저장된다', async ({ page }) => {
   await page.goto('/anime/frieren/quiz');
@@ -9,6 +9,7 @@ test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지�
   await page.getByLabel('아이디').fill(`e2e_${uniqueId()}`);
   await page.getByLabel('닉네임').fill(`퀴즈왕${uniqueId()}`);
   await page.getByLabel('비밀번호').fill(password);
+  await confirmEmail(page);
   await page.getByRole('button', { name: '회원가입' }).click();
   await expect(page.getByText('내 뱃지에 저장됨')).toBeVisible();
 

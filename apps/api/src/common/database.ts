@@ -28,6 +28,13 @@ export class CutlogDatabase implements OnModuleDestroy {
         expires_at INTEGER NOT NULL
       ) STRICT;
       CREATE INDEX IF NOT EXISTS sessions_expires_at ON sessions(expires_at);
+      -- 가입할 때 이메일로 보낸 인증번호. 주소와 번호는 해시만 둔다.
+      CREATE TABLE IF NOT EXISTS email_codes (
+        email_hash TEXT PRIMARY KEY,
+        code_hash TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS quiz_badges (
         account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
         anime_slug TEXT NOT NULL,
@@ -95,6 +102,11 @@ export class CutlogDatabase implements OnModuleDestroy {
     if (!accountColumns.some((column) => column.name === 'news_seen_at')) {
       this.connection.exec("ALTER TABLE accounts ADD COLUMN news_seen_at TEXT NOT NULL DEFAULT ''");
     }
+    // 이메일 인증이 생기기 전에 가입한 회원은 비어 있다.
+    if (!accountColumns.some((column) => column.name === 'email_hash')) {
+      this.connection.exec('ALTER TABLE accounts ADD COLUMN email_hash TEXT');
+    }
+    this.connection.exec('CREATE UNIQUE INDEX IF NOT EXISTS accounts_email ON accounts (email_hash)');
     // 답글이 생기기 전에 만들어진 comments 테이블에 칸을 더한다.
     const columns = this.connection.prepare('PRAGMA table_info(comments)').all();
     if (!columns.some((column) => column.name === 'parent_id')) {

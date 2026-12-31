@@ -25,7 +25,7 @@ test('관리자 주소는 모두 관리자만, 저장하는 주소는 모두 로
   }
 
   // 로그인하지 않아도 되는 저장 주소는 여기에 적은 것뿐이다. 늘릴 때는 정말 괜찮은지 한 번 더 생각한다.
-  const open = ['POST /auth/register', 'POST /auth/login', 'POST /auth/logout', 'POST /anime/:slug/quiz/attempts'];
+  const open = ['POST /auth/register', 'POST /auth/email-code', 'POST /auth/login', 'POST /auth/logout', 'POST /anime/:slug/quiz/attempts'];
   const saving = all.filter(({ method, name, path }) => method !== 'GET' && !path.startsWith('/admin/') && !open.includes(name));
   assert.ok(saving.length > 10);
   for (const { method, name, path } of saving) assert.equal((await call(method, path)).status, 401, name);

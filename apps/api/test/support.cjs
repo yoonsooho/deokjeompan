@@ -14,7 +14,7 @@ async function startApi(t, { env = {}, prepare } = {}) {
   Object.assign(process.env, {
     DATABASE_PATH: path, SEED_SAMPLE_REVIEWS: 'false', ADMIN_USERNAMES: 'boss', ANILIST_AUTO_IMPORT: '0',
     // 테스트가 실제 AniList에 접속하지 않게 한다.
-    ANILIST_URL: 'http://127.0.0.1:1', ...env,
+    ANILIST_URL: 'http://127.0.0.1:1', SMTP_URL: '', ...env,
   });
   const { AppModule } = require('../dist/main');
   const { CutlogDatabase } = require('../dist/common/database');

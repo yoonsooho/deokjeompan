@@ -30,6 +30,27 @@ export async function call(method: string, path: string, token?: string, body?: 
   return text ? JSON.parse(text) : null;
 }
 
+/** 가짜 메일함에서 이 주소로 온 마지막 인증번호를 꺼낸다. */
+export async function mailedCode(email: string): Promise<string> {
+  const mails = await (await fetch('http://127.0.0.1:4203')).json() as { to: string; text: string }[];
+  return mails.filter(({ to }) => to === email).at(-1)!.text.match(/\d{6}/)![0];
+}
+
+async function signUp(account: { username: string; nickname: string; password: string }) {
+  const email = `${uniqueId()}@example.com`;
+  await call('POST', '/auth/email-code', undefined, { email });
+  return call('POST', '/auth/register', undefined, { ...account, email, code: await mailedCode(email) });
+}
+
+/** 가입 화면에서 이메일로 번호를 받아 적는다. */
+export async function confirmEmail(page: Page) {
+  const email = `${uniqueId()}@example.com`;
+  await page.getByLabel('이메일').fill(email);
+  await page.getByRole('button', { name: '인증번호 받기' }).click();
+  await expect(page.getByText('6자리 숫자를 보냈어요')).toBeVisible();
+  await page.getByLabel('인증번호').fill(await mailedCode(email));
+}
+
 interface Fixtures {
   /** 가입하고 로그인까지 마친 회원을 새 브라우저로 만든다. 부를 때마다 다른 사람이다. */
   join: (username?: string) => Promise<Member>;
@@ -43,7 +64,7 @@ export const test = base.extend<Fixtures>({
       const nickname = `회원${uniqueId()}`;
       const account = { username, nickname, password };
       // 관리자처럼 이름이 정해진 회원은 재시도할 때 이미 가입되어 있을 수 있다.
-      const { token } = await call('POST', '/auth/register', undefined, account).catch(() => call('POST', '/auth/login', undefined, account));
+      const { token } = await signUp(account).catch(() => call('POST', '/auth/login', undefined, account));
       const context = await browser.newContext({ baseURL, extraHTTPHeaders: visitor() });
       contexts.push(context);
       await context.addCookies([{ name: 'cutlog_session', value: token, url: baseURL! }]);

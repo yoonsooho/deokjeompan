@@ -1,4 +1,4 @@
-import { call, expect, password, test, uniqueId } from './helpers';
+import { call, confirmEmail, expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
   const username = `e2e_${uniqueId()}`;
@@ -7,7 +7,18 @@ test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
   await page.getByLabel('아이디').fill(username);
   await page.getByLabel('닉네임').fill(nickname);
   await page.getByLabel('비밀번호').fill(password);
-  await page.getByRole('button', { name: '회원가입' }).click();
+  // 번호를 받기 전에는 가입할 수 없고, 틀린 번호는 알려 준다.
+  const submit = page.getByRole('button', { name: '회원가입' });
+  await expect(submit).toBeDisabled();
+  await confirmEmail(page);
+  const code = page.getByLabel('인증번호');
+  const right = await code.inputValue();
+  await code.fill(right === '000000' ? '111111' : '000000');
+  await submit.click();
+  await expect(page.locator('.form-status.error').last()).toContainText('인증번호가 맞지 않아요');
+  await page.getByLabel('비밀번호').fill(password);
+  await code.fill(right);
+  await submit.click();
   await expect(page).toHaveURL('/me');
   await expect(page.getByRole('heading', { name: nickname })).toBeVisible();
 

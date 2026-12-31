@@ -128,6 +128,7 @@ API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 
 
 ## 안전 장치
 
+- 메일 계정을 연결하면 가입할 때 이메일로 받은 6자리 번호를 적어야 합니다. 이메일 하나로 계정 하나만 만들 수 있습니다. 켜는 방법은 [docs/email.md](docs/email.md)에 있습니다.
 - 로그인은 같은 곳에서 같은 아이디로 15분에 10번 틀리면 잠시 막힙니다. 가입, 리뷰, 글, 댓글도 짧은 시간에 할 수 있는 횟수가 정해져 있습니다(`apps/api/src/common/rate-limiter.service.ts`).
 - 횟수는 서버 메모리에만 기억하므로 재시작하면 지워집니다. 서버를 여러 대로 늘리면 공용 저장소로 옮겨야 합니다.
 
@@ -143,6 +144,7 @@ API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 
 | POST | `/api/anime/:slug/reviews` | 작품 평점·감상 저장 |
 | POST | `/api/anime/:slug/episodes/:episode/reviews` | 회차 평점·감상 저장 |
 | POST | `/api/auth/register` · `/api/auth/login` · `/api/auth/logout` | 계정 생성, 세션 시작·종료 |
+| GET · POST | `/api/auth/signup` · `/api/auth/email-code` | 이메일 인증이 필요한지, 인증번호 보내기 |
 | GET | `/api/auth/me` · `/api/auth/badges` | 내 계정과 작품별 뱃지 |
 | GET | `/api/anime/:slug/quiz` | 작품의 문제와 내 최고 뱃지 |
 | POST | `/api/anime/:slug/quiz/attempts` | 제출한 답안 전체를 채점하고 최고 기록 저장 |
