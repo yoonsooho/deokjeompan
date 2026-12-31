@@ -1,16 +1,17 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 @Injectable()
 export class CutlogDatabase implements OnModuleDestroy {
+  readonly path = resolve(process.env.DATABASE_PATH || './data/cutlog.sqlite');
   readonly connection: DatabaseSync;
 
   constructor() {
-    const path = resolve(process.env.DATABASE_PATH || './data/cutlog.sqlite');
-    mkdirSync(dirname(path), { recursive: true });
-    this.connection = new DatabaseSync(path);
+    mkdirSync(dirname(this.path), { recursive: true });
+    applyRestore(this.path);
+    this.connection = new DatabaseSync(this.path);
     this.connection.exec(`
       PRAGMA busy_timeout = 5000;
       PRAGMA journal_mode = WAL;
@@ -120,4 +121,17 @@ export class CutlogDatabase implements OnModuleDestroy {
   onModuleDestroy() {
     this.connection.close();
   }
+}
+
+/** 관리자가 되살리기를 눌러 둔 백업이 있으면 지금 DB와 바꾼다. 지금 DB는 .before-restore로 남긴다. */
+function applyRestore(path: string) {
+  if (!existsSync(`${path}.restore`)) return;
+  const ends = ['-wal', '-shm', ''];
+  if (existsSync(path)) {
+    for (const end of ends) rmSync(`${path}.before-restore${end}`, { force: true });
+  }
+  for (const end of ends) {
+    if (existsSync(path + end)) renameSync(path + end, `${path}.before-restore${end}`);
+  }
+  renameSync(`${path}.restore`, path);
 }

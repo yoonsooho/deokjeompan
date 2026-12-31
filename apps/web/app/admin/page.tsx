@@ -3,20 +3,21 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Download, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import { redirect } from 'next/navigation';
-import type { AnilistBrowse, AnilistCandidate, CatalogEntrySummary, Report } from '@cutlog/contracts';
+import type { AnilistBrowse, AnilistCandidate, BackupStatus, CatalogEntrySummary, Report } from '@cutlog/contracts';
 import { Pager, paginate } from '../../components/pager';
 import { SessionHeader } from '../../components/session-header';
 import { api } from '../../lib/api';
 import { loginPath } from '../../lib/return-path';
 import { getViewer, sessionAuthorization } from '../../lib/session';
 import { importAnime, refreshCatalog } from './actions';
+import { BackupView } from './backup-view';
 import { BulkImport, CatalogRow } from './catalog-tools';
 import { ReportRow } from './report-row';
 import './admin.css';
 
 export const metadata: Metadata = { title: '작품 관리', robots: { index: false } };
 
-const views = [['', '하나씩 찾기'], ['browse', '여러 개 가져오기'], ['list', '등록한 작품'], ['reports', '신고']] as const;
+const views = [['', '하나씩 찾기'], ['browse', '여러 개 가져오기'], ['list', '등록한 작품'], ['reports', '신고'], ['backup', '백업']] as const;
 const seasons = [['WINTER', '1분기 (1~3월)'], ['SPRING', '2분기 (4~6월)'], ['SUMMER', '3분기 (7~9월)'], ['FALL', '4분기 (10~12월)']] as const;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -46,7 +47,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const page = first(params.page) || '1';
 
   const path = view === 'browse' ? `/admin/anilist/browse?${new URLSearchParams({ page, ...(season !== 'all' && { year, season }) })}`
-    : view === 'reports' ? '/admin/reports' : view === 'list' ? '/admin/anime' : `/admin/anilist?${new URLSearchParams({ q })}`;
+    : view === 'backup' ? '/admin/backup' : view === 'reports' ? '/admin/reports' : view === 'list' ? '/admin/anime' : `/admin/anilist?${new URLSearchParams({ q })}`;
   const response = await api(path, { headers, signal: AbortSignal.timeout(15000) });
   if (response.status === 403) {
     return <>
@@ -91,6 +92,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         {response.ok && <BrowseView data={data as AnilistBrowse} link={(next) => adminLink({ view, season, year, page: String(next) })} />}
       </>}
       {view === 'reports' && response.ok && <ReportsView reports={data as Report[]} />}
+      {view === 'backup' && response.ok && <BackupView status={data as BackupStatus} />}
       {view === 'list' && response.ok && <ListView works={data as CatalogEntrySummary[]} q={q} page={page} />}
     </main>
   </>;
