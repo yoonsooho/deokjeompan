@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getAnimeList } from '../lib/api';
+import { getAnimeList, getOfficialCups, getOfficialTiers } from '../lib/api';
 import { siteUrl } from '../lib/site';
 
 // 작품은 관리자가 계속 추가하고, 사이트 주소도 서버 환경변수로 정해지니 요청할 때마다 만든다.
@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/tiers/strongest`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${base}/quiz`, changeFrequency: 'weekly', priority: 0.6 },
   ];
+  for (const { id } of await getOfficialCups().catch(() => null) ?? []) pages.push({ url: `${base}/worldcups/${id}`, changeFrequency: 'monthly', priority: 0.5 });
+  for (const { id } of await getOfficialTiers().catch(() => null) ?? []) pages.push({ url: `${base}/tiers/${id}`, changeFrequency: 'monthly', priority: 0.5 });
   const works = await getAnimeList({ q: '', genre: '', sort: '' }).catch(() => null);
   for (const anime of works ?? []) {
     pages.push({ url: `${base}/anime/${anime.slug}`, changeFrequency: 'daily', priority: 0.8 });

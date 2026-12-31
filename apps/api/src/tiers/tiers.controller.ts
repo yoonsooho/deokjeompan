@@ -3,6 +3,7 @@ import type { TierDetail, TierPage, TierSummary, WorldcupDraft, WorldcupPage, Wo
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
 import { fieldsOf, line, parsePage, slotNumber } from '../worldcups/draft-fields';
+import { findOfficial, officialTiers } from '../worldcups/official';
 import { hiddenTierMessage, TiersService } from './tiers.service';
 
 /** 이름과 사진 중 하나만 있어도 된다. 둘 다 없는 칸은 뺀다. */
@@ -51,8 +52,16 @@ export class TiersController {
     return pageOf(this.tiers.listBy(this.accounts.requireAccount(authorization).id, parsePage(page)));
   }
 
+  /** 덕점판이 만든 티어표. 웹이 목록 맨 위에 놓는다. */
+  @Get('tiers/official')
+  official(): TierSummary[] {
+    return officialTiers.map(summaryOf);
+  }
+
   @Get('tiers/:id')
   detail(@Param('id') id: string, @Headers('authorization') authorization?: string): TierDetail {
+    const official = findOfficial(officialTiers, id);
+    if (official) return { ...summaryOf(official), items: official.candidates, canEdit: false, canDelete: false, canReport: false };
     const tier = this.require(id);
     const viewer = this.accounts.findAccount(authorization);
     const mine = viewer?.id === tier.accountId;

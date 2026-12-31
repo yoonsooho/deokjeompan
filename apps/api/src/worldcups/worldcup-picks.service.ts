@@ -5,6 +5,7 @@ import type { Account, WorldcupPicks } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { CutlogDatabase } from '../common/database';
 import { worldcupPicks } from '../common/schema';
+import { findOfficial, officialCups } from './official';
 import { strongestCandidates, strongestId } from './strongest';
 import { WorldcupsService } from './worldcups.service';
 
@@ -30,6 +31,8 @@ export class WorldcupPicksService {
   /** 볼 수 있는 월드컵의 후보 id와 가려졌는지. 가려진 것은 만든 사람과 관리자만 볼 수 있다. */
   require(id: string, viewer: Account | null, hiddenMessage: string): { candidateIds: string[]; hidden: boolean } {
     if (id === strongestId) return { candidateIds: strongestCandidates, hidden: false };
+    const official = findOfficial(officialCups, id);
+    if (official) return { candidateIds: official.candidates.map((candidate) => candidate.id), hidden: false };
     const worldcup = this.worldcups.find(id);
     if (!worldcup) throw new NotFoundException('지워졌거나 없는 월드컵이에요.');
     if (worldcup.hidden && !(viewer && (viewer.id === worldcup.accountId || this.accounts.isAdmin(viewer)))) throw new ForbiddenException(hiddenMessage);

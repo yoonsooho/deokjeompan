@@ -1,8 +1,9 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
-import type { WorldcupDetail, WorldcupDraft, WorldcupPage } from '@cutlog/contracts';
+import type { WorldcupDetail, WorldcupDraft, WorldcupPage, WorldcupSummary } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
 import { fieldsOf, line, parsePage, slotNumber } from './draft-fields';
+import { findOfficial, officialCups, summaryOf } from './official';
 import { hiddenMessage, WorldcupsService } from './worldcups.service';
 
 function parseDraft(body: unknown): WorldcupDraft {
@@ -46,8 +47,16 @@ export class WorldcupsController {
     return this.worldcups.listBy(this.accounts.requireAccount(authorization).id, parsePage(page));
   }
 
+  /** 덕점판이 만든 월드컵. 웹이 목록 맨 위에 놓는다. */
+  @Get('worldcups/official')
+  official(): WorldcupSummary[] {
+    return officialCups.map(summaryOf);
+  }
+
   @Get('worldcups/:id')
   detail(@Param('id') id: string, @Headers('authorization') authorization?: string): WorldcupDetail {
+    const official = findOfficial(officialCups, id);
+    if (official) return { ...official, canEdit: false, canDelete: false, canReport: false };
     const { accountId, ...worldcup } = this.require(id);
     const viewer = this.accounts.findAccount(authorization);
     const mine = viewer?.id === accountId;

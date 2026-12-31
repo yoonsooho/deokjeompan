@@ -6,7 +6,7 @@ import { SessionHeader } from '../../../components/session-header';
 import { loginPath } from '../../../lib/return-path';
 import { getViewer, getWorldcup, getWorldcupResults } from '../../../lib/session';
 import { shareCard } from '../../../lib/site';
-import { cupResultsPath, userCupPath } from '../../../lib/worldcup';
+import { cupResultsPath, isOfficial, userCupPath } from '../../../lib/worldcup';
 import { ReportButton } from '../../board/forms';
 import { CupPlay } from './cup-play';
 import { DeleteCup } from './delete-cup';
@@ -37,8 +37,8 @@ export default async function WorldcupPlayPage({ params, searchParams }: Props) 
   const mine = viewer?.nickname === cup.nickname;
   // 없어진 후보를 뽑은 링크는 친구 안내만 빼고 연다.
   const friend = cup.candidates.find((candidate) => candidate.id === pick) ?? null;
-  // 처음 온 사람에게는 남들의 결과를 먼저 권하지 않는다. canDelete는 만든 사람과 관리자다.
-  const seen = cup.canDelete || (results && results !== 'hidden' && results.myPick);
+  // 처음 온 사람에게는 남들의 결과를 먼저 권하지 않는다. canDelete는 만든 사람과 관리자고, 덕점판이 만든 것은 관리자도 지우지 못해 따로 본다.
+  const seen = cup.canDelete || (viewer && viewer.openReports !== null) || (results && results !== 'hidden' && results.myPick);
   return <>
     <SessionHeader current="quiz" />
     <main className="wrap quiz-main cup-play">
@@ -49,7 +49,7 @@ export default async function WorldcupPlayPage({ params, searchParams }: Props) 
           {cup.canEdit && <Link className="text-button" href={`${path}/edit`}><PenLine size={15} aria-hidden="true" /> 고치기</Link>}
           {cup.canDelete && <DeleteCup id={cup.id} mine={mine} />}
           {cup.canReport && <ReportButton kind="worldcups" id={cup.id} />}
-          {!viewer && <Link className="text-button" href={loginPath(path)}><Flag size={15} aria-hidden="true" /> 로그인하고 신고하기</Link>}
+          {!viewer && !isOfficial(cup.id) && <Link className="text-button" href={loginPath(path)}><Flag size={15} aria-hidden="true" /> 로그인하고 신고하기</Link>}
         </div>
       </CupPlay>
     </main>

@@ -8,7 +8,7 @@ import { loginPath } from '../../../lib/return-path';
 import { getTier, getViewer } from '../../../lib/session';
 import { shareCard } from '../../../lib/site';
 import { readTierLink, tierPath } from '../../../lib/tier';
-import { photoPath } from '../../../lib/worldcup';
+import { isOfficial, photoPath } from '../../../lib/worldcup';
 import { ReportButton } from '../../board/forms';
 import { DeleteTier } from './delete-tier';
 import { MissingTier } from './missing-tier';
@@ -39,14 +39,14 @@ export default async function TierPage({ params, searchParams }: Props) {
   return <>
     <SessionHeader current="quiz" />
     <main className="wrap quiz-main tier-main">
-      <TierBoard key={tier.id} id={tier.id} title={tier.title} maker={`${tier.nickname}님이 만들었어요`} spoiler={tier.spoiler} hidden={tier.hidden}
+      <TierBoard key={tier.id} id={tier.id} title={tier.title} maker={isOfficial(tier.id) ? '덕점판이 만들었어요' : `${tier.nickname}님이 만들었어요`} spoiler={tier.spoiler} hidden={tier.hidden}
         entries={tier.items.map(({ id, name, photoId }) => ({ id, name, image: photoPath(photoId) }))}
         friend={readTierLink(query, tier.items.map(({ id }) => id))}>
         <div className="cup-tools">
           {tier.canEdit && <Link className="text-button" href={`${path}/edit`}><PenLine size={15} aria-hidden="true" /> 고치기</Link>}
           {tier.canDelete && <DeleteTier id={tier.id} mine={viewer?.nickname === tier.nickname} />}
           {tier.canReport && <ReportButton kind="tiers" id={tier.id} />}
-          {!viewer && <Link className="text-button" href={loginPath(path)}><Flag size={15} aria-hidden="true" /> 로그인하고 신고하기</Link>}
+          {!viewer && !isOfficial(tier.id) && <Link className="text-button" href={loginPath(path)}><Flag size={15} aria-hidden="true" /> 로그인하고 신고하기</Link>}
         </div>
       </TierBoard>
     </main>

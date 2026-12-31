@@ -1,6 +1,6 @@
 # 티어표 `/tiers`
 
-- `page.tsx` 목록. 첫 쪽 맨 위에는 덕점판이 만든 `strongest/`가 늘 있다. 회원이 만든 것이 없어도 할 것이 있어야 해서다.
+- `page.tsx` 목록. 첫 쪽 맨 위에는 덕점판이 만든 `strongest/`와 `duck-`으로 시작하는 5개(API의 `worldcups/official.ts`)가 늘 있다. 회원이 만든 것이 없어도 할 것이 있어야 해서다.
 - `tier-form.tsx` 만들기와 고치기가 함께 쓰는 입력 화면. 입력 확인은 `lib/tier-draft.ts`
 - `actions.ts` 저장과 지우기
 - `tiers.css` 줄에 넣는 화면의 모양. 목록과 입력 화면은 `../worldcups/worldcups.css`를 함께 쓴다.
