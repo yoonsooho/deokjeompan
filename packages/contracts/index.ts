@@ -282,7 +282,10 @@ export interface Notification {
   /** reply는 내 댓글의 답글, comment는 내 글·리뷰의 댓글 */
   type: 'reply' | 'comment';
   nickname: string;
+  /** hidden이면 빈 문자열 */
   body: string;
+  /** 남의 스포일러 리뷰에 달린 답글이라 내용을 보내지 않았으면 true */
+  hidden: boolean;
   createdAt: string;
   unread: boolean;
   target: { kind: BoardKind; id: string; title: string };

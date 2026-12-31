@@ -16,7 +16,9 @@ function parseNumber(value: string | undefined): number | undefined {
 function text(value: unknown, field: string, label: string, max: number) {
   const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[field] : undefined;
   const result = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n').trim() : '';
-  if (!result || result.length > max) throw new BadRequestException(`${label} 1~${max}자로 입력해 주세요.`);
+  // 폭이 없거나 빈칸처럼 보이는 글자만 있으면 빈 글이다.
+  const visible = /[^\p{Cc}\p{Cf}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(result);
+  if (!visible || result.length > max) throw new BadRequestException(`${label} 1~${max}자로 입력해 주세요.`);
   return result;
 }
 

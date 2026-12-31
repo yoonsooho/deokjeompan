@@ -192,17 +192,17 @@ export class BoardService {
   notifications(accountId: string): Notification[] {
     const rows = this.database.prepare(`
       SELECT comments.id, comments.kind, comments.target_id, comments.body, comments.created_at, author.nickname,
-        parent.account_id = me.id AS is_reply, comments.created_at > me.news_seen_at AS unread
+        COALESCE(reviews.spoiler = 1 AND reviews.account_id IS NOT me.id, 0) AS hidden, parent.account_id = me.id AS is_reply, comments.created_at > me.news_seen_at AS unread
       ${incoming} ORDER BY comments.created_at DESC, comments.rowid DESC LIMIT 30
     `).all(accountId) as unknown as {
-      id: string; kind: BoardKind; target_id: string; body: string; created_at: string; nickname: string; is_reply: number | null; unread: number;
+      id: string; kind: BoardKind; target_id: string; body: string; created_at: string; nickname: string; hidden: number; is_reply: number | null; unread: number;
     }[];
     return rows.flatMap((row) => {
       const item = this.find(row.kind, row.target_id);
       if (!item) return [];
       const title = item.kind === 'posts' ? item.title : `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
       return [{
-        id: row.id, type: row.is_reply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.body,
+        id: row.id, type: row.is_reply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.hidden ? '' : row.body, hidden: Boolean(row.hidden),
         createdAt: row.created_at, unread: Boolean(row.unread), target: { kind: row.kind, id: row.target_id, title },
       }];
     });
@@ -237,6 +237,9 @@ export class BoardService {
     this.database.prepare('DELETE FROM posts WHERE account_id = ?').run(accountId);
     const mine = this.database.prepare('SELECT * FROM comments WHERE account_id = ? AND deleted = 0').all(accountId) as unknown as CommentRow[];
     for (const comment of mine) this.removeComment(comment);
+    // 남이 "@닉네임 "으로 부른 답글을 그대로 두면, 그 닉네임을 새로 쓰는 사람의 새 소식에 나온다.
+    this.database.prepare(`UPDATE comments SET body = '(탈퇴한 회원) ' || substr(body, length(me.nickname) + 3) FROM accounts AS me
+      WHERE me.id = ? AND parent_id IS NOT NULL AND substr(body, 1, length(me.nickname) + 2) = '@' || me.nickname || ' '`).run(accountId);
     // 아이디 규칙에 맞지 않는 이름이라 아무도 가입하거나 로그인할 수 없다.
     this.database.prepare(`INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt)
       VALUES ('withdrawn', '-withdrawn-', '탈퇴한 회원', '-withdrawn-' || char(1), '', '') ON CONFLICT DO NOTHING`).run();

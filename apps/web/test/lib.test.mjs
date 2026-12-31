@@ -12,7 +12,7 @@ const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, c
 
 test('돌아갈 주소는 우리 사이트 안만 받는다', () => {
   for (const path of ['/', '/me', '/add?q=duck', '/anime/frieren#review']) assert.equal(internalPath(path, '/me'), path);
-  for (const bad of ['https://evil.com', '//evil.com', '/\\evil.com', '\\\\evil.com', 'javascript:alert(1)', '/a\nb', '/\t/evil.com', '', null, undefined, ['/me'], `/${'a'.repeat(500)}`]) {
+  for (const bad of ['https://evil.com', '//evil.com', '/\\evil.com', '\\\\evil.com', 'javascript:alert(1)', '/a\nb', '/\t/evil.com', '/.//evil.com', '/..//evil.com', '/a/..//evil.com', '/%2e//evil.com', '', null, undefined, ['/me'], `/${'a'.repeat(500)}`]) {
     assert.equal(internalPath(bad, '/me'), '/me', String(bad));
   }
   assert.equal(loginPath('/add?q=오리'), `/login?next=${encodeURIComponent('/add?q=오리')}`);

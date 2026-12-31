@@ -188,7 +188,8 @@ export class AnimeController {
     const account = this.accounts.requireAccount(authorization);
     const badge = this.badges.get(account.id, anime.slug);
     // 퀴즈가 있는 작품만 퀴즈를 먼저 풀어야 한다. AniList에서 가져온 작품은 퀴즈가 없어 바로 쓸 수 있다.
-    if (anime.hasQuiz && !badge) throw new ForbiddenException('이 작품의 퀴즈를 먼저 완료해 주세요.');
+    // 퀴즈가 생기기 전에 쓴 내 리뷰는 그대로 고칠 수 있다.
+    if (anime.hasQuiz && !badge && !this.reviews.mine(anime.slug, episode, account)) throw new ForbiddenException('이 작품의 퀴즈를 먼저 완료해 주세요.');
     const review = validateReview(value);
     this.limiter.use('review', account.id);
     return this.reviews.save(anime.slug, episode, account, badge, review);

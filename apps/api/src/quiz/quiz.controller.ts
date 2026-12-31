@@ -25,7 +25,8 @@ function findQuiz(catalog: CatalogService, quizzes: QuizService, slug: string) {
   if (!work || !content) throw new NotFoundException('작품 퀴즈를 찾을 수 없어요.');
 
   const { title, cover } = work;
-  const quizVersion = hash(JSON.stringify(content));
+  // 정답을 구분할 수 있는 값(순서 포함)을 넣으면, 보기를 바꿔 가며 맞춰 보아 정답을 알아낼 수 있다.
+  const quizVersion = hash(JSON.stringify(content.map(([prompt, answer, wrong]) => [prompt, [answer, ...wrong].sort()])));
   const questions = content.map(([prompt, answer, wrong], index) => {
     const id = `q${index + 1}`;
     const optionId = (label: string) => hash(`${slug}/${id}/${label}`);

@@ -86,7 +86,7 @@ async function News() {
     <ul className="board-list news-list">{news.map((item) => <li key={item.id}>
       <Link className={item.unread ? 'board-row unread-row' : 'board-row'} href={`/board/${item.target.kind}/${item.target.id}`}>
         <span>{item.unread && <em>새 소식</em>}<strong>{item.nickname}</strong>님이 {item.type === 'reply' ? '내 댓글에 답글을' : <><b>{item.target.title}</b>에 댓글을</>} 남겼어요.</span>
-        <p className="board-excerpt">{item.body}</p>
+        <p className="board-excerpt">{item.hidden ? '스포일러 리뷰에 달린 답글이라 가려 뒀어요. 눌러서 확인하세요.' : item.body}</p>
         <time dateTime={item.createdAt}>{koreanTime(item.createdAt)}</time>
       </Link>
     </li>)}</ul>

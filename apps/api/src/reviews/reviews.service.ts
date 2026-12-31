@@ -58,6 +58,8 @@ export class ReviewsService {
 
   constructor(storage: CutlogDatabase) {
     this.database = storage.connection;
+    // 예시 감상은 새 DB에 한 번만 넣는다. 켤 때마다 넣으면 관리자가 지운 것이 되살아난다.
+    const fresh = !this.database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'reviews'").get();
     this.database.exec('BEGIN IMMEDIATE');
     try {
       this.database.exec(`
@@ -103,7 +105,7 @@ export class ReviewsService {
       this.database.exec('ROLLBACK');
       throw error;
     }
-    if (process.env.SEED_SAMPLE_REVIEWS !== 'false') this.seed();
+    if (fresh && process.env.SEED_SAMPLE_REVIEWS !== 'false') this.seed();
   }
 
   summaries(episode?: number) {
