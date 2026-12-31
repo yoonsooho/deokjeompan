@@ -1,0 +1,5 @@
+# 커밋 메시지에 AI 도구 이름이나 공동 작성자 표시를 넣지 않는다.
+if grep -iqE "^co-authored-by:|^claude-session:|generated with .*claude" "$1"; then
+  echo "커밋 메시지에서 AI 도구 표시와 공동 작성자 줄을 빼 주세요."
+  exit 1
+fi

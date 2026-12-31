@@ -1,4 +1,4 @@
-import { call, expect, test, uniqueId, writePost } from './helpers';
+import { call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
 
 test('글을 쓰고, 찾고, 고치고, 지운다', async ({ join }) => {
   const { page } = await join();
@@ -54,4 +54,29 @@ test('남의 글은 고치거나 지울 수 없고, 신고하면 관리자가 �
   await expect(row).toHaveCount(0);
   await reader.page.reload();
   await expect(reader.page.getByRole('heading', { name: title })).toHaveCount(0);
+});
+
+test('스포일러 감상은 목록과 링크 미리보기에 새지 않고, 눌러야 보인다', async ({ page, join }) => {
+  const [writer, friend] = [await join(), await join()];
+  const [secret, reply] = [`비밀 결말 ${uniqueId()}`, `나도 놀란 결말 ${uniqueId()}`];
+  await earnBadge(writer.token, 'apothecary-diaries');
+  const { id } = await call('POST', '/anime/apothecary-diaries/episodes/7/reviews', writer.token, { rating: 9, comment: secret, spoiler: true });
+  await call('POST', `/board/reviews/${id}/comments`, friend.token, { body: reply });
+
+  await page.goto('/board?type=reviews');
+  await expect(page.locator('.board-row', { hasText: writer.nickname })).toContainText('스포일러가 포함된 감상이에요.');
+  await expect(page.getByRole('main')).not.toContainText(secret);
+
+  await page.goto(`/board/reviews/${id}`);
+  expect(await page.locator('head').innerHTML()).not.toContain(secret);
+  await expect(page.getByText(secret)).toBeHidden();
+  await expect(page.getByText(reply)).toBeHidden();
+  await page.getByText('스포일러가 포함된 감상 보기').click();
+  await expect(page.getByText(secret)).toBeVisible();
+  await page.getByText('댓글에도 스포일러가 있을 수 있어요.').click();
+  await expect(page.getByText(reply)).toBeVisible();
+
+  await page.goto('/anime/apothecary-diaries/episodes/7');
+  await expect(page.locator('details.spoiler').first()).toBeVisible();
+  await expect(page.getByText(secret)).toBeHidden();
 });

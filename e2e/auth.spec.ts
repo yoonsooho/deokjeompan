@@ -1,4 +1,4 @@
-import { expect, password, test, uniqueId } from './helpers';
+import { call, expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
   const username = `e2e_${uniqueId()}`;
@@ -56,4 +56,49 @@ test('닉네임을 바꾸고 탈퇴한다', async ({ join }) => {
   await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page.locator('.form-status.error')).not.toBeEmpty();
+});
+
+test('로그인 쿠키는 브라우저 코드에서 읽을 수 없고, 다른 사이트로 보내지 않는다', async ({ page, context, join }) => {
+  const member = await join();
+  await page.goto('/login?next=//example.com/steal');
+  await page.getByLabel('아이디').fill(member.username);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL('/me');
+  const cookie = (await context.cookies()).find(({ name }) => name === 'cutlog_session');
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
+  expect(await page.evaluate(() => document.cookie)).not.toContain('cutlog_session');
+});
+
+test('비밀번호를 여러 번 틀린 곳에서만 로그인이 막힌다', async ({ browser, baseURL, join }) => {
+  const member = await join();
+  const attacker = `e2e-${uniqueId()}`;
+  for (let count = 0; count < 10; count++) {
+    await call('POST', '/auth/login', undefined, { username: member.username, password: 'wrong-password' }, attacker).catch(() => {});
+  }
+  // 웹이 접속한 곳을 API에 제대로 알려 주는지 화면에서 확인한다.
+  const login = async (from: string) => {
+    const context = await browser.newContext({ baseURL, extraHTTPHeaders: { 'x-forwarded-for': from } });
+    const page = await context.newPage();
+    await page.goto('/login');
+    await page.getByLabel('아이디').fill(member.username);
+    await page.getByLabel('비밀번호').fill(password);
+    await page.getByRole('button', { name: '로그인' }).click();
+    return { page, close: () => context.close() };
+  };
+  const blocked = await login(attacker);
+  await expect(blocked.page.locator('.form-status.error')).toContainText('너무 자주');
+  const owner = await login(`e2e-${uniqueId()}`);
+  await expect(owner.page).toHaveURL('/me');
+  await Promise.all([blocked.close(), owner.close()]);
+});
+
+test('관리자에게는 회원 탈퇴가 없고, 회원은 관리 화면을 볼 수 없다', async ({ join }) => {
+  const [admin, member] = [await join('e2e_admin'), await join()];
+  await admin.page.goto('/me');
+  await expect(admin.page.getByText('비밀번호 바꾸기').first()).toBeVisible();
+  await expect(admin.page.getByText('회원 탈퇴')).toHaveCount(0);
+  expect((await admin.page.goto('/admin/quiz/frieren'))?.status()).toBe(200);
+  // 정답이 들어 있는 화면이라 있는지도 알려 주지 않는다.
+  expect((await member.page.goto('/admin/quiz/frieren'))?.status()).toBe(404);
 });

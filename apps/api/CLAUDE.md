@@ -7,7 +7,7 @@
 
 ## 지킬 것
 - `*.controller.ts`는 주소와 입력 확인, `*.service.ts`는 처리와 DB 저장을 맡는다.
+- 주소를 새로 만들면 `test/permissions.test.cjs`가 저절로 로그인과 관리자 확인을 검사한다. 로그인 없이 저장하는 주소만 거기에 따로 적는다.
 - 새 컨트롤러와 서비스는 `src/main.ts`의 `controllers`, `providers`에 직접 등록한다. 모듈 파일은 따로 없다.
-- 작성자는 항상 세션(`AccountsService`)에서 정한다. 요청 본문의 값을 믿지 않는다.
-- 글을 만드는 요청에는 `RateLimiter`로 횟수 제한을 둔다.
-- 테스트는 `test/*.test.cjs`이고 빌드된 `dist`를 불러온다. 파일을 옮기면 테스트의 경로도 고친다. 루트의 `npm test`가 빌드까지 한다.
+- 글을 만드는 요청에는 `RateLimiter`로 횟수 제한을 두고, 한도를 `test/rules.test.cjs`에서 확인한다.
+- 테스트는 `test/*.test.cjs`이고 빌드된 `dist`를 불러온다. 새 테스트는 `test/support.cjs`의 `startApi`로 새 DB와 서버를 켠다. 루트의 `npm test`가 빌드까지 한다.

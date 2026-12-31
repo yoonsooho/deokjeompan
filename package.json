@@ -19,7 +19,7 @@
     "start:api": "npm run start -w @cutlog/api",
     "start:web": "npm run start -w @cutlog/web",
     "prepare": "husky",
-    "test": "npm run build -w @cutlog/api && node --test test/*.test.cjs apps/api/test/*.test.cjs",
+    "test": "npm run build -w @cutlog/api && node --test test/*.test.cjs apps/web/test/*.test.mjs apps/api/test/*.test.cjs",
     "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {

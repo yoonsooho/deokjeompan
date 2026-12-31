@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: pipx run cfn-lint==1.64.0 infra/aws/*.yaml
       - run: npm run build -w @cutlog/web
 
   # 실제 브라우저로 가입, 퀴즈, 게시판, 여러 탭 로그인을 눌러 본다. (e2e/)
