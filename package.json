@@ -14,14 +14,16 @@
     "dev:api": "npm run dev -w @cutlog/api",
     "dev:web": "npm run dev -w @cutlog/web",
     "build": "npm run build -w @cutlog/api && npm run build -w @cutlog/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "start": "concurrently -k -n api,web npm:start:api npm:start:web",
     "start:api": "npm run start -w @cutlog/api",
     "start:web": "npm run start -w @cutlog/web",
     "prepare": "husky",
-    "test": "npm run build -w @cutlog/api && node --test apps/api/test/*.test.cjs"
+    "test": "npm run build -w @cutlog/api && node --test apps/api/test/*.test.cjs",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "concurrently": "^9.2.1",
     "husky": "^9.1.7",
     "typescript": "~5.9.3"

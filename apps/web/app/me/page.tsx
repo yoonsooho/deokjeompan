@@ -82,7 +82,7 @@ async function News() {
   const news = await getNotifications();
   if (!news.length) return <div className="empty-state"><Duck /><p>아직 새 소식이 없어요. 내 리뷰나 글에 댓글이 달리면 여기에 알려드릴게요.</p></div>;
   return <>
-    <MarkNewsSeen />
+    {news.some((item) => item.unread) && <MarkNewsSeen />}
     <ul className="board-list news-list">{news.map((item) => <li key={item.id}>
       <Link className={item.unread ? 'board-row unread-row' : 'board-row'} href={`/board/${item.target.kind}/${item.target.id}`}>
         <span>{item.unread && <em>새 소식</em>}<strong>{item.nickname}</strong>님이 {item.type === 'reply' ? '내 댓글에 답글을' : <><b>{item.target.title}</b>에 댓글을</>} 남겼어요.</span>

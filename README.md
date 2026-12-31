@@ -16,6 +16,20 @@ npm run dev
 - `npm run dev:web`과 `npm run dev:api`로 각각 실행할 수 있습니다. 두 프로세스가 모두 실행 중이어야 웹에서 데이터를 확인할 수 있습니다.
 - 프로덕션 빌드는 `npm run build`, 빌드 결과를 가동할 때는 `npm start`, 타입 검사는 `npm run typecheck`를 사용합니다.
 
+## 테스트
+
+```bash
+npm test
+```
+
+API 규칙을 빠르게 확인합니다. 푸시할 때 자동으로 돕니다.
+
+```bash
+npm run test:e2e
+```
+
+실제 브라우저로 가입, 퀴즈, 리뷰, 게시판, 여러 탭 로그인을 눌러 봅니다. 처음 한 번은 `npx playwright install chromium`이 필요합니다. 테스트 전용 DB와 포트를 쓰므로 개발 중인 데이터는 바뀌지 않습니다. PR마다 자동으로 돌고, 실패하면 배포되지 않습니다.
+
 ## 모노레포
 
 | 경로 | 역할 |
