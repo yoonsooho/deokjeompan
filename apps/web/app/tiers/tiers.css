@@ -41,9 +41,8 @@
 .tier-picker button[aria-current] { outline: 3px solid var(--accent); outline-offset: 2px; }
 .tier-picture img { display: block; width: auto; max-width: 100%; max-height: calc(94dvh - 250px); border-radius: 10px; -webkit-touch-callout: default; }
 .tier-picture .form-help { text-align: center; }
-/* 마우스로 끌 때는 후보와 줄이 한 화면에 보여야 한다. */
+/* 마우스로 끌 때는 표와 안 넣은 것이 되도록 한 화면에 들어오게 줄을 낮춘다. */
 @media (hover: hover) and (pointer: fine) {
-  .tier-pool { position: sticky; z-index: 5; bottom: 0; max-height: 36vh; overflow-y: auto; }
   .tier-row { min-height: 78px; }
 }
 

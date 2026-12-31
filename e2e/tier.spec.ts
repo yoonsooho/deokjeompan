@@ -89,6 +89,11 @@ test('휴대폰에서 줄을 바꿔 티어표를 만들고, 그림과 링크로 
 test('컴퓨터에서는 끌거나 키보드로도 넣는다', async ({ page }) => {
   await page.goto('/tiers/strongest');
   await expect(page.getByText('마우스로 끌어다 놓아도 돼요.')).toBeVisible();
+  // 안 넣은 것 칸은 화면에 붙어 있지 않고 표 아래에 있어서, 화면을 내려도 표를 가리지 않는다.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const table = (await page.locator('.tier-rows').boundingBox())!;
+  expect((await pool(page).boundingBox())!.y).toBeGreaterThanOrEqual(table.y + table.height);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('button', { name: '나루토', exact: true }).dragTo(row(page, 1));
   await expect(row(page, 1)).toContainText('나루토');
   await page.getByRole('button', { name: '나루토', exact: true }).dragTo(page.locator('.tier-pool h2'));
