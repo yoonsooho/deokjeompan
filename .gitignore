@@ -13,3 +13,7 @@ playwright-report/
 # QA 담당이 만드는 임시 테스트
 e2e/qa/
 apps/api/drizzle-check-*
+
+# 회원 정보가 든 백업 파일
+*.duckbackup
+*.sqlite*

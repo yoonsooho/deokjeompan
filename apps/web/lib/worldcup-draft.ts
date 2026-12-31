@@ -70,11 +70,11 @@ export const resizeSlots = <T extends DraftSlot>(slots: T[], size: WorldcupSize,
   Array.from({ length: size }, (_, index) => slots[index] ?? empty());
 
 /** 기억해 둔 글(JSON)을 되살린다. base가 다르면(그 사이 다른 탭에서 고쳤으면) 버린다. */
-export function readDraft(text: string | null, base: string): CupDraft | null {
+export function readDraft(text: string | null, base: string, validSize = (count: number) => (cupSizes as number[]).includes(count)): CupDraft | null {
   if (!text) return null;
   try {
     const saved = JSON.parse(text);
-    if (saved.base !== base || typeof saved.title !== 'string' || typeof saved.spoiler !== 'boolean' || !cupSizes.includes(saved.slots?.length)) return null;
+    if (saved.base !== base || typeof saved.title !== 'string' || typeof saved.spoiler !== 'boolean' || !validSize(saved.slots?.length)) return null;
     const slots = (saved.slots as Partial<DraftSlot>[]).map(({ id, name, photoId }) => ({
       ...(typeof id === 'string' && { id }), name: typeof name === 'string' ? name : '', photoId: typeof photoId === 'string' ? photoId : null,
     }));

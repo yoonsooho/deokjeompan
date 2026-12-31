@@ -76,8 +76,20 @@ button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in
 
 /* 모두의 1등 */
 .cup-others { max-width: 480px; margin: 26px auto 0; text-align: left; overflow-wrap: anywhere; }
-.cup-others h2, .cup-others h3 { font-size: 1.35rem; }
+.cup-others h2 { font-size: 1.35rem; }
 .cup-others > .button { margin-top: 14px; }
+
+/* 1등이 나온 화면: 왼쪽에 1등과 순위, 오른쪽에 댓글. 휴대폰은 1등, 댓글, 순위 차례다. */
+.cup-finish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.cup-finish > .cup-others { width: 100%; max-width: none; margin: 0; padding: clamp(19px, 4vw, 28px); border: 1.5px solid var(--line); border-radius: 22px; background: var(--surface); }
+.cup-talk > .board-discussion { margin-top: 0; }
+.cup-talk-note { padding: 19px; border: 1.5px solid var(--line); border-radius: 22px; background: var(--surface); }
+.cup-talk > .board-discussion + .cup-talk-note { margin-top: 10px; }
+@media (min-width: 860px) {
+  .cup-finish { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .cup-finish > .cup-talk { grid-column: 2; grid-row: 1 / span 2; }
+  .cup-finish > .quiz-result { padding-inline: 24px; }
+}
 .cup-ranks { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
 .cup-ranks li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 10px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
 .cup-ranks li.mine { border-color: var(--accent); background: #f3eeff; }
@@ -99,5 +111,3 @@ button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in
 .cup-seen { margin-bottom: 12px; text-align: center; }
 .cup-breadcrumbs { flex-wrap: wrap; }
 .cup-breadcrumbs a { min-width: 0; overflow-wrap: anywhere; }
-.cup-tier-button { display: flex; width: min(100%, 320px); margin: 12px auto 0; }
-.cup-tier-link { margin-top: 26px; text-align: center; }

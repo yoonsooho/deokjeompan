@@ -3,9 +3,10 @@
 import { CornerDownRight, Flag, Heart, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { createContext, useContext, useState, useTransition } from 'react';
 import type { BoardKind, CommentKind, ReportKind, ReportReason } from '@cutlog/contracts';
 import { addComment, deleteComment, deletePost, savePost, sendReport, setLike } from './actions';
+import { connectionError } from '../../lib/connection-error';
 import { ask, tell } from '../../components/confirm';
 
 /** 자유게시판 글쓰기·수정. 실패해도 쓰던 글이 지워지지 않게 값을 직접 들고 있는다. */
@@ -18,7 +19,7 @@ export function PostForm({ id = null, title: initialTitle = '', body: initialBod
   return <form className="post-form" onSubmit={(event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    startTransition(async () => setMessage((await savePost(id, form))?.message ?? ''));
+    startTransition(async () => setMessage((await savePost(id, form).catch((error: unknown) => ({ message: connectionError(error) })))?.message ?? ''));
   }}>
     <fieldset disabled={pending}>
       <label className="field">제목
@@ -37,6 +38,9 @@ export function PostForm({ id = null, title: initialTitle = '', body: initialBod
   </form>;
 }
 
+/** 댓글을 쓰거나 지운 뒤 할 일. 댓글을 화면이 직접 불러와 들고 있을 때만 쓴다. */
+export const CommentsChanged = createContext<() => void>(() => {});
+
 type CommentTarget = { kind: CommentKind; id: string };
 
 export function CommentForm({ kind, id, parentId = null, mention = '', placeholder, onDone }: CommentTarget & {
@@ -47,6 +51,7 @@ export function CommentForm({ kind, id, parentId = null, mention = '', placehold
   onDone?: () => void;
 }) {
   const [body, setBody] = useState(mention);
+  const changed = useContext(CommentsChanged);
   const label = parentId ? '답글' : '댓글';
   const fieldId = `comment-body${parentId ? `-${parentId}` : ''}`;
   const [error, setError] = useState('');
@@ -60,6 +65,7 @@ export function CommentForm({ kind, id, parentId = null, mention = '', placehold
       setError(result.status === 'error' ? result.message : '');
       if (result.status !== 'success') return;
       setBody('');
+      changed();
       onDone?.();
     });
   }}>
@@ -132,11 +138,13 @@ export function ReportButton({ kind, id }: { kind: ReportKind; id: string }) {
 export function DeleteButton({ target, id }: { target: 'post' | 'comment'; id: string }) {
   const [pending, startTransition] = useTransition();
   const label = target === 'post' ? '글' : '댓글';
+  const changed = useContext(CommentsChanged);
   return <button type="button" className="text-button" disabled={pending} aria-label={`${label} 삭제`} onClick={async () => {
     if (!await ask(`이 ${label}을 삭제할까요?`, { ok: '삭제하기' })) return;
     startTransition(async () => {
-      const result = await (target === 'post' ? deletePost(id) : deleteComment(id));
+      const result = await (target === 'post' ? deletePost(id) : deleteComment(id)).catch((error: unknown) => ({ status: 'error' as const, message: connectionError(error) }));
       if (result?.status === 'error') void tell(result.message);
+      else changed();
     });
   }}><Trash2 size={15} aria-hidden="true" /> {pending ? '삭제 중…' : '삭제'}</button>;
 }

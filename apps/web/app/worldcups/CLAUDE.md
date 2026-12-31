@@ -2,7 +2,6 @@
 
 - `page.tsx` 목록. 첫 쪽 맨 위에는 덕점판이 만든 `/quiz/worldcup`이 늘 있다. 회원이 만든 것이 없어도 할 것이 있어야 해서다.
 - `cup-form.tsx` 만들기와 고치기가 함께 쓰는 입력 화면. 입력 확인은 `lib/worldcup-draft.ts`, 사진 줄이기와 보내기는 `lib/photo-upload.ts`
-- `photo-zoom.tsx` 만들기와 고치기에서 올린 사진을 눌러 크게 보기
 - `actions.ts` 저장과 지우기, 뽑은 1등 저장(`savePick`). 최강자 월드컵도 `savePick`을 쓴다.
 - `new/` 만들기 (로그인 필요)
 

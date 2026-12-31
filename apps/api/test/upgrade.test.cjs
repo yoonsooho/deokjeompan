@@ -140,6 +140,36 @@ test('월드컵 댓글을 더할 때 전에 달린 댓글과 순서, 지우는 �
   assert.deepEqual(database.prepare('SELECT id FROM comments').all(), [{ id: 'worldcups' }]);
 });
 
+test('티어표를 더할 때 전에 만든 월드컵은 월드컵으로 남고, 신고도 그대로다', async (t) => {
+  const old = await mkdtemp(join(tmpdir(), 'cutlog-migrations-'));
+  t.after(() => rm(old, { recursive: true, force: true }));
+  cpSync(migrations, old, { recursive: true });
+  const journal = JSON.parse(readFileSync(join(old, 'meta/_journal.json'), 'utf8'));
+  journal.entries = journal.entries.slice(0, 6);
+  writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal));
+  let before;
+  const { call, database } = await startApi(t, { prepare(path) {
+    const connection = new Database(path);
+    migrate(drizzle(connection), { migrationsFolder: old });
+    connection.exec(`
+      INSERT INTO accounts VALUES ('a1', 'reader', '독자', '독자', '', '', '', NULL);
+      INSERT INTO worldcups VALUES ('w1', 'a1', '예전 월드컵', 0, '2025-01-01T00:00:00.000Z', NULL);
+      INSERT INTO worldcup_candidates VALUES ('c1', 'w1', 0, '후보');
+      INSERT INTO reports VALUES ('worldcups', 'w1', 'a1', '기타', '2025-01-01T00:00:00.000Z'), ('posts', 'p1', 'a1', '기타', '2025-01-02T00:00:00.000Z');`);
+    before = connection.prepare('SELECT * FROM reports ORDER BY created_at').all();
+    connection.close();
+  } });
+  assert.deepEqual(database.prepare('SELECT * FROM reports ORDER BY created_at').all(), before);
+  assert.deepEqual([(await call('GET', '/worldcups/w1')).body.title, (await call('GET', '/tiers/w1')).status], ['예전 월드컵', 404]);
+  const add = (kind) => database.prepare("INSERT INTO reports VALUES (?, 'w1', 'a1', '스포일러', '')").run(kind);
+  assert.equal(add('tiers').changes, 1);
+  assert.throws(() => add('others'), /CHECK/);
+  assert.equal(database.prepare("SELECT strict FROM pragma_table_list WHERE name = 'reports'").get().strict, 1);
+  // 지우면 신고도 지우는 트리거가 그대로 있다.
+  database.prepare("DELETE FROM worldcups WHERE id = 'w1'").run();
+  assert.deepEqual(database.prepare('SELECT target_id FROM reports').all(), [{ target_id: 'p1' }]);
+});
+
 test('마이그레이션은 한 번씩만 적용하고, 다시 켜도 데이터를 지킨다', async (t) => {
   const { register, database } = await startApi(t);
   await register('reader', '독자');

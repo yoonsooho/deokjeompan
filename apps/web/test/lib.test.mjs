@@ -11,7 +11,8 @@ import { shorten } from '../lib/site.ts';
 import { userPath } from '../lib/user-path.ts';
 import { byeNote, choose, cupSize, currentMatch, fighters, firstLetter, josa, matchLabel, photoPath, pickedFighter, shuffle, startCup, userCupPath } from '../lib/worldcup.ts';
 import { draftProblem, emptySlots, fitSize, readDraft, resizeSlots, saveQuestion, startDraft, writeDraft } from '../lib/worldcup-draft.ts';
-import { defaultTiers, maxTiers, place, placedCount, readTierLink, readTiers, tierLink } from '../lib/tier.ts';
+import { photoPlaces, startTierDraft, tierProblem, validTierSize } from '../lib/tier-draft.ts';
+import { defaultTiers, itemLabel, maxTiers, place, placedCount, readTierLink, readTiers, tierLink } from '../lib/tier.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
 
@@ -219,7 +220,7 @@ test('티어표는 후보를 한 줄에만 두고, 링크로 보내면 그대로
     return readTierLink({ tier: query.get('tier') ?? undefined, row: rows.length > 1 ? rows : rows[0] }, known);
   };
 
-  assert.equal(tierLink('a', defaultTiers()), '/worldcups/a/tier');
+  assert.equal(tierLink('a', defaultTiers()), '/tiers/a');
   assert.equal(new URL(tierLink('strongest', tiers), 'http://x').searchParams.has('row'), false);
   assert.deepEqual(read(tierLink('a', tiers)), tiers);
 
@@ -245,4 +246,23 @@ test('잘못된 티어표 링크와 기억은 버린다', () => {
   const good = [{ name: 'S', color: 0, items: ['x', 'x', 'gone'] }, { name: '', color: 1, items: ['x'] }];
   assert.deepEqual(readTiers(JSON.stringify(good), ['x']).map(({ items }) => items), [['x'], []]);
   for (const text of [null, '', '{', 'null', '[]', '[null,null]', '[{},{}]', JSON.stringify(good.map((tier) => ({ ...tier, color: 99 })))]) assert.equal(readTiers(text, ['x']), null);
+});
+
+test('티어표는 이름과 사진 중 하나만 있어도 되고, 틀린 곳을 짚어 준다', () => {
+  const slot = (name = '', photoId = null) => ({ name, photoId });
+  const problem = (slots, title = '올해 본 애니') => tierProblem({ title, spoiler: false, slots });
+  assert.equal(problem([slot('가'), slot('', 'p1'), slot('', 'p2'), slot()]), null);
+  assert.equal(problem([slot('가')], ' 가 ').at, 'title');
+  assert.deepEqual(problem([slot('가'), slot(), slot('나')]), { at: 1, message: '3개 이상 넣어 주세요.' });
+  assert.deepEqual(problem([slot('가'), slot('', 'p1'), slot(' 가 ')]), { at: 2, message: '1번과 이름이 같아요. 다르게 적어 주세요.' });
+  assert.equal(startTierDraft(null).slots.length, 8);
+  assert.deepEqual([2, 3, 128, 129].map(validTierSize), [false, true, true, false]);
+  assert.deepEqual([itemLabel('', 2), itemLabel('루피', 2)], ['3번', '루피']);
+});
+
+test('사진 수만큼 칸이 늘고, 128개를 넘는 사진은 몇 장인지 센다', () => {
+  assert.deepEqual(photoPlaces([1, 3], 4, 1), { places: [1], extra: 0 });
+  assert.deepEqual(photoPlaces([1, 3], 4, 4), { places: [1, 3, 4, 5], extra: 0 });
+  const full = photoPlaces([0], 126, 8);
+  assert.deepEqual([full.places, full.extra], [[0, 126, 127], 5]);
 });

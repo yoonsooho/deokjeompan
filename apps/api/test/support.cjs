@@ -65,4 +65,9 @@ const worldcupDraft = ({ title = '든든한 선배는?', spoiler = false, size =
   title, spoiler, candidates: Array.from({ length: size }, (_, index) => ({ name: `후보 ${index + 1}`, photoId: photoIds[index] ?? null })),
 });
 
-module.exports = { password, startApi, worldcupDraft };
+/** 티어표 만들기에 보내는 값. photoIds는 앞에서부터 차례로 붙인다. */
+const tierDraft = ({ title = '올해 본 애니', spoiler = false, size = 4, photoIds = [] } = {}) => ({
+  title, spoiler, items: Array.from({ length: size }, (_, index) => ({ name: `작품 ${index + 1}`, photoId: photoIds[index] ?? null })),
+});
+
+module.exports = { password, startApi, tierDraft, worldcupDraft };

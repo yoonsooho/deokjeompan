@@ -16,5 +16,5 @@ export function proxy(request: NextRequest) {
   }
 }
 
-// 주소에 [slug] 같은 자리가 있는 화면과 월드컵에만 건다. 여기를 지나는 요청은 본문이 10MB에서 잘리므로 /admin(백업 되살리기)은 넣지 않는다.
-export const config = { matcher: ['/anime/:path*', '/users/:path*', '/board/:path*', '/worldcups/:path*', '/worldcup-photos/:id', '/quiz/worldcup/:path*'] };
+// 주소에 [slug] 같은 자리가 있는 화면과 월드컵, 티어표에만 건다. 여기를 지나는 요청은 본문이 10MB에서 잘리므로 /admin(백업 되살리기)은 넣지 않는다.
+export const config = { matcher: ['/anime/:path*', '/users/:path*', '/board/:path*', '/worldcups/:path*', '/worldcup-photos/:id', '/tiers/:path*', '/quiz/worldcup/:path*'] };

@@ -2,18 +2,8 @@ import { BadRequestException, Body, ConflictException, Controller, Delete, Forbi
 import type { WorldcupDetail, WorldcupDraft, WorldcupPage } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
+import { fieldsOf, line, parsePage, slotNumber } from './draft-fields';
 import { hiddenMessage, WorldcupsService } from './worldcups.service';
-
-const parsePage = (value: unknown) => typeof value === 'string' && /^\d{1,6}$/.test(value) ? Math.max(1, Number(value)) : 1;
-
-const fieldsOf = (value: unknown) => (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-
-/** 앞뒤 빈칸을 뺀 한 줄 글. 길이가 맞지 않거나 보이는 글자가 없으면 null */
-function line(value: unknown, min: number, max: number): string | null {
-  const result = typeof value === 'string' ? value.normalize('NFC').trim() : '';
-  const visible = /[^\p{Cc}\p{Cf}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(result);
-  return visible && !/\p{Cc}/u.test(result) && result.length >= min && result.length <= max ? result : null;
-}
 
 function parseDraft(body: unknown): WorldcupDraft {
   const { title: rawTitle, spoiler, candidates: rawCandidates, seen } = fieldsOf(body);
@@ -25,14 +15,14 @@ function parseDraft(body: unknown): WorldcupDraft {
   }
   const names = new Set<string>();
   const candidates = rawCandidates.map((value: unknown, index) => {
-    const { id, name: rawName, photoId } = fieldsOf(value);
+    const { id, name: rawName, photoId, number } = fieldsOf(value);
     const name = line(rawName, 1, 20);
     if (!name) throw new BadRequestException(`${index + 1}번째 후보의 이름을 1~20자로 적어 주세요.`);
     if (names.has(name)) throw new BadRequestException(`이름이 같은 후보가 있어요: ${name}`);
     names.add(name);
     if (id !== undefined && typeof id !== 'string') throw new BadRequestException(`${index + 1}번째 후보를 확인해 주세요.`);
     if (photoId !== null && typeof photoId !== 'string') throw new BadRequestException(`${index + 1}번째 후보의 사진을 확인해 주세요.`);
-    return { id, name, photoId };
+    return { id, name, photoId, number: slotNumber(number, index) };
   });
   if (seen !== undefined && !Array.isArray(seen)) throw new BadRequestException('후보를 확인해 주세요.');
   return { title, spoiler, candidates, seen };

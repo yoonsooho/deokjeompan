@@ -26,6 +26,7 @@ export const limits = {
   comment: { max: 20, window: 5 * minute },
   /** 지우고 다시 만드는 것도 센다. */
   worldcup: { max: 5, window: 24 * 60 * minute },
+  tier: { max: 5, window: 24 * 60 * minute },
   /** 같은 곳에서 월드컵 1등 저장. 학교처럼 여럿이 한 주소를 쓰기도 해서 넉넉히 둔다. */
   worldcupPick: { max: 60, window: 10 * minute },
   worldcupPhoto: { max: 100, window: 24 * 60 * minute },

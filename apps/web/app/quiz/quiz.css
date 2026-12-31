@@ -115,3 +115,9 @@
   .quiz-option { min-height: 62px; }
   .result-stars svg { width: 36px; }
 }
+
+/* 휴대폰에서도 탭 네 개가 다 보이게 한다. */
+@media (max-width: 480px) {
+  .quiz-tabs { width: 100%; gap: 2px; padding: 4px; }
+  .quiz-tabs a { flex: 1 1 auto; padding-inline: 4px; font-size: .98rem; }
+}

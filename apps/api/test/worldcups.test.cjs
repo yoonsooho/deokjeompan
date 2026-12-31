@@ -7,7 +7,7 @@ function insertWorldcups(database, nickname, count, prefix = 'w') {
   const { id } = database.prepare('SELECT id FROM accounts WHERE nickname = ?').get(nickname);
   for (let index = 1; index <= count; index++) {
     const worldcup = `${prefix}${index}`;
-    database.prepare('INSERT INTO worldcups VALUES (?, ?, ?, 0, ?, NULL)').run(worldcup, id, `주제 ${index}`, new Date(Date.UTC(2025, 0, 1, 0, index)).toISOString());
+    database.prepare('INSERT INTO worldcups (id, account_id, title, spoiler, created_at) VALUES (?, ?, ?, 0, ?)').run(worldcup, id, `주제 ${index}`, new Date(Date.UTC(2025, 0, 1, 0, index)).toISOString());
     for (let position = 0; position < 8; position++) database.prepare('INSERT INTO worldcup_candidates VALUES (?, ?, ?, ?)').run(`${worldcup}-${position}`, worldcup, position, `후보 ${position}`);
   }
 }

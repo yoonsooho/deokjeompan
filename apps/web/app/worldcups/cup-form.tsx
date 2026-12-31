@@ -7,12 +7,13 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import type { WorldcupDetail, WorldcupSize } from '@cutlog/contracts';
 import { ask } from '../../components/confirm';
 import { CupPicture } from '../../components/cup-picture';
+import { PhotoZoom } from '../../components/photo-zoom';
 import { uploadPhoto } from '../../lib/photo-upload';
 import { loginPath } from '../../lib/return-path';
 import { cupSizes, photoPath, userCupPath } from '../../lib/worldcup';
 import { draftProblem, isBlank, readDraft, resizeSlots, saveQuestion, startDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
+import { connectionError } from '../../lib/connection-error';
 import { saveWorldcup } from './actions';
-import { PhotoZoom } from './photo-zoom';
 
 interface Slot extends DraftSlot {
   /** 올리는 중이거나 실패한 사진. 다 올리면 photoId만 남는다. */
@@ -167,8 +168,8 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     startSaving(async () => {
       const result = await saveWorldcup(cup?.id ?? null, {
         title: tidy(title), spoiler, ...(original && { seen: original }),
-        candidates: slots.filter((slot) => !isBlank(slot)).map(({ id, name, photoId }) => ({ ...(id && { id }), name: tidy(name), photoId })),
-      });
+        candidates: slots.flatMap((slot, index) => isBlank(slot) ? [] : [{ ...(slot.id && { id: slot.id }), name: tidy(slot.name), photoId: slot.photoId, number: index + 1 }]),
+      }).catch((failure: unknown) => ({ message: connectionError(failure), login: false }));
       if ('message' in result) {
         setError(result.message);
         setNeedLogin(result.login);

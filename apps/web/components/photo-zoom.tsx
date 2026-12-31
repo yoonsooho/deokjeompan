@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { Modal } from '../../components/modal';
+import { Modal } from './modal';
 
 /** 올린 사진을 크게 보는 창 */
 export function PhotoZoom({ name, src, onClose }: { name: string; src: string; onClose: () => void }) {

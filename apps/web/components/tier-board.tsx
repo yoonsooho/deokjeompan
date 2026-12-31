@@ -4,16 +4,16 @@ import { ArrowUp, ImageDown, Palette, Plus, RotateCcw, Trash2, X } from 'lucide-
 import Link from 'next/link';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { ShareLetter } from '../app/quiz/share-letter';
-import { defaultTiers, maxTierName, maxTiers, minTiers, place, placedCount, readTiers, tierColors, tierLink, tierName, type Tier } from '../lib/tier';
+import { defaultTiers, itemLabel, maxTierName, maxTiers, minTiers, place, placedCount, readTiers, tierColors, tierLink, tierName, type Tier } from '../lib/tier';
 import { josa } from '../lib/worldcup';
 import { ask } from './confirm';
 import type { CupEntry } from './cup-game';
 import { CupPicture } from './cup-picture';
 import { TierPicture } from './tier-picture';
 
-const Face = ({ entry }: { entry: CupEntry }) => <>
-  <span className="tier-image"><CupPicture name={entry.name} src={entry.image} sizes="90px" /></span>
-  <span className="tier-item-name">{entry.name}</span>
+const Face = ({ entry, label }: { entry: CupEntry; label: string }) => <>
+  <span className="tier-image"><CupPicture name={label} src={entry.image} sizes="90px" /></span>
+  {entry.name && <span className="tier-item-name">{entry.name}</span>}
 </>;
 
 function Rows({ tiers, children, onDropAt }: { tiers: Tier[]; children: (id: string) => ReactNode; onDropAt?: (event: DragEvent, index: number) => void }) {
@@ -24,9 +24,9 @@ function Rows({ tiers, children, onDropAt }: { tiers: Tier[]; children: (id: str
   </li>)}</ol>;
 }
 
-/** 월드컵 후보를 줄에 나눠 담는 티어표. 회원이 만든 월드컵과 최강자 월드컵이 함께 쓴다. 이 탭에만 기억한다. */
-export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = false, friend }: {
-  cupId: string; title: string; playPath: string; entries: CupEntry[]; spoiler: boolean; hidden?: boolean; friend: Tier[] | null;
+/** 줄에 나눠 담는 티어표. 회원이 만든 것과 덕점판이 만든 것이 함께 쓴다. 이 탭에만 기억한다. children은 맨 아래의 고치기, 지우기, 신고다. */
+export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden = false, friend, children }: {
+  id: string; title: string; maker: string; entries: CupEntry[]; spoiler: boolean; hidden?: boolean; friend: Tier[] | null; children?: ReactNode;
 }) {
   const [open, setOpen] = useState(!spoiler);
   const [making, setMaking] = useState(!friend);
@@ -36,12 +36,15 @@ export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = f
   const [changing, setChanging] = useState(false);
   const [picture, setPicture] = useState(false);
   const [message, setMessage] = useState('');
+  const [resumed, setResumed] = useState(false);
   const [mouse, setMouse] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
+  /** 줄을 누른 곳. 두 번 누르면 창 뒤에 있던 것이 골라지므로, 바로 같은 자리를 누른 것은 받지 않는다. */
+  const lastTap = useRef({ time: -Infinity, x: 0, y: 0 });
   const pool = useRef<HTMLUListElement>(null);
 
-  const storageKey = `cutlog:tier:${cupId}`;
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const storageKey = `cutlog:tier:${tierId}`;
+  const byId = new Map(entries.map((entry, index) => [entry.id, { entry, label: itemLabel(entry.name, index) }]));
   const placed = new Set(tiers.flatMap(({ items }) => items));
   const waiting = entries.filter(({ id }) => !placed.has(id));
   const pickedAt = tiers.findIndex(({ items }) => picked !== null && items.includes(picked));
@@ -51,7 +54,11 @@ export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = f
     setMouse(matchMedia('(hover: hover) and (pointer: fine)').matches);
     try {
       const saved = readTiers(sessionStorage.getItem(storageKey), entries.map(({ id }) => id));
-      if (saved) setTiers(saved);
+      // 구경만 한 탭에도 빈 줄이 남아 있다. 넣은 것이 없으면 친구의 줄로 시작한다.
+      if (saved && (!friend || placedCount(saved))) {
+        setTiers(saved);
+        if (friend) setResumed(true);
+      }
     } catch {
       // 저장 공간을 막은 브라우저에서는 기억하지 않을 뿐 그대로 만들 수 있다.
     }
@@ -96,37 +103,43 @@ export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = f
   const change = (at: number, next: Partial<Tier>) => setTiers(tiers.map((tier, index) => index === at ? { ...tier, ...next } : tier));
 
   const item = (id: string) => {
-    const entry = byId.get(id)!;
+    const { entry, label } = byId.get(id)!;
     return <li key={id} draggable={mouse} onDragStart={(event) => { event.dataTransfer.setData('text/plain', id); setPicked(null); }}>
       {/* 파이어폭스는 button을 끌지 못한다. */}
-      <div role="button" tabIndex={0} className="tier-item" aria-pressed={picked === id} aria-label={entry.name} onClick={() => choose(id, false)}
-        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(id, true); } }}><Face entry={entry} /></div>
+      <div role="button" tabIndex={0} className="tier-item" aria-pressed={picked === id} aria-label={label} onClick={({ timeStamp, clientX, clientY }) => {
+          const { time, x, y } = lastTap.current;
+          if (timeStamp - time < 500 && Math.hypot(clientX - x, clientY - y) < 30) return;
+          choose(id, false);
+        }}
+        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(id, true); } }}><Face entry={entry} label={label} /></div>
     </li>;
   };
 
-  const friendRows = friend && <Rows tiers={friend}>{(id) => <li key={id} className="tier-item"><Face entry={byId.get(id)!} /></li>}</Rows>;
+  const friendRows = friend && <Rows tiers={friend}>{(id) => <li key={id} className="tier-item"><Face {...byId.get(id)!} /></li>}</Rows>;
 
   const heading = <>
-    <nav className="breadcrumbs cup-breadcrumbs" aria-label="현재 위치">
-      <Link href="/worldcups">월드컵 목록</Link><span aria-hidden="true">/</span><Link href={playPath}>{title}</Link>
-    </nav>
-    <h1>{title} 티어표</h1>
-    {hidden && <p className="cup-hidden">관리자가 확인하고 가린 월드컵이에요. 그림으로 만들거나 친구에게 보낼 수 없어요.</p>}
+    <nav className="breadcrumbs" aria-label="현재 위치"><Link href="/tiers">티어표 목록</Link></nav>
+    <h1>{title}</h1>
+    <p className="tier-maker">{maker}</p>
+    {hidden && <p className="cup-hidden">관리자가 확인하고 가린 티어표예요. 그림으로 만들거나 친구에게 보낼 수 없어요.</p>}
   </>;
 
   if (!open) return <>{heading}
     <p className="cup-spoiler"><strong>스포일러가 있어요.</strong> 아직 작품을 다 보지 않았다면 조심하세요.</p>
     <button type="button" className="button button-primary" onClick={() => setOpen(true)}>그래도 보기</button>
+    {children}
   </>;
 
   if (!making) return <>{heading}
     <h2>친구가 만든 티어표예요</h2>
     {friendRows}
-    <button type="button" className="button button-primary tier-start" onClick={() => setMaking(true)}>나도 만들기</button>
+    <button type="button" className="button button-primary tier-start" onClick={() => setMaking(true)}>나도 해 보기</button>
+    {children}
   </>;
 
   return <>{heading}
     <p className="tier-help">하나를 누르고, 넣을 줄을 누르세요. 위에 있을수록 좋은 줄이에요.{mouse && ' 마우스로 끌어다 놓아도 돼요.'}</p>
+    {resumed && <p className="tier-resumed" role="status">전에 넣던 것을 이어서 보여 줘요.</p>}
     {friend && <details className="tier-friend"><summary>친구 티어표 보기</summary>{friendRows}</details>}
     <Rows tiers={tiers} onDropAt={drop}>{item}</Rows>
 
@@ -144,7 +157,7 @@ export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = f
         {tiers.length < maxTiers && <button type="button" className="text-button" onClick={() => setTiers([...tiers, { name: '', color: tiers.length % tierColors.length, items: [] }])}><Plus size={16} aria-hidden="true" /> 줄 더하기</button>}
         <button type="button" className="text-button" onClick={() => setTiers(defaultTiers().map((tier, index) => ({ ...tier, items: tiers[index]?.items ?? [] })))}><RotateCcw size={15} aria-hidden="true" /> S·A·B·C·D로 되돌리기</button>
       </div>
-      <p className="form-help">줄은 {minTiers}개부터 {maxTiers}개까지예요. 줄을 빼면 거기 있던 후보는 아래로 돌아가요.</p>
+      <p className="form-help">줄은 {minTiers}개부터 {maxTiers}개까지예요. 줄을 빼면 거기 있던 것은 아래로 돌아가요.</p>
     </section>}
 
     <section className="tier-pool" aria-labelledby="tier-pool-title" onDragOver={(event) => event.preventDefault()} onDrop={(event) => drop(event, null)}>
@@ -155,17 +168,20 @@ export function TierBoard({ cupId, title, playPath, entries, spoiler, hidden = f
     {!hidden && <div className="tier-finish">
       <button type="button" className="button button-primary" onClick={() => placed.size ? setPicture(true) : setMessage('하나 이상 넣어 주세요.')}><ImageDown size={19} aria-hidden="true" /> 티어표 그림 만들기</button>
       <p className="form-status error" role="alert">{message}</p>
-      <ShareLetter key={tierLink(cupId, tiers)} button="친구에게 보내기" label="친구에게 보낼 글" path={tierLink(cupId, tiers)}
-        text={placedCount(tiers) ? `[${title}] 내 티어표예요. 당신이라면 어떻게 놓을래요?` : `[${title}] 티어표 만들어 봐요!`} />
+      <ShareLetter key={tierLink(tierId, tiers)} button="친구에게 보내기" label="친구에게 보낼 글" path={tierLink(tierId, tiers)}
+        text={placedCount(tiers) ? `[${title}] 나는 이렇게 놓았어요. 당신이라면요?` : `[${title}] 같이 해 봐요!`} />
+      <p className="form-help">내가 넣은 것은 저장되지 않아요. 그림이나 링크로 남겨 두세요.</p>
     </div>}
     {placed.size > 0 && <button type="button" className="text-button" onClick={async () => {
       if (!await ask('넣은 것을 모두 뺄까요?', { ok: '모두 빼기' })) return;
       setTiers(tiers.map((tier) => ({ ...tier, items: [] })));
       setPicked(null);
     }}><RotateCcw size={15} aria-hidden="true" /> 처음부터 다시</button>}
+    {children}
 
-    {picked !== null && <div ref={picker} className="tier-picker" role="group" aria-label="넣을 줄 고르기">
-      <p>{josa(byId.get(picked)!.name, '을', '를')} 어디에 넣을까요?</p>
+    {picked !== null && <div ref={picker} className="tier-picker" role="group" aria-label="넣을 줄 고르기"
+      onClickCapture={({ timeStamp, clientX, clientY }) => { lastTap.current = { time: timeStamp, x: clientX, y: clientY }; }}>
+      <p>{josa(byId.get(picked)!.label, '을', '를')} 어디에 넣을까요?</p>
       <div>
         {tiers.map((tier, index) => <button key={index} type="button" aria-current={index === pickedAt || undefined} style={{ background: tierColors[tier.color].value }} onClick={() => putPicked(index)}>{tierName(tier, index)}</button>)}
         {pickedAt >= 0 && <button type="button" onClick={() => putPicked(null)}>빼기</button>}

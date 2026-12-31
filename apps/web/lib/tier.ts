@@ -1,6 +1,4 @@
-import { userCupPath, strongestId } from './worldcup.ts';
-
-/** 티어표: 줄, 후보 넣기, 친구에게 보내는 링크. 서버에는 저장하지 않는다. */
+/** 티어표: 줄, 줄에 넣기, 친구에게 보내는 링크. 넣은 결과는 서버에 저장하지 않는다. */
 
 export interface Tier {
   name: string;
@@ -42,16 +40,20 @@ function codeOf(id: string) {
   return hash.toString(36).padStart(7, '0').slice(-5);
 }
 
-export const tierPath = (cupId: string) => cupId === strongestId ? '/quiz/worldcup/tier' : `${userCupPath(cupId)}/tier`;
+/** 회원이 만든 티어표의 id나, 덕점판이 만든 'strongest'를 받는다. */
+export const tierPath = (id: string) => `/tiers/${encodeURIComponent(id)}`;
+
+/** 이름 없이 사진만 올린 것은 번호로 부른다. */
+export const itemLabel = (name: string, index: number) => name || `${index + 1}번`;
 
 /** 내 티어표가 담긴 링크. 하나도 안 넣었으면 빈 티어표로 간다. */
-export function tierLink(cupId: string, tiers: Tier[]) {
-  if (!placedCount(tiers)) return tierPath(cupId);
+export function tierLink(id: string, tiers: Tier[]) {
+  if (!placedCount(tiers)) return tierPath(id);
   const query = new URLSearchParams({ tier: tiers.map(({ items }) => items.map(codeOf).join('')).join('.') });
   const base = defaultTiers();
   const changed = tiers.length !== base.length || tiers.some(({ name, color }, index) => cleanName(name) !== base[index].name || color !== index);
   if (changed) tiers.forEach(({ name, color }) => query.append('row', `${color}${cleanName(name)}`));
-  return `${tierPath(cupId)}?${query}`;
+  return `${tierPath(id)}?${query}`;
 }
 
 const validRow = (name: unknown, color: unknown): color is number =>

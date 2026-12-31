@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/me', '/login', '/add', '/board/write', '/board/*/edit', '/worldcups/new', '/worldcups/*/edit', '/worldcups/*/results', '/quiz/worldcup/results', '/worldcup-photos'],
+      disallow: ['/admin', '/me', '/login', '/add', '/board/write', '/board/*/edit', '/worldcups/new', '/worldcups/*/edit', '/worldcups/*/results', '/quiz/worldcup/results', '/tiers/new', '/tiers/*/edit', '/worldcup-photos'],
     },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };

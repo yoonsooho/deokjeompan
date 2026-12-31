@@ -1,5 +1,5 @@
 import type { CupEntry } from '../components/cup-game';
-import { tierColors, tierName, type Tier } from './tier';
+import { itemLabel, tierColors, tierName, type Tier } from './tier';
 import { firstLetter } from './worldcup';
 
 /** 티어표를 그림(PNG) 한 장으로 그린다. 사진 몇 장을 못 받아도 이름 첫 글자로 그린다. */
@@ -47,7 +47,7 @@ export async function drawTiers({ title, tiers, entries, spoiler }: { title: str
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const placed = tiers.flatMap(({ items }) => items).map((id) => byId.get(id)!);
   const labels = tiers.map(tierName);
-  const words = `${title}티어표스포일러있음덕점판…${labels.join('')}${placed.map(({ name }) => name).join('')}`;
+  const words = `${title}스포일러있음덕점판…0123456789번${labels.join('')}${placed.map(({ name }) => name).join('')}`;
   const [pictures] = await Promise.all([
     Promise.all(placed.map(async ({ id, image }) => [id, image && await load(image)] as const)).then((loaded) => new Map(loaded)),
     // 글꼴을 못 받아도 기본 글꼴로 그린다.
@@ -58,7 +58,7 @@ export async function drawTiers({ title, tiers, entries, spoiler }: { title: str
   const context = canvas.getContext('2d');
   if (!context) throw new Error('그릴 수 없다');
   context.font = `52px ${display}`;
-  const heading = wrap(context, `${title} 티어표`, width - margin * 2, 2);
+  const heading = wrap(context, title, width - margin * 2, 2);
   const top = margin + heading.length * 62 + (spoiler ? 44 : 0) + 16;
   const heights = tiers.map(({ items }) => Math.max(1, Math.ceil(items.length / perLine)) * lineHeight + 12);
   canvas.width = width;
@@ -112,12 +112,12 @@ export async function drawTiers({ title, tiers, entries, spoiler }: { title: str
       } else {
         context.fillStyle = ink;
         context.font = `64px ${display}`;
-        context.fillText(firstLetter(name), x + cell.width / 2, from + cell.image / 2);
+        context.fillText(firstLetter(itemLabel(name, entries.findIndex((entry) => entry.id === id))), x + cell.width / 2, from + cell.image / 2);
       }
       context.restore();
       context.fillStyle = ink;
       context.font = `600 19px ${plain}`;
-      wrap(context, name, cell.width, 2).forEach((line, row) => context.fillText(line, x + cell.width / 2, from + cell.image + 15 + row * 23));
+      if (name) wrap(context, name, cell.width, 2).forEach((line, row) => context.fillText(line, x + cell.width / 2, from + cell.image + 15 + row * 23));
     });
     y += height + 8;
   });

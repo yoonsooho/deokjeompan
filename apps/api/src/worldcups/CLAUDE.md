@@ -4,9 +4,12 @@
 - `worldcup-photos.controller.ts`, `worldcup-photos.service.ts` 사진 올리기와 보기, 전체 용량, 안 쓴 사진 정리
 - `photo-file.ts` 받은 사진을 확인하고 작은 WebP로 다시 만들기
 - `worldcup-picks.controller.ts`, `worldcup-picks.service.ts` 뽑은 1등 저장과 모두의 순위
+- `draft-fields.ts` 주소와 입력을 읽는 함수. 티어표도 쓴다.
 - `strongest.ts` 덕점판이 만든 최강자 월드컵의 id와 후보. DB에는 없다.
 
 신고는 게시판과 같은 주소를 쓴다(`board/reports.service.ts`). 고르기는 웹에서 하고, 끝까지 해서 나온 1등만 저장한다. 댓글은 게시판과 같은 테이블을 쓴다(`board/board.service.ts`).
+
+티어표(`tiers/`)가 `worldcups` 테이블과 서비스, 사진을 함께 쓴다. 찾을 때는 늘 `only()`를 거쳐 월드컵만 고른다.
 
 ## 지킬 것
 - 누가 무엇을 뽑았는지는 만든 사람과 관리자에게도 보내지 않는다. 사용자가 사람 수만 보여주기로 정했다.
