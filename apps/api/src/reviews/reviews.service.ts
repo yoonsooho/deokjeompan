@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Account, AnimeBadge, LatestReview, Review, ScoreSummary } from '@cutlog/contracts';
-import { sampleReviews } from './catalog';
-import { badgeFromScore } from './badges.service';
-import { CutlogDatabase } from './database';
+import { sampleReviews } from '../anime/catalog';
+import { badgeFromScore } from '../quiz/badges.service';
+import { CutlogDatabase } from '../common/database';
 
 interface ReviewRow {
   id: string;

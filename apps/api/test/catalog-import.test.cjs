@@ -191,8 +191,8 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   assert.equal(await send('DELETE', '/admin/anime/death-note'), 204);
 
   // 준비된 퀴즈는 모두 관리 화면의 규칙(5문제, 서로 다른 보기 4개)을 지킨다.
-  const { preparedWorks } = require('../dist/prepared-works');
-  const { parseQuestions } = require('../dist/quiz.service');
+  const { preparedWorks } = require('../dist/anime/prepared-works');
+  const { parseQuestions } = require('../dist/quiz/quiz.service');
   for (const { quiz: list } of Object.values(preparedWorks)) {
     assert.deepEqual(parseQuestions({ questions: list.map(([prompt, answer, wrong]) => ({ prompt, answer, wrong })) }), list);
   }
@@ -221,11 +221,11 @@ test('관리자는 AniList 작품을 가져오고, 퀴즈 없는 작품에는 �
   assert.equal(await send('DELETE', '/admin/anime/' + second), 204);
 
   // 자동 추가: 꺼져 있으면 아무것도 안 하고, 켜져 있어도 관리자가 지운 작품은 되살리지 않는다.
-  const sync = app.get(require('../dist/catalog-sync.service').CatalogSyncService);
+  const sync = app.get(require('../dist/anime/catalog-sync.service').CatalogSyncService);
   assert.deepEqual(await sync.importCurrentSeason(), { added: 0, existing: 0, skipped: 0 });
   process.env.ANILIST_AUTO_IMPORT = '3';
   assert.deepEqual(await sync.importCurrentSeason(), { added: 0, existing: 2, skipped: 0 });
   assert.equal((await call('/anime')).body.length, 7);
-  const { currentSeason } = require('../dist/catalog-sync.service');
+  const { currentSeason } = require('../dist/anime/catalog-sync.service');
   assert.deepEqual(currentSeason(new Date('2026-12-31T15:30:00Z')), { year: 2027, season: 'WINTER' }, '한국은 이미 1월 1일');
 });

@@ -42,7 +42,7 @@ Next.js 서버가 `API_URL`을 사용해 NestJS에 요청합니다. 환경을 �
 
 ## 데이터
 
-작품 목록은 SQLite의 `anime` 테이블에 저장됩니다. 처음 실행하면 기본 작품 6개(`apps/api/src/catalog.ts`)가 들어가고, 이후 작품은 관리자가 AniList에서 가져옵니다. 작품 정보와 이미지는 [AniList](https://anilist.co/)를 사용했습니다. 예시 감상에는 샘플 표시가 붙으며 초기 평점에 포함됩니다. 빈 데이터로 시작하려면 새 `DATABASE_PATH`를 지정하고 `SEED_SAMPLE_REVIEWS=false`를 설정합니다.
+작품 목록은 SQLite의 `anime` 테이블에 저장됩니다. 처음 실행하면 기본 작품 6개(`apps/api/src/anime/catalog.ts`)가 들어가고, 이후 작품은 관리자가 AniList에서 가져옵니다. 작품 정보와 이미지는 [AniList](https://anilist.co/)를 사용했습니다. 예시 감상에는 샘플 표시가 붙으며 초기 평점에 포함됩니다. 빈 데이터로 시작하려면 새 `DATABASE_PATH`를 지정하고 `SEED_SAMPLE_REVIEWS=false`를 설정합니다.
 
 SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니다. 첫 실행에 생성되며 서버를 재시작해도 감상이 보존됩니다. 같은 계정으로 같은 작품 또는 회차에 다시 저장하면 기존 평가가 갱신됩니다. 작품과 회차 평점은 별도로 집계되며, 스포일러로 표시한 감상은 방문자가 펼쳐 볼 수 있습니다.
 
@@ -79,7 +79,7 @@ API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 
 - **새 서버의 첫 실행**: 가져온 작품이 하나도 없고 `ANILIST_AUTO_IMPORT`가 0이 아니면, 퀴즈가 준비된 유명작과 이번 시즌 인기작을 자동으로 채웁니다.
 - **매일 새벽 4시(한국 시간) 자동 작업**: 이번 시즌 인기작 상위 `ANILIST_AUTO_IMPORT`개를 추가하고, 가져온 작품의 화수·포스터·장르를 갱신합니다. 관리자가 지운 작품은 다시 추가하지 않습니다.
 
-작품은 AniList ID로 구분하므로 같은 작품이 두 번 등록되지 않습니다. 한국어 제목은 미리 정리해 둔 인기작 제목(`apps/api/src/korean-titles.ts`)을 먼저 쓰고, 없으면 AniList 별칭 중 한글이 들어간 첫 번째 값, 그것도 없으면 영어 또는 로마자 제목을 씁니다. 고친 제목은 갱신해도 유지됩니다. 줄거리는 AniList의 영어 설명을 쓰되, 준비된 작품(`apps/api/src/prepared-works.ts`)은 한국어 소개와 퀴즈가 함께 들어갑니다.
+작품은 AniList ID로 구분하므로 같은 작품이 두 번 등록되지 않습니다. 한국어 제목은 미리 정리해 둔 인기작 제목(`apps/api/src/anime/korean-titles.ts`)을 먼저 쓰고, 없으면 AniList 별칭 중 한글이 들어간 첫 번째 값, 그것도 없으면 영어 또는 로마자 제목을 씁니다. 고친 제목은 갱신해도 유지됩니다. 줄거리는 AniList의 영어 설명을 쓰되, 준비된 작품(`apps/api/src/anime/prepared-works.ts`)은 한국어 소개와 퀴즈가 함께 들어갑니다.
 
 [AniList 이용약관](https://docs.anilist.co/guide/terms-of-use)은 데이터를 대량으로 모으는 것을 금지합니다. 그래서 전체 목록을 덤프하지 않고 필요한 작품만 가져옵니다.
 
@@ -128,7 +128,7 @@ API의 `ADMIN_USERNAMES`에 관리자 아이디를 적고(쉼표로 여러 명) 
 
 ## 안전 장치
 
-- 로그인은 같은 곳에서 같은 아이디로 15분에 10번 틀리면 잠시 막힙니다. 가입, 리뷰, 글, 댓글도 짧은 시간에 할 수 있는 횟수가 정해져 있습니다(`apps/api/src/rate-limiter.service.ts`).
+- 로그인은 같은 곳에서 같은 아이디로 15분에 10번 틀리면 잠시 막힙니다. 가입, 리뷰, 글, 댓글도 짧은 시간에 할 수 있는 횟수가 정해져 있습니다(`apps/api/src/common/rate-limiter.service.ts`).
 - 횟수는 서버 메모리에만 기억하므로 재시작하면 지워집니다. 서버를 여러 대로 늘리면 공용 저장소로 옮겨야 합니다.
 
 ## API

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { CutlogDatabase } from './database';
+import { CutlogDatabase } from '../common/database';
 import { quizContent, type Question } from './quiz-content';
 
 export const questionCount = 5;

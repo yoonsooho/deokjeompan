@@ -1,9 +1,9 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Headers, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import { createHash, randomInt } from 'node:crypto';
 import type { AnimeQuiz, QuizFeedback, QuizQuestion, QuizResult } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
+import { AccountsService } from '../auth/accounts.service';
 import { badgeFromScore, BadgesService } from './badges.service';
-import { CatalogService } from './catalog.service';
+import { CatalogService } from '../anime/catalog.service';
 import { QuizService } from './quiz.service';
 
 function hash(value: string) {

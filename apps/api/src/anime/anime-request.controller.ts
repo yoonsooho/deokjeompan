@@ -1,9 +1,9 @@
 import { BadRequestException, Body, Controller, Get, Headers, HttpException, HttpStatus, Post, Query } from '@nestjs/common';
 import type { AnimeSearch } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
+import { AccountsService } from '../auth/accounts.service';
 import { AnilistClient, toAnimeImport, toCandidates } from './anilist.client';
 import { CatalogService } from './catalog.service';
-import { RateLimiter } from './rate-limiter.service';
+import { RateLimiter } from '../common/rate-limiter.service';
 
 const dailyLimit = 5;
 

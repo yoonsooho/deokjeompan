@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost, Notification } from '@cutlog/contracts';
-import { CatalogService } from './catalog.service';
-import { CutlogDatabase } from './database';
-import { ReviewsService } from './reviews.service';
+import { CatalogService } from '../anime/catalog.service';
+import { CutlogDatabase } from '../common/database';
+import { ReviewsService } from '../reviews/reviews.service';
 
 const pageSize = 20;
 
@@ -220,7 +220,6 @@ export class BoardService {
     return id;
   }
 
-  /** 답글이 있으면 자리만 남기고, 없으면 완전히 지운다. 자리만 남은 댓글의 마지막 답글이 지워지면 그 자리도 지운다. */
   /**
    * 탈퇴하는 회원의 글과 댓글을 지운다. 남의 답글이 달린 댓글은 대화가 끊기지 않게
    * "삭제된 댓글" 자리만 남기고, 누가 썼는지 알 수 없게 빈 계정으로 옮긴다.
@@ -235,6 +234,7 @@ export class BoardService {
     this.database.prepare("UPDATE comments SET account_id = 'withdrawn' WHERE account_id = ?").run(accountId);
   }
 
+  /** 답글이 있으면 자리만 남기고, 없으면 완전히 지운다. 자리만 남은 댓글의 마지막 답글이 지워지면 그 자리도 지운다. */
   removeComment({ id, parent_id: parentId }: CommentRow) {
     const hasReplies = this.database.prepare('SELECT 1 FROM comments WHERE parent_id = ?').get(id);
     if (hasReplies) {

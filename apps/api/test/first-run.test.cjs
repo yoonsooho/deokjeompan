@@ -36,9 +36,9 @@ test('새 서버는 유명작과 시즌 인기작을 채우고, 다시 켤 때�
   });
 
   const { AppModule } = require('../dist/main');
-  const { CatalogService } = require('../dist/catalog.service');
-  const { preparedWorks } = require('../dist/prepared-works');
-  const { seedCatalog } = require('../dist/catalog');
+  const { CatalogService } = require('../dist/anime/catalog.service');
+  const { preparedWorks } = require('../dist/anime/prepared-works');
+  const { seedCatalog } = require('../dist/anime/catalog');
   // 기본 작품과 겹치는 것은 다시 추가하지 않는다.
   const seeds = new Set(seedCatalog.map((anime) => anime.anilistId));
   const prepared = Object.keys(preparedWorks).filter((id) => !seeds.has(Number(id))).length;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { quizContent } from '../apps/api/src/quiz-content';
+import { quizContent } from '../apps/api/src/quiz/quiz-content';
 
 const api = 'http://127.0.0.1:4200/api';
 export const password = 'password123';

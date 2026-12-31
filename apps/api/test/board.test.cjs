@@ -138,7 +138,7 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
 
   // 페이지 나누기
   // API로는 5분에 5개까지만 쓸 수 있어서 서비스로 바로 넣는다.
-  const { BoardService } = require('../dist/board.service');
+  const { BoardService } = require('../dist/board/board.service');
   const account = (await call('GET', '/auth/me', writer)).body;
   for (let index = 0; index < 21; index++) app.get(BoardService).createPost(account, `글 ${index}`, '내용');
   const second = (await call('GET', '/board?type=posts&page=2')).body;

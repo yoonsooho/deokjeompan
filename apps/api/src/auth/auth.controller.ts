@@ -1,12 +1,12 @@
 import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
 import type { Viewer } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
-import { BadgesService } from './badges.service';
-import { BoardService } from './board.service';
-import { CatalogService } from './catalog.service';
-import { RateLimiter } from './rate-limiter.service';
-import { ReportsService } from './reports.service';
-import { ReviewsService } from './reviews.service';
+import { BadgesService } from '../quiz/badges.service';
+import { BoardService } from '../board/board.service';
+import { CatalogService } from '../anime/catalog.service';
+import { RateLimiter } from '../common/rate-limiter.service';
+import { ReportsService } from '../board/reports.service';
+import { ReviewsService } from '../reviews/reviews.service';
 
 @Controller('auth')
 export class AuthController {

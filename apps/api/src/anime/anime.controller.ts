@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import type { AnimeCard, AnimeDetail, AnimeEpisodes, EpisodeDetail, LatestReview, MyReview, Ranking, ScoreSummary } from '@cutlog/contracts';
 import { CatalogService, type Anime } from './catalog.service';
-import { AccountsService } from './accounts.service';
-import { BadgesService } from './badges.service';
-import { RateLimiter } from './rate-limiter.service';
-import { ReviewsService, type ReviewInput } from './reviews.service';
+import { AccountsService } from '../auth/accounts.service';
+import { BadgesService } from '../quiz/badges.service';
+import { RateLimiter } from '../common/rate-limiter.service';
+import { ReviewsService, type ReviewInput } from '../reviews/reviews.service';
 
 const unrated = { average: null, count: 0 };
 

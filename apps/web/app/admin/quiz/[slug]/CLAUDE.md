@@ -1,6 +1,6 @@
 # 퀴즈 만들기 `/admin/quiz/[slug]`
 
-- `page.tsx` 저장된 문제를 불러온다. 없으면 준비된 문제(`apps/api/src/prepared-works.ts`)로 채운다.
+- `page.tsx` 저장된 문제를 불러온다. 없으면 준비된 문제(`apps/api/src/anime/prepared-works.ts`)로 채운다.
 - `quiz-editor.tsx` 문제 5개, 문제마다 정답 1개와 오답 3개
 
 ## 지킬 것

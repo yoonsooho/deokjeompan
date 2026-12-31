@@ -1,8 +1,8 @@
 import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import type { Profile } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
-import { BadgesService } from './badges.service';
-import { BoardService } from './board.service';
+import { BadgesService } from '../quiz/badges.service';
+import { BoardService } from '../board/board.service';
 
 /** 누구나 볼 수 있는 회원 프로필. 로그인 아이디와 내 애니 목록은 내보내지 않는다. */
 @Controller('profiles')

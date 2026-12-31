@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { Account, AccountSession } from '@cutlog/contracts';
-import { CutlogDatabase } from './database';
+import { CutlogDatabase } from '../common/database';
 
 interface AccountRow extends Account {
   password_hash: string;
