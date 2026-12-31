@@ -11,6 +11,7 @@ import { shorten } from '../lib/site.ts';
 import { userPath } from '../lib/user-path.ts';
 import { byeNote, choose, cupSize, currentMatch, fighters, firstLetter, josa, matchLabel, photoPath, pickedFighter, shuffle, startCup, userCupPath } from '../lib/worldcup.ts';
 import { draftProblem, emptySlots, fitSize, readDraft, resizeSlots, saveQuestion, startDraft, writeDraft } from '../lib/worldcup-draft.ts';
+import { defaultTiers, maxTiers, place, placedCount, readTierLink, readTiers, tierLink } from '../lib/tier.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
 
@@ -204,4 +205,44 @@ test('사진과 백업 주소는 우리 화면에서 보낸, 크기를 밝힌 �
   for (const origin of ['https://evil.example', 'null', 'duck.example', undefined]) assert.equal(fromOurSite(request({ ...(origin && { origin }), host: 'duck.example' })), false, String(origin));
   assert.equal(fitsIn(request({ 'content-length': '10' }), 10), true);
   for (const size of ['11', 'x', undefined]) assert.equal(fitsIn(request({ ...(size && { 'content-length': size }) }), 10), false, String(size));
+});
+
+test('티어표는 후보를 한 줄에만 두고, 링크로 보내면 그대로 읽힌다', () => {
+  const ids = Array.from({ length: 128 }, (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`);
+  let tiers = place(place(defaultTiers(), ids[0], 0), ids[1], 0);
+  tiers = place(tiers, ids[0], 2);
+  assert.deepEqual(tiers.map(({ items }) => items), [[ids[1]], [], [ids[0]], [], []]);
+  assert.equal(placedCount(place(tiers, ids[0], null)), 1);
+  const read = (link, known = ids) => {
+    const query = new URL(link, 'http://x').searchParams;
+    const rows = query.getAll('row');
+    return readTierLink({ tier: query.get('tier') ?? undefined, row: rows.length > 1 ? rows : rows[0] }, known);
+  };
+
+  assert.equal(tierLink('a', defaultTiers()), '/worldcups/a/tier');
+  assert.equal(new URL(tierLink('strongest', tiers), 'http://x').searchParams.has('row'), false);
+  assert.deepEqual(read(tierLink('a', tiers)), tiers);
+
+  // 줄을 바꾸고 128개를 모두 넣어도 그대로 읽히고, 메신저에서 잘리지 않을 길이다.
+  const custom = Array.from({ length: maxTiers }, (_, index) => ({ name: `인생 & 최고 ${index}`, color: index, items: ids.filter((_, at) => at % maxTiers === index) }));
+  assert.deepEqual(read(tierLink('a', custom)), custom);
+  assert.ok(tierLink('a', custom).length < 2000);
+
+  // 그사이 없어진 후보는 빼고, 남은 것이 없으면 빈 티어표로 연다.
+  assert.deepEqual(read(tierLink('a', tiers), ids.slice(1))[2].items, []);
+  assert.equal(read(tierLink('a', tiers), ids.slice(5)), null);
+  const code = new URL(tierLink('a', tiers), 'http://x').searchParams.get('tier').slice(0, 5);
+  assert.equal(placedCount(readTierLink({ tier: `${code}${code}.${code}...` }, ids)), 1);
+});
+
+test('잘못된 티어표 링크와 기억은 버린다', () => {
+  const code = new URL(tierLink('a', place(defaultTiers(), 'x', 0)), 'http://x').searchParams.get('tier').slice(0, 5);
+  assert.ok(readTierLink({ tier: `${code}....` }, ['x']));
+  for (const query of [{}, { tier: '' }, { tier: ['a', 'b'] }, { tier: code }, { tier: `${code}.`, row: '0S' }, { tier: `${code}.`, row: ['9S', '0A'] },
+    { tier: `${code}.`, row: ['S', 'A'] }, { tier: `${code}.`, row: ['', ''] }, { tier: `${code}.`, row: [`0${'가'.repeat(11)}`, '0A'] }, { tier: `${code}${'.'.repeat(8)}`, row: Array(9).fill('0S') }]) {
+    assert.equal(readTierLink(query, ['x']), null, JSON.stringify(query));
+  }
+  const good = [{ name: 'S', color: 0, items: ['x', 'x', 'gone'] }, { name: '', color: 1, items: ['x'] }];
+  assert.deepEqual(readTiers(JSON.stringify(good), ['x']).map(({ items }) => items), [['x'], []]);
+  for (const text of [null, '', '{', 'null', '[]', '[null,null]', '[{},{}]', JSON.stringify(good.map((tier) => ({ ...tier, color: 99 })))]) assert.equal(readTiers(text, ['x']), null);
 });

@@ -28,7 +28,7 @@ test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', 
 });
 
 test.describe('휴대폰 크기', () => {
-  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/anime/frieren/quiz', '/quiz', '/quiz/ranking', '/quiz/worldcup', '/quiz/worldcup/results', '/worldcups', '/worldcups?view=mine', '/worldcups/new', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
+  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/anime/frieren/quiz', '/quiz', '/quiz/ranking', '/quiz/worldcup', '/quiz/worldcup/results', '/quiz/worldcup/tier', '/worldcups', '/worldcups?view=mine', '/worldcups/new', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
 
   test('주요 화면이 오류 없이 열리고 옆으로 넘치지 않는다', async ({ join }) => {
     test.slow();
@@ -40,7 +40,7 @@ test.describe('휴대폰 크기', () => {
     const post = `/board/posts/${await writePost(member.token, '가'.repeat(80), 'a'.repeat(300))}`;
     // 빈칸 없이 가장 긴 주제와 이름
     const cup = `/worldcups/${await makeCup(member.token, { title: 'W'.repeat(40), names: Array.from({ length: 16 }, (_, index) => `${String.fromCharCode(65 + index)}${'w'.repeat(19)}`), photos: 1 })}`;
-    for (const path of [...paths, cup, `${cup}/edit`, `${cup}/results`, post, `${post}/edit`, `/users/${encodeURIComponent(member.nickname)}`]) {
+    for (const path of [...paths, cup, `${cup}/edit`, `${cup}/results`, `${cup}/tier`, post, `${post}/edit`, `/users/${encodeURIComponent(member.nickname)}`]) {
       await test.step(path, async () => {
         const response = await page.goto(path);
         expect(response?.status()).toBe(200);
@@ -52,7 +52,7 @@ test.describe('휴대폰 크기', () => {
   });
 
   test('없는 화면은 404로 안내한다', async ({ page }) => {
-    for (const path of ['/anime/none', '/users/없는회원', '/board/posts/none', '/worldcups/none', '/worldcups/none/results', '/worldcups/mine/results', '/worldcups/strongest/results', '/worldcups/%', '/worldcup-photos/%', '/nothing', '/anime/%E0%A4%A', '/users/%ff', '/board/posts/%']) {
+    for (const path of ['/anime/none', '/users/없는회원', '/board/posts/none', '/worldcups/none', '/worldcups/none/results', '/worldcups/none/tier', '/worldcups/mine/results', '/worldcups/strongest/results', '/worldcups/%', '/worldcup-photos/%', '/nothing', '/anime/%E0%A4%A', '/users/%ff', '/board/posts/%']) {
       expect((await page.goto(path))?.status()).toBe(404);
     }
   });

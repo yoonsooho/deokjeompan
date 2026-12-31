@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { Play, RotateCcw } from 'lucide-react';
+import { Play, RotateCcw, Rows3 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorldcupCandidate, WorldcupDetail } from '@cutlog/contracts';
 import { CupGame, type CupEntry } from '../../../components/cup-game';
 import { CupOthers } from '../../../components/cup-others';
 import { CupPicture } from '../../../components/cup-picture';
 import { Duck } from '../../../components/duck';
+import { tierPath } from '../../../lib/tier';
 import { josa, photoPath, shuffle, userCupPath } from '../../../lib/worldcup';
 import { ShareLetter } from '../../quiz/share-letter';
 
@@ -37,6 +38,7 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
         onClick={() => setEntries(shuffle(cup.candidates).map(({ id, name, photoId }) => ({ id, name, image: photoPath(photoId) })))}>
         <Play size={19} aria-hidden="true" /> 시작하기
       </button>
+      <Link className="button button-ghost cup-tier-button" href={tierPath(cup.id)}><Rows3 size={18} aria-hidden="true" /> 티어표 만들기</Link>
       {!cup.hidden && <ShareLetter button="친구에게 보내기" label="친구에게 보낼 글" path={userCupPath(cup.id)} text={`[${cup.title}] 하나만 골라 봐요!`} />}
       {children}
     </section>
@@ -51,6 +53,7 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
       <CupOthers cupId={cup.id} winnerId={winner.id} entries={entries} />
       <div className="quiz-result-actions">
         <button type="button" className="button button-ghost" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> 다시 하기</button>
+        <Link className="button button-ghost" href={tierPath(cup.id)}><Rows3 size={17} aria-hidden="true" /> 티어표 만들기</Link>
         <Link className="button button-ghost" href="/worldcups">다른 월드컵 보기</Link>
         <Link className="button button-ghost" href="/quiz">덕력 테스트 하러 가기</Link>
       </div>

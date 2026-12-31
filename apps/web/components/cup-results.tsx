@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Viewer, WorldcupResults } from '@cutlog/contracts';
 import { Discussion } from '../app/board/discussion';
+import { tierPath } from '../lib/tier';
 import { cupResultsPath, josa } from '../lib/worldcup';
 import type { CupEntry } from './cup-game';
 import { CupRanks } from './cup-ranks';
@@ -26,7 +27,8 @@ export function CupResults({ id, title, playPath, spoiler, hidden = false, entri
           ? <details className="spoiler"><summary>스포일러가 있을 수 있어요. 눌러서 보기</summary>{ranks}</details>
           : ranks}
       </section>
-      <Link className="button button-primary" href={playPath}>{mine ? '다시 하기' : '월드컵 하러 가기'}</Link>
+      <Link className="button button-primary" href={playPath}>{mine ? '다시 하기' : '월드컵 하러 가기'}</Link>{' '}
+      <Link className="button button-ghost" href={tierPath(id)}>티어표 만들기</Link>
     </article>
     <Discussion kind="worldcups" id={id} path={cupResultsPath(id)} comments={results.comments} count={results.commentCount} spoiler={spoiler} viewer={viewer}
       closed={hidden ? '가려진 월드컵에는 댓글을 남길 수 없어요.' : ''} placeholder="왜 그 후보를 뽑았나요? 스포일러는 빼고 적어 주세요." />

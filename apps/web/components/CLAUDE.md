@@ -21,6 +21,8 @@
 - `cup-game.tsx` 둘 중 하나씩 고르기. `/quiz/worldcup`과 `/worldcups/[id]`가 함께 쓰고, 1등이 나온 뒤의 내용은 화면마다 넘긴다. 모양은 `app/quiz/quiz.css`에 있다.
 - `cup-others.tsx` 1등이 나온 뒤 내 선택을 저장하고 모두의 1등을 보여준다. 저장에 실패해도 나머지 결과는 그대로 둔다.
 - `cup-ranks.tsx` 후보별 사람 수. `cup-results.tsx` 결과 화면의 내용. 모양은 `app/worldcups/worldcups.css`에 있다.
+- `tier-board.tsx` 월드컵 후보로 만드는 티어표. 서버에 저장하지 않고 이 탭과 링크(`lib/tier.ts`)에만 담는다. 휴대폰에서는 끌기가 화면 넘기기와 부딪혀서 누르기로 한다.
+- `tier-picture.tsx` 티어표 그림 창. 그림은 `lib/tier-picture.ts`가 브라우저에서 그린다. 다른 사이트의 그림은 우리 주소를 거쳐 받아야 파일로 만들 수 있다.
 - `cup-picture.tsx` 후보 그림. 늦거나 못 받으면 이름 첫 글자를 보여준다. 회원 사진은 얼굴이 잘리지 않게 전체를 보여주고(`whole`), 가려지면 바로 안 보이도록 Next.js의 그림 저장을 쓰지 않는다.
 
 ## 뱃지
