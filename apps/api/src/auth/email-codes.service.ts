@@ -34,12 +34,13 @@ export class EmailCodesService {
   /** 이미 가입한 주소여도 화면에는 똑같이 답한다. 남이 가입 여부를 알아낼 수 없게 메일로만 알려 준다. */
   async send(email: string) {
     const database = this.storage.connection;
+    const code = String(randomInt(1_000_000)).padStart(6, '0');
     if (database.prepare('SELECT 1 FROM accounts WHERE email_hash = ?').get(hash(email))) {
       await this.mail.send(email, '덕점판에 이미 가입한 이메일이에요', '이 이메일로 만든 계정이 이미 있어요. 덕점판에서 로그인해 주세요.\n\n직접 요청하지 않았다면 이 메일은 무시해도 괜찮아요.');
-      return;
+    } else {
+      await this.mail.send(email, '덕점판 인증번호', `인증번호는 ${code} 이에요.\n\n회원가입 화면에 10분 안에 적어 주세요.\n직접 요청하지 않았다면 이 메일은 무시해도 괜찮아요.`);
     }
-    const code = String(randomInt(1_000_000)).padStart(6, '0');
-    await this.mail.send(email, '덕점판 인증번호', `인증번호는 ${code} 이에요.\n\n회원가입 화면에 10분 안에 적어 주세요.\n직접 요청하지 않았다면 이 메일은 무시해도 괜찮아요.`);
+    // 이미 가입한 주소에도 아무도 모르는 번호를 저장한다. 안 하면 번호를 틀렸을 때의 답이 달라져 가입 여부를 알 수 있다.
     const now = Date.now();
     database.prepare('DELETE FROM email_codes WHERE expires_at <= ?').run(now);
     database.prepare(`INSERT INTO email_codes (email_hash, code_hash, expires_at, attempts) VALUES (?, ?, ?, 0)

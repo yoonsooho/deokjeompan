@@ -26,7 +26,8 @@ export default async function Login({ searchParams }: Props) {
         <Duck />
         <h1 id="account-title">{register ? '회원가입' : '로그인'}</h1>
         <p>작품 퀴즈에서 받은 뱃지를 계정에 모아 보세요.</p>
-        <AuthForm register={register} emailRequired={emailRequired} next={next} />
+        {/* 화면을 바꾸면 앞에서 난 오류 안내를 지운다. */}
+        <AuthForm key={String(register)} register={register} emailRequired={emailRequired} next={next} />
         <Link className="subtle-link" href={loginPath(next, !register)}>
           {register ? '이미 계정이 있어요' : '처음이라면 회원가입'}
         </Link>

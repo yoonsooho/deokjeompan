@@ -135,6 +135,14 @@ test('관리자가 백업을 받고, 비밀번호가 다르면 되살리지 않�
   await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 받기' }).click()]);
   await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
+  // 10MB가 넘는 파일도 중간에 잘리지 않고 끝까지 전달된다. (proxy.ts를 지나면 잘린다)
+  const big = await request.post('/admin/backup/restore', {
+    maxRedirects: 0, headers: { origin: new URL(page.url()).origin, cookie: `cutlog_session=${token}` },
+    multipart: { password, file: { name: 'big.duckbackup', mimeType: 'application/octet-stream', buffer: Buffer.alloc(12 * 1024 * 1024, 1) } },
+  });
+  expect(big.status()).toBe(303);
+  expect(decodeURIComponent(big.headers().location).replaceAll('+', ' ')).toContain('비밀번호가 달라요');
+
   // 다른 사이트에서 보낸 요청과 관리자가 아닌 회원은 받을 수 없다.
   for (const [origin, session] of [['https://evil.example', token], [new URL(page.url()).origin, member.token]]) {
     const response = await request.post('/admin/backup', { form: { password }, maxRedirects: 0, headers: { origin, cookie: `cutlog_session=${session}` } });
@@ -158,4 +166,22 @@ test('관리자가 아니거나 너무 큰 파일이면 내용을 받기 전에 
     expect(await announce(path, member.token)).toContain('관리자만');
     expect(await announce(path, admin.token)).toContain('너무 커요');
   }
+});
+
+test('로그인한 뒤 다른 사이트로 가지 않고, 화면을 바꾸면 앞의 오류가 사라진다', async ({ join, page, baseURL }) => {
+  const { username } = await join();
+  await page.goto(`/login?next=${encodeURIComponent('/.//example.com/steal')}`);
+  await page.getByLabel('아이디').fill(username);
+  await page.getByLabel('비밀번호').fill('wrong-password');
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page.getByText('아이디 또는 비밀번호를 확인해 주세요.')).toBeVisible();
+  await page.getByRole('link', { name: '처음이라면 회원가입' }).click();
+  await expect(page.getByRole('heading', { name: '회원가입' })).toBeVisible();
+  await expect(page.getByText('아이디 또는 비밀번호를 확인해 주세요.')).toHaveCount(0);
+  await page.getByRole('link', { name: '이미 계정이 있어요' }).click();
+  await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible();
+  await page.getByLabel('아이디').fill(username);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL(`${baseURL}/me`);
 });

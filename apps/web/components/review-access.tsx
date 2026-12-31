@@ -10,9 +10,10 @@ export async function ReviewAccess({ slug, hasQuiz, episode = null }: { slug: st
   const next = reviewPath(slug, episode);
   const badge = account && (await getMyBadges()).find((item) => item.animeSlug === slug);
   // 퀴즈가 없는 작품(AniList에서 가져온 작품)은 로그인만 하면 바로 쓸 수 있다.
-  const canReview = account && (badge || !hasQuiz);
-  const headers = canReview ? await sessionAuthorization() : null;
+  // 퀴즈가 생기기 전에 쓴 내 리뷰도 고치고 지울 수 있다.
+  const headers = account ? await sessionAuthorization() : null;
   const existing = headers ? await getMyReview(slug, episode, headers) : null;
+  const canReview = account && (badge || !hasQuiz || existing);
 
   return <section id="review" aria-labelledby="review-title">
     {account && canReview ? <ReviewForm slug={slug} episode={episode} nickname={account.nickname} badge={badge || null} existing={existing} /> :

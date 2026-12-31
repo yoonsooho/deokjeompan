@@ -50,7 +50,7 @@ test.describe('휴대폰 크기', () => {
   });
 
   test('없는 화면은 404로 안내한다', async ({ page }) => {
-    for (const path of ['/anime/none', '/users/없는회원', '/board/posts/none', '/nothing']) {
+    for (const path of ['/anime/none', '/users/없는회원', '/board/posts/none', '/nothing', '/anime/%E0%A4%A', '/users/%ff', '/board/posts/%']) {
       expect((await page.goto(path))?.status()).toBe(404);
     }
   });

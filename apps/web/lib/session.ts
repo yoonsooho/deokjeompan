@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, WatchEntry } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -70,3 +70,12 @@ export const getBoardItem = cache(async (kind: string, id: string): Promise<Boar
   if (!response.ok) throw new Error(`Unable to load board item (${response.status})`);
   return response.json() as Promise<BoardDetail>;
 });
+
+/** 리뷰에 좋아요를 누른 회원. 로그인하지 않았거나 그 사이 리뷰가 지워졌으면 null */
+export async function getReviewLikers(id: string): Promise<ReviewLikers | null> {
+  const headers = await sessionAuthorization();
+  const response = headers && await api(`/board/reviews/${encodeURIComponent(id)}/likes`, { headers });
+  if (!response || response.status === 401 || response.status === 404) return null;
+  if (!response.ok) throw new Error(`Unable to load likers (${response.status})`);
+  return response.json() as Promise<ReviewLikers>;
+}

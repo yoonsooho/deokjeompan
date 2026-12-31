@@ -48,6 +48,11 @@ test('이미 가입한 이메일인지는 메일 주인만 알 수 있고, 탈�
   const { token } = (await join('reader', 'reader@example.com', await code('reader@example.com'))).body;
   const [known, unknown] = [await send('reader@example.com'), await send('new@example.com')];
   assert.deepEqual(known, unknown);
+  // 받은 번호를 틀려도, 여러 번 틀려도 답이 같아야 한다.
+  for (let count = 0; count < 6; count++) {
+    const [first, second] = [await join('spy', 'reader@example.com', '12345x'), await join('spy', 'new@example.com', '12345x')];
+    assert.deepEqual(first, second, `${count + 1}번째`);
+  }
   assert.match(smtp.messages.at(-2).text, /이미/);
   assert.equal(/\d{6}/.test(smtp.messages.at(-2).text), false);
 

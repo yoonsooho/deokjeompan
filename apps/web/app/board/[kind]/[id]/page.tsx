@@ -10,7 +10,7 @@ import { koreanTime } from '../../../../lib/date';
 import { loginPath } from '../../../../lib/return-path';
 import { userPath } from '../../../../lib/user-path';
 import { shareCard } from '../../../../lib/site';
-import { getBoardItem, getViewer } from '../../../../lib/session';
+import { getBoardItem, getReviewLikers, getViewer } from '../../../../lib/session';
 import { CommentForm, DeleteButton, LikeButton, ReplyButton, ReportButton } from '../../forms';
 import '../../board.css';
 
@@ -39,6 +39,7 @@ export default async function BoardItemPage({ params }: Props) {
   const { item, comments } = detail;
   const review = item.kind === 'reviews' ? item : null;
   const path = `/board/${item.kind}/${item.id}`;
+  const likers = review && viewer && review.likeCount > 0 ? await getReviewLikers(review.id) : null;
   const time = review ? review.updatedAt : item.kind === 'posts' ? item.createdAt : '';
   const renderComment = (comment: BoardComment, reply = false) => <li key={comment.id}>
     {comment.deleted ? <p className="comment-deleted">삭제된 댓글이에요.</p> : <>
@@ -79,6 +80,12 @@ export default async function BoardItemPage({ params }: Props) {
           {viewer && viewer.nickname !== item.nickname && <ReportButton kind={item.kind} id={item.id} />}
           {detail.canDelete && <DeleteButton target="post" id={item.id} />}
         </div>
+        {review && !viewer && review.likeCount > 0 && <p className="likers"><Link className="subtle-link" href={loginPath(path)}>로그인하고 좋아요 누른 사람 보기</Link></p>}
+        {likers && likers.total > 0 && <details className="likers">
+          <summary>좋아요 누른 사람 보기</summary>
+          <ul>{likers.nicknames.map((nickname) => <li key={nickname}><Link className="user-link" href={userPath(nickname)}>{nickname}</Link></li>)}</ul>
+          {likers.total > likers.nicknames.length && <p>외 {likers.total - likers.nicknames.length}명이 더 있어요.</p>}
+        </details>}
       </article>
       <section className="board-discussion" aria-labelledby="comments-title">
         <h2 id="comments-title"><MessageCircle size={21} aria-hidden="true" /> 댓글 {item.commentCount}</h2>
