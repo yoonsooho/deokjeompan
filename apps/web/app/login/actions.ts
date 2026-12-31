@@ -8,6 +8,27 @@ import { api } from '../../lib/api';
 import { internalPath } from '../../lib/return-path';
 import { sessionAuthorization, sessionCookie } from '../../lib/session';
 
+/** 앞단의 Caddy가 적어 준 접속 주소. API가 무차별 시도와 메일 도배를 막을 때 쓴다. */
+async function clientAddress() {
+  return (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+}
+
+/** 인증번호를 메일로 보낸다. 성공하면 빈 문자열, 아니면 화면에 보여줄 안내 */
+export async function sendEmailCode(email: string): Promise<string> {
+  try {
+    const response = await api('/auth/email-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-IP': await clientAddress() },
+      // 메일 서버의 답을 기다리느라 다른 요청보다 오래 걸린다.
+      body: JSON.stringify({ email }), signal: AbortSignal.timeout(20_000),
+    });
+    if (response.ok) return '';
+    const error = await response.json().catch(() => null) as { message?: string } | null;
+    return error?.message ?? '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+  } catch {
+    return '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+}
+
 export async function authenticate(
   mode: 'login' | 'register',
   next: string,
@@ -22,14 +43,12 @@ export async function authenticate(
     return '입력한 아이디, 비밀번호, 닉네임을 확인해 주세요.';
   }
 
-  // 앞단의 Caddy가 적어 준 접속 주소. API가 무차별 로그인 시도를 막을 때 쓴다.
-  const client = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
   let session: AccountSession;
   try {
     const response = await api(mode === 'register' ? '/auth/register' : '/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Client-IP': client },
-      body: JSON.stringify({ username, password, nickname }),
+      headers: { 'Content-Type': 'application/json', 'X-Client-IP': await clientAddress() },
+      body: JSON.stringify({ username, password, nickname, email: form.get('email'), code: form.get('code') }),
     });
     if (response.status >= 500) return '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
     if (!response.ok) {

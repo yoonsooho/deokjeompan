@@ -18,12 +18,14 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     { command: 'node e2e/fake-anilist.mjs', url: anilist, reuseExistingServer: false },
+    { command: 'node test/fake-smtp.mjs', url: 'http://127.0.0.1:4203', reuseExistingServer: false },
     {
       command: 'node apps/api/dist/main.js',
       url: `${api}/health`,
       reuseExistingServer: false,
       env: {
         PORT: '4200', API_HOST: '127.0.0.1', ANILIST_URL: anilist, ANILIST_AUTO_IMPORT: '0',
+        SMTP_URL: 'smtp://127.0.0.1:4202', MAIL_FROM: 'duck@example.com',
         ADMIN_USERNAMES: 'e2e_admin', DATABASE_PATH: join(tmpdir(), `deokjeompan-e2e-${Date.now()}`, 'test.sqlite'),
       },
     },

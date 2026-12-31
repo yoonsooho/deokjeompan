@@ -48,7 +48,8 @@ function toAccount({ id, username, nickname }: Account): Account {
 export class AccountsService {
   constructor(private readonly storage: CutlogDatabase) {}
 
-  async register(value: unknown): Promise<AccountSession> {
+  /** emailHash는 인증을 마친 이메일의 해시. 이메일 인증을 쓰지 않으면 null */
+  async register(value: unknown, emailHash: string | null = null): Promise<AccountSession> {
     const { username, password, nickname } = credentials(value);
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
       throw new BadRequestException('아이디는 영문, 숫자, 밑줄로 3~24자 입력해 주세요.');
@@ -66,9 +67,12 @@ export class AccountsService {
     database.exec('BEGIN IMMEDIATE');
     try {
       const inserted = database.prepare(`
-        INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt)
-        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id
-      `).get(id, username, nickname, nickname.toLowerCase(), hash.toString('hex'), salt.toString('hex'));
+        INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt, email_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id
+      `).get(id, username, nickname, nickname.toLowerCase(), hash.toString('hex'), salt.toString('hex'), emailHash);
+      if (!inserted && emailHash && database.prepare('SELECT 1 FROM accounts WHERE email_hash = ?').get(emailHash)) {
+        throw new ConflictException('이미 가입한 이메일이에요. 로그인해 주세요.');
+      }
       if (!inserted) throw new ConflictException('이미 사용 중인 아이디 또는 닉네임이에요.');
 
       const session = this.createSession({ id, username, nickname });

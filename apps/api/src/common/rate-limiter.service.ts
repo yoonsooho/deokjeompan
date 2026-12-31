@@ -8,6 +8,12 @@ export const limits = {
   loginFailure: { max: 10, window: 15 * minute },
   /** 같은 곳에서 여러 아이디로 로그인 실패 */
   loginFailureByClient: { max: 50, window: 15 * minute },
+  /** 같은 곳에서 인증번호 받기 */
+  emailCode: { max: 10, window: 60 * minute },
+  /** 같은 이메일 주소로 인증번호 보내기. 남의 메일함을 채우지 못하게 한다. */
+  emailCodeByAddress: { max: 3, window: 10 * minute },
+  /** 하루에 보내는 메일 전체. Gmail은 하루 500통쯤에서 막히므로 여유를 둔다. */
+  emailCodeShared: { max: 400, window: 24 * 60 * minute },
   register: { max: 10, window: 60 * minute },
   rename: { max: 3, window: 24 * 60 * minute },
   review: { max: 30, window: 5 * minute },

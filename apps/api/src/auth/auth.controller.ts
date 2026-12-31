@@ -1,9 +1,10 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
-import type { Viewer } from '@cutlog/contracts';
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, NotFoundException, Post } from '@nestjs/common';
+import type { SignupOptions, Viewer } from '@cutlog/contracts';
 import { AccountsService } from './accounts.service';
 import { BadgesService } from '../quiz/badges.service';
 import { BoardService } from '../board/board.service';
 import { CatalogService } from '../anime/catalog.service';
+import { EmailCodesService, parseEmail } from './email-codes.service';
 import { RateLimiter } from '../common/rate-limiter.service';
 import { ReportsService } from '../board/reports.service';
 import { ReviewsService } from '../reviews/reviews.service';
@@ -18,12 +19,34 @@ export class AuthController {
     private readonly reviews: ReviewsService,
     private readonly catalog: CatalogService,
     private readonly reports: ReportsService,
+    private readonly emailCodes: EmailCodesService,
   ) {}
+
+  /** 가입 화면에 이메일 칸을 보여줄지 */
+  @Get('signup')
+  signup(): SignupOptions {
+    return { emailRequired: this.emailCodes.required };
+  }
+
+  @Post('email-code')
+  @HttpCode(204)
+  async emailCode(@Body() value: unknown, @Headers('x-client-ip') client = 'unknown') {
+    if (!this.emailCodes.required) throw new NotFoundException('이메일 인증을 쓰지 않아요.');
+    const email = parseEmail(value);
+    this.limiter.check('emailCodeByAddress', email);
+    this.limiter.check('emailCodeShared', 'all');
+    this.limiter.use('emailCode', client);
+    this.limiter.record('emailCodeByAddress', email);
+    this.limiter.record('emailCodeShared', 'all');
+    await this.emailCodes.send(email);
+  }
 
   @Post('register')
   async register(@Body() value: unknown, @Headers('x-client-ip') client = 'unknown') {
     this.limiter.check('register', client);
-    const session = await this.accounts.register(value);
+    const emailHash = this.emailCodes.required ? this.emailCodes.verify(value) : null;
+    const session = await this.accounts.register(value, emailHash);
+    if (emailHash) this.emailCodes.remove(emailHash);
     this.limiter.record('register', client);
     return session;
   }

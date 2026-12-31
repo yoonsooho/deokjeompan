@@ -76,6 +76,11 @@ export interface Account {
   nickname: string;
 }
 
+export interface SignupOptions {
+  /** 가입할 때 이메일 인증번호가 필요한지 */
+  emailRequired: boolean;
+}
+
 export interface AccountSession {
   account: Account;
   token: string;

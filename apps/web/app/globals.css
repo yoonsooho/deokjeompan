@@ -253,6 +253,8 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 .checkbox { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: .94rem; cursor: pointer; }
 .checkbox input { width: 20px; height: 20px; accent-color: var(--accent); }
 .save-button { width: 100%; }
+.email-check .button { margin-top: 10px; }
+.email-check .form-help { overflow-wrap: anywhere; }
 .review-actions { display: flex; gap: 10px; }
 .review-actions .save-button { flex: 1; width: auto; }
 .delete-button { flex: none; }
