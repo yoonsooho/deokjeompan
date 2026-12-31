@@ -6,7 +6,10 @@ import { CutlogDatabase } from '../common/database';
 import { accounts, reports, worldcupCandidates, worldcupPhotos, worldcupPicks, worldcups } from '../common/schema';
 
 const pageSize = 12;
+const changed = () => new BadRequestException('후보가 바뀌었어요. 화면을 새로 열고 다시 고쳐 주세요.');
+
 const maxPerAccount = 10;
+const sizes: WorldcupSize[] = [4, 8, 16, 32, 64, 128];
 
 export const hiddenMessage = '관리자가 확인하고 가린 월드컵이에요.';
 
@@ -59,6 +62,7 @@ export class WorldcupsService {
   update(id: string, accountId: string, draft: WorldcupDraft) {
     this.db.transaction((tx) => {
       const known = tx.select({ id: worldcupCandidates.id }).from(worldcupCandidates).where(eq(worldcupCandidates.worldcupId, id)).all().map((row) => row.id);
+      if (draft.seen && known.some((candidate) => !draft.seen!.includes(candidate))) throw changed();
       // 후보를 지우면 붙은 사진도 지워지므로 먼저 떼어 두고, 다시 붙지 않은 것만 마지막에 지운다.
       const attached = tx.select({ id: worldcupPhotos.id }).from(worldcupPhotos).where(inArray(worldcupPhotos.candidateId, known)).all().map((row) => row.id);
       tx.update(worldcupPhotos).set({ candidateId: null }).where(inArray(worldcupPhotos.id, attached)).run();
@@ -117,7 +121,7 @@ export class WorldcupsService {
     return rows.map(({ hiddenAt, ...row }) => {
       const candidates = all.filter((candidate) => candidate.worldcupId === row.id).map(({ id, name, photoId }) => ({ id, name, photoId }));
       return {
-        ...row, candidates, size: candidates.length as WorldcupSize, hidden: hiddenAt !== null,
+        ...row, candidates, size: sizes.find((size) => size >= candidates.length) ?? 128, candidateCount: candidates.length, hidden: hiddenAt !== null,
         preview: row.spoiler ? [] : candidates.slice(0, 2),
       };
     });
@@ -128,7 +132,7 @@ export class WorldcupsService {
 function saveCandidates(tx: Transaction, worldcupId: string, accountId: string, candidates: WorldcupDraft['candidates'], known = new Set<string>()) {
   candidates.forEach(({ id: oldId, name, photoId }, position) => {
     // 한 번 쓴 id는 빼서, 같은 후보를 두 번 보낸 것도 거절한다.
-    if (oldId !== undefined && !known.delete(oldId)) throw new BadRequestException('후보가 바뀌었어요. 화면을 새로 열고 다시 고쳐 주세요.');
+    if (oldId !== undefined && !known.delete(oldId)) throw changed();
     const id = oldId ?? randomUUID();
     tx.insert(worldcupCandidates).values({ id, worldcupId, position, name }).run();
     if (photoId === null) return;

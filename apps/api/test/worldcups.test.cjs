@@ -27,7 +27,7 @@ test('규칙 1·2·3: 로그인해야 만들고, 주제와 이름과 인원이 �
   };
   const wrong = [
     {}, [], worldcupDraft({ title: ' 가 ' }), worldcupDraft({ title: '가'.repeat(41) }), worldcupDraft({ title: '\u3164\u3164\u3164' }), worldcupDraft({ title: '두\n줄' }),
-    ...[0, 7, 9, 15, 17].map((size) => worldcupDraft({ size })),
+    ...[0, 2, 129].map((size) => worldcupDraft({ size })),
     named('  '), named('가'.repeat(21)), named(' 후보 2 '), named(3), { ...worldcupDraft(), candidates: 'x' }, { ...worldcupDraft(), candidates: Array(8).fill(null) },
     { ...worldcupDraft(), spoiler: 'yes' }, { ...worldcupDraft(), title: 12 },
   ];
@@ -54,6 +54,31 @@ test('규칙 1·2·3: 로그인해야 만들고, 주제와 이름과 인원이 �
   assert.deepEqual([detail.title, detail.size, detail.candidates.length, detail.candidates[0].name, detail.nickname], ['가'.repeat(40), 16, 16, '나'.repeat(20), '만든이']);
   assert.deepEqual(detail.candidates.slice(1).map(({ name }) => name), draft.candidates.slice(1).map(({ name }) => name), '적은 순서대로다');
   assert.equal((await make(worldcupDraft({ title: '가나' }))).status, 201);
+});
+
+test('후보는 3개부터 128개까지 넣고, 모두 들어가는 가장 작은 강이 된다', async (t) => {
+  const { call, register } = await startApi(t);
+  const maker = await register('maker', '만든이');
+  for (const [count, size] of [[3, 4], [13, 16], [128, 128]]) {
+    const { status, body } = await call('POST', '/worldcups', maker, worldcupDraft({ size: count }));
+    assert.equal(status, 201);
+    const detail = (await call('GET', `/worldcups/${body.id}`)).body;
+    assert.deepEqual([detail.size, detail.candidateCount, detail.candidates.length], [size, count, count]);
+    // 후보를 하나 빼도 남은 후보의 id는 그대로다.
+    if (count === 13) {
+      const candidates = detail.candidates.slice(1);
+      assert.equal((await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates })).status, 204);
+      const after = (await call('GET', `/worldcups/${body.id}`)).body;
+      assert.deepEqual([after.size, after.candidateCount, after.candidates], [16, 12, candidates]);
+      // 다른 탭에서 넣은 후보를 모르고 저장하면, 그 후보와 표가 조용히 사라지지 않게 거절한다.
+      const seen = candidates.slice(1).map(({ id }) => id);
+      const late = await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates: candidates.slice(1), seen });
+      assert.equal(late.status, 400);
+      assert.match(late.body.message, /후보가 바뀌었어요/);
+      assert.equal((await call('GET', `/worldcups/${body.id}`)).body.candidateCount, 12);
+      assert.equal((await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates, seen: [candidates[0].id, ...seen] })).status, 204);
+    }
+  }
 });
 
 test('규칙 4: 한꺼번에 보내도 24시간에 5개, 모두 10개까지만 만든다', async (t) => {

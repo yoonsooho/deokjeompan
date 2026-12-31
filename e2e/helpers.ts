@@ -107,7 +107,11 @@ export async function writePost(token: string, title: string, body = '테스트 
 /** 남은 대결에서 모두 왼쪽을 고르고 1등의 이름을 돌려준다. */
 export async function finishCup(page: Page, size = 16, winnerTitle = '내가 뽑은 최강자는') {
   const labels: string[] = [];
-  for (let round = size; round > 2; round /= 2) labels.push(...Array.from({ length: round / 2 }, (_, index) => `${round}강 ${index + 1}/${round / 2}`));
+  // 후보가 홀수면 하나는 쉬고 다음 판에 나온다.
+  for (let count = size; count > 2; count = Math.ceil(count / 2)) {
+    const [name, matches] = [2 ** Math.ceil(Math.log2(count)), Math.floor(count / 2)];
+    labels.push(...Array.from({ length: matches }, (_, index) => `${name}강 ${index + 1}/${matches}`));
+  }
   let name = '';
   for (const label of [...labels, '결승']) {
     await expect(page.getByRole('status')).toHaveText(label);
@@ -132,11 +136,23 @@ export async function uploadPhoto(token: string): Promise<string> {
   return (await response.json() as { id: string }).id;
 }
 
-export const cupNames = (size: number) => Array.from({ length: size }, (_, index) => `${'가나다라마바사아자차카타파하거너'[index]}후보`);
+export const cupNames = (size: number) => Array.from({ length: size }, (_, index) => `${'가나다라마바사아자차카타파하거너'[index] ?? index + 1}후보`);
 
 /** API로 월드컵을 만든다. 앞에서부터 photos명에게 사진을 붙인다. */
 export async function makeCup(token: string, { title = `월드컵 ${uniqueId()}`, names = cupNames(8), spoiler = false, photos = 0 } = {}): Promise<string> {
   const candidates: WorldcupDraft['candidates'] = [];
   for (const [index, name] of names.entries()) candidates.push({ name, photoId: index < photos ? await uploadPhoto(token) : null });
   return (await call('POST', '/worldcups', token, { title, spoiler, candidates })).id;
+}
+
+/** 두 번 누르기가 창에 닿지 않게, 창은 열리고 잠깐 누름을 받지 않는다. (components/modal.tsx) */
+export const modalDelay = 550;
+
+/** 확인창에서 누를 버튼을 고른다. */
+export async function answer(page: Page, button: string) {
+  const choice = page.getByRole('dialog').getByRole('button', { name: button, exact: true });
+  await expect(choice).toBeVisible();
+  await page.waitForTimeout(modalDelay);
+  await choice.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import type { QuizDraft, QuizDraftQuestion } from '@cutlog/contracts';
 import { removeQuiz, saveQuiz, type AdminState } from '../../actions';
+import { ask } from '../../../../components/confirm';
 
 const empty = (): QuizDraftQuestion => ({ prompt: '', answer: '', wrong: ['', '', ''] });
 
@@ -43,8 +44,8 @@ export function QuizEditor({ draft }: { draft: QuizDraft }) {
       <p className={`form-status ${state?.status ?? ''}`} role="status">{state?.message}</p>
       <div className="review-actions">
         <button className="button button-primary save-button" type="submit">{pending ? '저장 중…' : '퀴즈 저장하기'}</button>
-        {canDelete && <button className="button button-ghost" type="button" onClick={() => {
-          if (!window.confirm('이 작품의 퀴즈를 없앨까요? 사람들이 이미 받은 뱃지는 남아요.')) return;
+        {canDelete && <button className="button button-ghost" type="button" onClick={async () => {
+          if (!await ask('이 작품의 퀴즈를 없앨까요?', { body: '사람들이 이미 받은 뱃지는 남아요.', ok: '퀴즈 없애기' })) return;
           startTransition(async () => {
             const result = await removeQuiz(draft.slug);
             setState(result);

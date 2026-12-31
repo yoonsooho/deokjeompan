@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useTransition } from 'react';
 import type { Report } from '@cutlog/contracts';
-import { discussionPath, userCupPath } from '../../lib/worldcup';
+import { discussionPath, josa, userCupPath } from '../../lib/worldcup';
 import { closeReport, hideWorldcup } from './actions';
+import { ask, tell } from '../../components/confirm';
 
 const labels = { reviews: '리뷰', posts: '자유글', comments: '댓글', worldcups: '월드컵' };
 
@@ -14,10 +15,10 @@ export function ReportRow({ report }: { report: Report }) {
   const worldcup = report.kind === 'worldcups';
   const run = (work: () => Promise<string>) => startTransition(async () => {
     const error = await work();
-    if (error) window.alert(error);
+    if (error) void tell(error);
   });
-  function close(remove: boolean) {
-    if (remove && !window.confirm(`이 ${label}을 지울까요? 되돌릴 수 없어요.`)) return;
+  async function close(remove: boolean) {
+    if (remove && !await ask(`이 ${josa(label, '을', '를')} 지울까요?`, { body: '되돌릴 수 없어요.', ok: '지우기' })) return;
     run(() => closeReport(report.kind, report.id, remove));
   }
   return <li className="admin-result report-row">

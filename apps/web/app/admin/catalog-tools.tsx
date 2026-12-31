@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import type { AnilistCandidate, CatalogEntrySummary } from '@cutlog/contracts';
 import { importMany, removeAnime, renameAnime, type AdminState } from './actions';
+import { ask } from '../../components/confirm';
+import { josa } from '../../lib/worldcup';
 
 /** 여러 작품을 골라 한꺼번에 가져오기 */
 export function BulkImport({ items }: { items: AnilistCandidate[] }) {
@@ -63,8 +65,8 @@ export function CatalogRow({ anime }: { anime: CatalogEntrySummary }) {
     </form>
     <Link className="subtle-link" href={`/admin/quiz/${anime.slug}`}>{anime.hasQuiz ? '퀴즈 고치기' : '퀴즈 만들기'}</Link>
     <Link className="subtle-link" href={`/anime/${anime.slug}`}>보기</Link>
-    {anime.canDelete && <button className="text-button" type="button" disabled={pending} aria-label={`${anime.title} 지우기`} onClick={() => {
-      if (window.confirm(`${anime.title}을(를) 덕점판에서 지울까요?`)) startTransition(async () => setState(await removeAnime(anime.slug)));
+    {anime.canDelete && <button className="text-button" type="button" disabled={pending} aria-label={`${anime.title} 지우기`} onClick={async () => {
+      if (await ask(`${josa(anime.title, '을', '를')} 덕점판에서 지울까요?`, { ok: '지우기' })) startTransition(async () => setState(await removeAnime(anime.slug)));
     }}><Trash2 size={16} aria-hidden="true" /> 지우기</button>}
   </li>;
 }

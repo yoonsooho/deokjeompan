@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { WorldcupDetail } from '@cutlog/contracts';
-import { call, cupNames, expect, finishCup, makeCup, password, photoFile, test, uniqueId } from './helpers';
+import { answer, call, cupNames, expect, finishCup, makeCup, modalDelay, password, photoFile, test, uniqueId } from './helpers';
 
 const winnerTitle = '내가 뽑은 1등은';
 const nameField = (page: Page, number: number) => page.getByLabel(`${number}번 이름`, { exact: true });
-const sizeChoice = (page: Page, size: 8 | 16) => page.getByRole('radio', { name: `${size}개`, exact: true });
+const sizeChoice = (page: Page, size: number) => page.getByRole('radio', { name: `${size}강`, exact: true });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 async function fillNames(page: Page, names: string[]) {
@@ -38,11 +38,13 @@ test('월드컵을 만들어 보내면 친구가 가입 없이 하고, 결과를
   await page.getByLabel('사진 여러 장 고르기').setInputFiles([photoFile, photoFile]);
   await expect(page.locator('.cup-slot-picture img')).toHaveCount(2);
 
-  // 빠진 칸으로 가서 알려 준다.
+  // 사진만 있고 이름이 빠진 칸으로 가서 알려 준다.
   await fillNames(page, names.slice(0, 7));
+  await nameField(page, 2).fill('');
   await page.getByRole('button', { name: '만들기', exact: true }).click();
-  await expect(page.getByText('8번 이름을 적어 주세요.')).toBeVisible();
-  await expect(nameField(page, 8)).toBeFocused();
+  await expect(page.getByText('2번 이름을 적어 주세요.')).toBeVisible();
+  await expect(nameField(page, 2)).toBeFocused();
+  await nameField(page, 2).fill(names[1]);
   await nameField(page, 8).fill(names[0]);
   await page.getByRole('button', { name: '만들기', exact: true }).click();
   await expect(page.getByText('1번과 이름이 같아요.')).toBeVisible();
@@ -184,14 +186,18 @@ test('16명에서 8명으로 줄일 때 뒤 칸에 내용이 있으면 먼저 �
   await page.goto('/worldcups/new');
   await sizeChoice(page, 16).click();
   await nameField(page, 16).fill('마지막 후보');
-  page.once('dialog', (dialog) => dialog.dismiss());
   await sizeChoice(page, 8).click();
+  // 창 밖을 눌러도 취소다.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(modalDelay);
+  await page.mouse.click(3, 3);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(nameField(page, 16)).toHaveValue('마지막 후보');
   await expect(sizeChoice(page, 16)).toBeChecked();
-  page.once('dialog', (dialog) => dialog.accept());
   await sizeChoice(page, 8).click();
+  await answer(page, '지우기');
   await expect(nameField(page, 16)).toHaveCount(0);
-  // 빈 칸만 없어질 때는 묻지 않는다. 물으면 대화창이 저절로 취소되어 16명으로 남는다.
+  // 빈 칸만 없어질 때는 묻지 않는다.
   await sizeChoice(page, 16).click();
   await expect(nameField(page, 16)).toBeVisible();
   await sizeChoice(page, 8).click();
@@ -223,8 +229,8 @@ test('이름을 고쳐도 전에 보낸 결과 링크가 되고, 지우면 없�
   await expect(other.page.getByRole('button', { name: '신고' })).toBeVisible();
   await expect(other.page.getByRole('button', { name: '지우기' })).toHaveCount(0);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '지우기' }).click();
+  await answer(page, '지우기');
   await expect(page).toHaveURL('/worldcups?view=mine');
   expect((await guest.goto(link))?.status()).toBe(404);
   await expect(guest.getByRole('heading', { name: '지워졌거나 없는 월드컵이에요.' })).toBeVisible();
@@ -255,7 +261,6 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   // Next.js의 그림 줄이기를 거치면 서버에 따로 저장돼서, 가리거나 지운 뒤에도 남에게 보인다.
   expect((await guest.request.get(`/_next/image?url=${encodeURIComponent(photo)}&w=640&q=75`)).status()).toBe(400);
 
-  admin.page.on('dialog', (dialog) => dialog.accept());
   await admin.page.goto('/admin?view=reports');
   const row = admin.page.locator('.report-row', { hasText: title });
   await expect(row).toContainText('신고 3번');
@@ -293,6 +298,7 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   await admin.page.reload();
   await expect(row).toContainText('남아 있는 신고는 없어요');
   await row.getByRole('button', { name: '내용 지우기' }).click();
+  await answer(admin.page, '지우기');
   await expect(row).toHaveCount(0);
   expect((await guest.goto(path))?.status()).toBe(404);
 
@@ -311,7 +317,7 @@ test('목록에는 덕점판 월드컵이 늘 있고, 스포일러가 있으면 
   await page.goto('/worldcups?view=mine');
   await expect(page.locator('.cup-row')).toHaveCount(2);
   const card = page.locator('.cup-row', { hasText: open });
-  await expect(card).toContainText('후보 8개');
+  await expect(card).toContainText('8강');
   await expect(card).toContainText(nickname);
   await expect(card.locator('img')).toHaveCount(1);
   await expect(page.locator('.cup-row', { hasText: secret }).locator('img')).toHaveCount(0);
@@ -378,11 +384,79 @@ test('올린 사진을 누르면 크게 보고, 닫아도 적던 것이 그대�
   await page.keyboard.press('Escape');
   await expect(zoom).toHaveCount(0);
   await picture.click();
+  await page.waitForTimeout(modalDelay);
   await page.mouse.click(3, 3);
   await expect(zoom).toHaveCount(0);
   await picture.click();
+  await page.waitForTimeout(modalDelay);
   await zoom.getByRole('button', { name: '닫기' }).click();
   await expect(zoom).toHaveCount(0);
   await expect(nameField(page, 1)).toHaveValue('프리렌');
   await expect(page).toHaveURL('/worldcups/new');
+});
+
+test('다 못 채우면 부전승을 알리고 만들고, 고칠 때 빈 칸이 이어진다', async ({ page: friend, join }) => {
+  const { page } = await join();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const title = `부전승 ${uniqueId()}`;
+  await page.goto('/worldcups/new');
+  await expect(page.getByText('아직 적은 후보가 없어요.')).toBeVisible();
+  await page.getByLabel('무엇을 뽑을까요?').fill(title);
+  await sizeChoice(page, 4).click();
+  await sizeChoice(page, 8).click();
+  await fillNames(page, cupNames(2));
+  const make = page.getByRole('button', { name: '만들기', exact: true });
+  await make.click();
+  await expect(page.getByText('후보를 3개 이상 적어 주세요.')).toBeVisible();
+  await expect(nameField(page, 3)).toBeFocused();
+
+  // 가운데를 비워도 된다.
+  for (const at of [4, 5, 6]) await nameField(page, at).fill(cupNames(8)[at]);
+  await expect(page.getByText('지금 5개를 적었어요.')).toBeVisible();
+  // 두 번 눌러도 창이 바로 닫히지 않는다.
+  await make.dblclick();
+  await expect(page.getByRole('dialog')).toContainText('부전승을 넣어 만들까요?');
+  await expect(page.getByRole('dialog')).toContainText('후보가 5개라 8강을 다 채우지 못했어요.');
+  await answer(page, '더 채우기');
+  await expect(nameField(page, 3)).toBeFocused();
+  await expect(nameField(page, 6)).toHaveValue(cupNames(8)[6]);
+  await make.click();
+  await answer(page, '이대로 만들기');
+  await expect(page.getByText('8강 · 4번 골라요')).toBeVisible();
+
+  await friend.goto(page.url());
+  await friend.getByRole('button', { name: '시작하기' }).click();
+  await expect(friend.getByText('후보 하나는 부전승이라 4강에서 나와요.')).toBeVisible();
+  await finishCup(friend, 5, winnerTitle);
+  await friend.goto('/worldcups');
+  await expect(friend.locator('.cup-row', { hasText: title })).toContainText('8강 · 후보 5개');
+
+  // 이름만 고치면 묻지 않고, 후보를 비우면 표가 사라진다고 알린다.
+  const edit = `${page.url()}/edit`;
+  await page.goto(edit);
+  await expect(sizeChoice(page, 8)).toBeChecked();
+  await expect(nameField(page, 6)).toHaveValue('');
+  await nameField(page, 1).fill('고친이름');
+  const save = page.getByRole('button', { name: '고치기', exact: true });
+  await save.click();
+  await expect(page).not.toHaveURL(edit);
+  await page.goto(edit);
+  await nameField(page, 1).fill('');
+  await save.click();
+  await expect(page.getByRole('dialog')).toContainText('후보 1개를 뺄까요?');
+  await answer(page, '이대로 고치기');
+  await expect(page.getByText('4강 · 3번 골라요')).toBeVisible();
+});
+
+test('128강도 만들고, 사진은 나눠 넣으라고 알려 준다', async ({ join }) => {
+  const { page, token } = await join();
+  await page.goto('/worldcups/new');
+  await sizeChoice(page, 128).click();
+  await expect(page.getByText('사진은 하루에 100장까지 올릴 수 있어요.')).toBeVisible();
+  await expect(nameField(page, 128)).toBeVisible();
+  const id = await makeCup(token, { names: cupNames(128) });
+  await page.goto(`/worldcups/${id}`);
+  await expect(page.getByText('128강 · 127번 골라요')).toBeVisible();
+  await page.getByRole('button', { name: '시작하기' }).click();
+  await expect(page.getByRole('status')).toHaveText('128강 1/64');
 });

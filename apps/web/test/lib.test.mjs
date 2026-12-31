@@ -9,8 +9,8 @@ import { fitsIn, fromOurSite } from '../lib/request.ts';
 import { similarWorks } from '../lib/similar.ts';
 import { shorten } from '../lib/site.ts';
 import { userPath } from '../lib/user-path.ts';
-import { choose, currentMatch, fighters, firstLetter, josa, matchLabel, photoPath, pickedFighter, shuffle, startCup, userCupPath } from '../lib/worldcup.ts';
-import { draftProblem, emptySlots, fitSize, readDraft, resizeSlots, startDraft, writeDraft } from '../lib/worldcup-draft.ts';
+import { byeNote, choose, cupSize, currentMatch, fighters, firstLetter, josa, matchLabel, photoPath, pickedFighter, shuffle, startCup, userCupPath } from '../lib/worldcup.ts';
+import { draftProblem, emptySlots, fitSize, readDraft, resizeSlots, saveQuestion, startDraft, writeDraft } from '../lib/worldcup-draft.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
 
@@ -86,6 +86,56 @@ test('월드컵은 서로 다른 작품의 16명이 15번 겨루고, 진 후보�
   assert.equal(choose(cup, 0), cup);
 });
 
+test('후보가 몇 개든 짝이 안 맞는 판에 하나만 부전승이고, 모두 나와서 한 번씩만 진다', () => {
+  assert.deepEqual([3, 4, 5, 8, 9, 13, 16, 17, 33, 65, 128].map(cupSize), [4, 4, 8, 8, 16, 16, 16, 32, 64, 128, 128]);
+  for (let count = 3; count <= 128; count++) {
+    let cup = startCup(Array.from({ length: count }, (_, index) => index));
+    const [seen, lost, labels, rested] = [new Set(), new Set(), [], []];
+    while (currentMatch(cup)) {
+      const match = currentMatch(cup);
+      if (!cup.winners.length) {
+        assert.equal(cup.bye === null, byeNote(cup) === '');
+        if (cup.bye !== null) rested.push(cup.bye);
+        labels.push(matchLabel(cup).split(' ')[0]);
+      }
+      assert.ok(match.every((entry) => entry !== undefined && !lost.has(entry) && entry !== cup.bye));
+      match.forEach((entry) => seen.add(entry));
+      lost.add(match[Math.random() < 0.5 ? 0 : 1]);
+      cup = choose(cup, lost.has(match[0]) ? 1 : 0);
+    }
+    assert.deepEqual([seen.size, lost.size], [count, count - 1], `후보 ${count}개`);
+    assert.equal(new Set(rested).size, rested.length, '같은 후보가 두 번 쉬지 않는다');
+    const expected = [128, 64, 32, 16, 8, 4].filter((size) => size <= cupSize(count)).map((size) => `${size}강`);
+    assert.deepEqual(labels, [...expected, '결승'], `후보 ${count}개`);
+  }
+  const cup = startCup(Array.from({ length: 13 }, (_, index) => index));
+  assert.deepEqual([matchLabel(cup), byeNote(cup)], ['16강 1/6', '후보 하나는 부전승이라 8강에서 나와요.']);
+  assert.equal(byeNote(startCup([1, 2, 3])), '후보 하나는 부전승이라 결승에서 나와요.');
+});
+
+test('월드컵을 저장하기 전에 부전승, 작아지는 강, 빼는 후보를 물어본다', () => {
+  const slots = (count, size) => resizeSlots(draftOf(count).slots, size, () => ({ name: '', photoId: null }));
+  assert.equal(saveQuestion(slots(16, 16), null), null);
+  assert.equal(saveQuestion(slots(13, 16), null).title, '부전승을 넣어 만들까요?');
+  assert.match(saveQuestion(slots(7, 16), null).body, /16강 대신 8강이 돼요\. 짝이 안 맞는/);
+  assert.deepEqual(saveQuestion(slots(8, 16), null), { title: '8강으로 만들까요?', body: '후보가 8개라 16강 대신 8강이 돼요. 부전승은 없어요.' });
+  // 고칠 때: 오타만 고치거나 순서를 바꾸면 묻지 않고, 어떤 길로든 원래 후보가 빠지면 표가 사라진다고 알린다.
+  const saved = (count) => slots(count, count).map((slot, index) => ({ ...slot, id: `c${index}` }));
+  const ids = (count) => saved(count).map(({ id }) => id);
+  const padded = (list, size) => resizeSlots(list, size, () => ({ name: '', photoId: null }));
+  assert.equal(saveQuestion(padded(saved(13), 16), ids(13)), null);
+  assert.equal(saveQuestion(saved(8).reverse(), ids(8)), null);
+  assert.equal(saveQuestion(padded([...saved(5), { name: '새후보', photoId: null }], 8), ids(5)).title, '부전승을 넣어 바꿀까요?');
+  const blank = saved(16).with(2, { id: 'c2', name: ' ', photoId: null });
+  const replaced = padded([{ name: '', photoId: null }, ...saved(5).slice(1), { name: '새후보', photoId: null }], 8);
+  for (const [list, before] of [[blank, 16], [replaced, 5], [saved(8).slice(0, 4), 8], [saved(8).with(0, { name: '새후보', photoId: null }), 8]]) {
+    const { title, body } = saveQuestion(list, ids(before));
+    assert.match(title, /^후보 \d개를 뺄까요\?$/);
+    assert.match(body, /^뺀 후보가 받은 표는 사라지고 되돌릴 수 없어요\./);
+  }
+  assert.equal(saveQuestion(blank, ids(16)).body.split('\n\n').length, 2);
+});
+
 test('월드컵 링크는 정해 둔 이름표만 받고, 이름에 맞는 조사를 붙인다', () => {
   assert.equal(pickedFighter('saitama').name, '사이타마');
   for (const bad of ['', '사이타마', '<b>', '__proto__', undefined, ['saitama', 'luffy']]) assert.equal(pickedFighter(bad), null);
@@ -99,7 +149,15 @@ const renamed = (at, name) => ({ ...draftOf(), slots: draftOf().slots.map((slot,
 test('월드컵 주제는 2~40자, 이름은 1~20자이고 빈칸을 빼고 세며 겹칠 수 없다', () => {
   for (const draft of [draftOf(), draftOf(16), draftOf(8, { title: '선배' }), draftOf(8, { title: ` ${'가'.repeat(40)} ` }), renamed(0, ` ${'가'.repeat(20)} `)]) assert.equal(draftProblem(draft), null);
   for (const title of ['', ' 가 ', '가'.repeat(41)]) assert.equal(draftProblem(draftOf(8, { title })).at, 'title', title);
-  for (const name of ['', '   ', '가'.repeat(21)]) assert.equal(draftProblem(renamed(3, name)).at, 3, name);
+  assert.equal(draftProblem(renamed(3, '가'.repeat(21))).at, 3);
+  // 빈 칸은 빼고 만들 수 있지만, 후보는 3개부터이고 사진만 있는 칸에는 이름을 적어야 한다.
+  for (const name of ['', '   ']) assert.equal(draftProblem(renamed(3, name)), null);
+  const first = (count) => ({ ...draftOf(), slots: resizeSlots(draftOf(count).slots, 8, () => ({ name: '', photoId: null })) });
+  assert.equal(draftProblem(first(3)), null);
+  assert.deepEqual(draftProblem(first(2)), { at: 2, message: '후보를 3개 이상 적어 주세요.' });
+  const photo = first(4);
+  photo.slots[6].photoId = 'p';
+  assert.deepEqual(draftProblem(photo), { at: 6, message: '7번 이름을 적어 주세요.' });
   // 뒤에 적은 쪽을 고치게 한다. 자모를 나눠 적은 같은 이름도 겹친 것이다.
   assert.deepEqual(draftProblem(renamed(5, ' 후보2 ')), { at: 5, message: '2번과 이름이 같아요. 다르게 적어 주세요.' });
   assert.equal(draftProblem(renamed(5, '후보2'.normalize('NFD'))).at, 5);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
-import { call, confirmEmail, expect, password, test, uniqueId } from './helpers';
+import { answer, call, confirmEmail, expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
   const username = `e2e_${uniqueId()}`;
@@ -58,10 +58,10 @@ test('닉네임을 바꾸고 탈퇴한다', async ({ join }) => {
   await page.getByRole('button', { name: '닉네임 바꾸기' }).click();
   await expect(page.getByRole('heading', { name: nickname })).toBeVisible();
 
-  page.on('dialog', (dialog) => dialog.accept());
   await page.getByText('회원 탈퇴', { exact: true }).click();
   await page.getByLabel('비밀번호 확인').fill(password);
   await page.getByRole('button', { name: '탈퇴하기' }).click();
+  await answer(page, '탈퇴하기');
   await expect(page).toHaveURL('/');
 
   await page.goto('/login');

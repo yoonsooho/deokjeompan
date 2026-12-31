@@ -1,4 +1,4 @@
-import type { CommentKind } from '@cutlog/contracts';
+import type { CommentKind, WorldcupSize } from '@cutlog/contracts';
 
 /** 최강자 월드컵: 후보, 대진, 고르기. 덕력과 뱃지에는 쓰지 않는다. */
 
@@ -53,32 +53,54 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   return result;
 }
 
+export const cupSizes: WorldcupSize[] = [4, 8, 16, 32, 64, 128];
+
+/** 후보가 모두 들어가는 가장 작은 강. 13개면 16 */
+export const cupSize = (count: number): WorldcupSize => cupSizes.find((size) => size >= count) ?? 128;
+
 export interface Cup<T> {
-  /** 이번 라운드에 남은 후보. 앞에서부터 둘씩 겨룬다. */
+  /** 이번 판에 겨루는 후보. 앞에서부터 둘씩 겨룬다. */
   round: T[];
-  /** 이번 라운드에서 이긴 후보 */
+  /** 이번 판에서 이긴 후보 */
   winners: T[];
+  /** 짝이 안 맞아 이번 판을 쉬고 다음 판에 바로 나오는 후보. 한 판에 많아야 하나다. */
+  bye: T | null;
+  /** 이미 쉰 후보. 같은 후보가 두 번 쉬지 않게 한다. */
+  rested: T[];
 }
 
-export const startCup = <T>(entries: T[]): Cup<T> => ({ round: entries, winners: [] });
+/** 새 판. 짝이 안 맞으면 아직 안 쉰 후보 하나를 무작위로 쉬게 한다. */
+export function startCup<T>(entries: T[], rested: T[] = [], random = Math.random): Cup<T> {
+  if (entries.length < 3 || entries.length % 2 === 0) return { round: entries, winners: [], bye: null, rested };
+  const waiting = entries.filter((entry) => !rested.includes(entry));
+  const bye = waiting[Math.floor(random() * waiting.length)];
+  return { round: entries.filter((entry) => entry !== bye), winners: [], bye, rested: [...rested, bye] };
+}
 
 /** 지금 겨루는 둘. 끝났으면 null */
 export function currentMatch<T>({ round, winners }: Cup<T>): [T, T] | null {
   return round.length > 1 ? [round[winners.length * 2], round[winners.length * 2 + 1]] : null;
 }
 
-/** 왼쪽(0)이나 오른쪽(1)을 고른 다음 상태. 라운드가 끝나면 이긴 후보끼리 다시 겨룬다. */
+/** 왼쪽(0)이나 오른쪽(1)을 고른 다음 상태. 한 판이 끝나면 이긴 후보와 쉰 후보가 다시 겨룬다. */
 export function choose<T>(cup: Cup<T>, side: 0 | 1): Cup<T> {
   const match = currentMatch(cup);
   if (!match) return cup;
   const winners = [...cup.winners, match[side]];
-  return winners.length * 2 === cup.round.length ? startCup(winners) : { ...cup, winners };
+  if (winners.length * 2 < cup.round.length) return { ...cup, winners };
+  return startCup(cup.bye === null ? winners : [...winners, cup.bye], cup.rested);
 }
 
+const roundName = (count: number) => count === 2 ? '결승' : `${cupSize(count)}강`;
+
 /** "16강 2/8", 마지막은 "결승" */
-export function matchLabel({ round, winners }: Cup<unknown>) {
-  return round.length === 2 ? '결승' : `${round.length}강 ${winners.length + 1}/${round.length / 2}`;
+export function matchLabel({ round, winners, bye }: Cup<unknown>) {
+  const count = round.length + (bye === null ? 0 : 1);
+  return count === 2 ? '결승' : `${roundName(count)} ${winners.length + 1}/${round.length / 2}`;
 }
+
+/** 부전승이 있는 판에 보여줄 말. 없으면 빈 글 */
+export const byeNote = ({ round, bye }: Cup<unknown>) => bye === null ? '' : `후보 하나는 부전승이라 ${roundName(round.length / 2 + 1)}에서 나와요.`;
 
 /** 받침에 맞는 조사를 붙인다. josa('사이타마', '이', '가') → '사이타마가' */
 export function josa(word: string, withFinal: string, withoutFinal: string) {

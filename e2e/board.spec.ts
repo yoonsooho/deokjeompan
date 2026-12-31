@@ -1,4 +1,4 @@
-import { call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
+import { answer, call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
 
 test('글을 쓰고, 찾고, 고치고, 지운다', async ({ join }) => {
   const { page } = await join();
@@ -20,8 +20,8 @@ test('글을 쓰고, 찾고, 고치고, 지운다', async ({ join }) => {
   await page.getByRole('button', { name: '수정하기' }).click();
   await expect(page.getByText('24화까지도 괜찮아요.')).toBeVisible();
 
-  page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '글 삭제' }).click();
+  await answer(page, '삭제하기');
   await expect(page).toHaveURL('/board?type=posts');
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
@@ -46,11 +46,12 @@ test('남의 글은 고치거나 지울 수 없고, 신고하면 관리자가 �
   await tools.getByRole('button', { name: '신고하기' }).click();
   await expect(reader.page.getByText('신고했어요. 관리자가 확인할게요.')).toBeVisible();
 
-  admin.page.on('dialog', (dialog) => dialog.accept());
   await admin.page.goto('/admin?view=reports');
   const row = admin.page.locator('.report-row', { hasText: writer.nickname });
   await expect(row).toContainText('광고·도배');
   await row.getByRole('button', { name: '자유글 지우기' }).click();
+  await expect(admin.page.getByRole('dialog')).toContainText('이 자유글을 지울까요?');
+  await answer(admin.page, '지우기');
   await expect(row).toHaveCount(0);
   await reader.page.reload();
   await expect(reader.page.getByRole('heading', { name: title })).toHaveCount(0);
@@ -106,4 +107,25 @@ test('리뷰에 좋아요를 누른 사람을 로그인한 회원에게만 보�
   await page.goBack();
   await page.getByRole('button', { name: '좋아요 1' }).click();
   await expect(page.getByText('좋아요 누른 사람 보기')).toHaveCount(0);
+});
+
+test('휴대폰에서 지우기를 두 번 눌러도 확인창을 건너뛰지 않는다', async ({ join }) => {
+  const { page, token } = await join();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/board/posts/${await writePost(token, `두 번 누르기 ${uniqueId()}`, '줄\n'.repeat(60))}`);
+  const remove = page.getByRole('button', { name: '글 삭제' });
+  // 확인창의 버튼이 뜨는 자리에 오게 맞춘다.
+  await remove.click();
+  const target = (await page.getByRole('button', { name: '삭제하기' }).boundingBox())!;
+  await answer(page, '취소');
+  const box = (await remove.boundingBox())!;
+  await page.evaluate((by) => scrollBy(0, by), box.y + box.height / 2 - target.y - target.height / 2);
+  const moved = (await remove.boundingBox())!;
+  const at = [Math.max(moved.x, target.x) + 4, moved.y + moved.height / 2] as const;
+  await page.mouse.click(...at);
+  await page.waitForTimeout(150);
+  await page.mouse.click(...at);
+  await expect(page.getByRole('dialog')).toContainText('이 글을 삭제할까요?');
+  await answer(page, '삭제하기');
+  await expect(page).toHaveURL('/board?type=posts');
 });

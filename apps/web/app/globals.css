@@ -422,3 +422,13 @@ body:has(.detail-main), body:has(.calm-main) { background: #f3faff; }
 /* 떠오르는 것들은 떠오르기 전 자리까지 마우스를 받는다. 없으면 아래 끝에 걸렸을 때 오르내리기를 되풀이해 떨린다. */
 :is(.button, .chip, .site-header nav a, .quiz-option, .quiz-library-item, .badge-card, .episode-card, .episodes-tiles a, .score-choice > span):hover { position: relative; }
 :is(.button, .chip, .site-header nav a, .quiz-option, .quiz-library-item, .badge-card, .episode-card, .episodes-tiles a, .score-choice > span):hover::after { content: ""; position: absolute; inset: 0 -4px -14px; }
+
+/* 화면 위에 뜨는 창 (components/modal.tsx) */
+.modal { max-width: min(94vw, 620px); max-height: 94dvh; padding: 0; border: 3px solid var(--text); border-radius: 22px; background: #fff; color: var(--text); overflow-y: auto; }
+.modal::backdrop { background: rgb(20 16 50 / .72); }
+.modal-body { display: grid; justify-items: center; gap: 14px; padding: 14px; }
+.confirm { width: min(92vw, 420px); }
+.confirm .modal-body { justify-items: stretch; padding: 24px 20px 20px; text-align: center; }
+.confirm-title { font-weight: 700; font-size: 1.12rem; overflow-wrap: anywhere; word-break: keep-all; }
+.confirm-text { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; word-break: keep-all; }
+.confirm-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }

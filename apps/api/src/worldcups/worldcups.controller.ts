@@ -16,12 +16,12 @@ function line(value: unknown, min: number, max: number): string | null {
 }
 
 function parseDraft(body: unknown): WorldcupDraft {
-  const { title: rawTitle, spoiler, candidates: rawCandidates } = fieldsOf(body);
+  const { title: rawTitle, spoiler, candidates: rawCandidates, seen } = fieldsOf(body);
   const title = line(rawTitle, 2, 40);
   if (!title) throw new BadRequestException('주제를 2~40자로 적어 주세요.');
   if (typeof spoiler !== 'boolean') throw new BadRequestException('스포일러가 있는지 확인해 주세요.');
-  if (!Array.isArray(rawCandidates) || (rawCandidates.length !== 8 && rawCandidates.length !== 16)) {
-    throw new BadRequestException('후보는 8개나 16개여야 해요.');
+  if (!Array.isArray(rawCandidates) || rawCandidates.length < 3 || rawCandidates.length > 128) {
+    throw new BadRequestException('후보는 3개부터 128개까지 넣을 수 있어요.');
   }
   const names = new Set<string>();
   const candidates = rawCandidates.map((value: unknown, index) => {
@@ -34,7 +34,8 @@ function parseDraft(body: unknown): WorldcupDraft {
     if (photoId !== null && typeof photoId !== 'string') throw new BadRequestException(`${index + 1}번째 후보의 사진을 확인해 주세요.`);
     return { id, name, photoId };
   });
-  return { title, spoiler, candidates };
+  if (seen !== undefined && !Array.isArray(seen)) throw new BadRequestException('후보를 확인해 주세요.');
+  return { title, spoiler, candidates, seen };
 }
 
 @Controller()

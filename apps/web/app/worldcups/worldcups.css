@@ -45,11 +45,12 @@
 .cup-form .field input[aria-invalid="true"] { border-color: #c0143c; }
 .cup-form .form-status:not(:empty) { margin-top: 5px; }
 .cup-restored { margin-bottom: 16px; padding: 8px 14px; border-radius: 14px; background: #fff4bf; }
-.cup-form .cup-size { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.cup-form .cup-size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 400px; margin: 20px 0 10px; }
+.cup-count { margin-top: 14px; font-weight: 700; }
 .cup-size legend { margin-bottom: 7px; padding: 0; font-weight: 700; font-size: .96rem; }
 .cup-size label { position: relative; cursor: pointer; }
 .cup-size input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.cup-size span { display: grid; place-items: center; min-height: 44px; padding: 6px 22px; border: 1.5px solid #8fa9bb; border-radius: 99px; background: #fff; font: 400 1.05rem/1.2 var(--display); }
+.cup-size span { display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border: 1.5px solid #8fa9bb; border-radius: 99px; background: #fff; font: 400 1.05rem/1.2 var(--display); }
 .cup-size input:checked + span { border-color: var(--accent); background: #e6deff; }
 .cup-size input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
 .cup-many { margin: 20px 0 16px; }
@@ -62,9 +63,6 @@
 .cup-slots li:nth-child(even) .cup-slot-picture { background: #ffd9df; }
 .cup-slot-picture img { object-fit: contain; }
 button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in; }
-.photo-zoom { max-width: min(94vw, 620px); max-height: 94dvh; padding: 0; border: 3px solid var(--text); border-radius: 22px; background: #fff; color: var(--text); }
-.photo-zoom::backdrop { background: rgb(20 16 50 / .72); }
-.photo-zoom > div { display: grid; justify-items: center; gap: 14px; padding: 14px; }
 .photo-zoom img { display: block; width: auto; min-width: min(70vw, 300px); max-width: 100%; max-height: calc(94dvh - 110px); object-fit: contain; border-radius: 12px; }
 .cup-slot-body { flex: 1; min-width: 0; }
 .cup-slot-state:not(:empty) { margin-top: 6px; font-size: .89rem; font-weight: 700; }

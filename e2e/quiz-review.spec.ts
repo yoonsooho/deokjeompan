@@ -1,4 +1,4 @@
-import { confirmEmail, expect, password, solveQuiz, test, uniqueId } from './helpers';
+import { answer, confirmEmail, expect, password, solveQuiz, test, uniqueId } from './helpers';
 
 test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지가 저장된다', async ({ page }) => {
   await page.goto('/anime/frieren/quiz');
@@ -103,8 +103,11 @@ test('퀴즈를 풀어야 리뷰를 쓸 수 있고, 쓴 리뷰를 고치고 지�
   await page.getByRole('button', { name: '수정하기' }).click();
   await expect(written.first()).toHaveText(`${review} (고침)`);
 
-  page.on('dialog', (dialog) => dialog.accept());
   await page.locator('.review-form').getByRole('button', { name: '삭제' }).click();
+  await answer(page, '취소');
+  await expect(written.first()).toBeVisible();
+  await page.locator('.review-form').getByRole('button', { name: '삭제' }).click();
+  await answer(page, '삭제하기');
   await expect(page.getByRole('heading', { name: '평점과 감상 남기기' })).toBeVisible();
   await expect(written).toHaveCount(0);
 });
