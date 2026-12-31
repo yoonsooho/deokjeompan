@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ConfirmHost } from '../components/confirm';
 import { Footer } from '../components/site-shell';
 import { shareCard, siteUrl } from '../lib/site';
 import '@fontsource/jua/400.css';
@@ -21,5 +22,5 @@ export function generateMetadata(): Metadata {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body>{children}<Footer /></body></html>;
+  return <html lang="ko"><body>{children}<Footer /><ConfirmHost /></body></html>;
 }

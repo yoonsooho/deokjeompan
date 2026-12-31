@@ -1,4 +1,4 @@
-import { call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
+import { answer, call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
 
 test('글을 쓰고, 찾고, 고치고, 지운다', async ({ join }) => {
   const { page } = await join();
@@ -20,8 +20,8 @@ test('글을 쓰고, 찾고, 고치고, 지운다', async ({ join }) => {
   await page.getByRole('button', { name: '수정하기' }).click();
   await expect(page.getByText('24화까지도 괜찮아요.')).toBeVisible();
 
-  page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '글 삭제' }).click();
+  await answer(page, '삭제하기');
   await expect(page).toHaveURL('/board?type=posts');
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
@@ -46,11 +46,12 @@ test('남의 글은 고치거나 지울 수 없고, 신고하면 관리자가 �
   await tools.getByRole('button', { name: '신고하기' }).click();
   await expect(reader.page.getByText('신고했어요. 관리자가 확인할게요.')).toBeVisible();
 
-  admin.page.on('dialog', (dialog) => dialog.accept());
   await admin.page.goto('/admin?view=reports');
   const row = admin.page.locator('.report-row', { hasText: writer.nickname });
   await expect(row).toContainText('광고·도배');
   await row.getByRole('button', { name: '자유글 지우기' }).click();
+  await expect(admin.page.getByRole('dialog')).toContainText('이 자유글을 지울까요?');
+  await answer(admin.page, '지우기');
   await expect(row).toHaveCount(0);
   await reader.page.reload();
   await expect(reader.page.getByRole('heading', { name: title })).toHaveCount(0);

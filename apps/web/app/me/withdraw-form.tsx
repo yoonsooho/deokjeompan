@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { withdraw } from '../login/actions';
+import { ask } from '../../components/confirm';
 
 export function WithdrawForm() {
   const [message, setMessage] = useState('');
@@ -9,10 +10,10 @@ export function WithdrawForm() {
   return <details className="password-box">
     <summary>회원 탈퇴</summary>
     <p>계정과 뱃지, 내가 쓴 리뷰·글·댓글, 내가 만든 월드컵과 사진이 모두 지워지고 되돌릴 수 없어요.</p>
-    <form onSubmit={(event) => {
+    <form onSubmit={async (event) => {
       event.preventDefault();
       const password = String(new FormData(event.currentTarget).get('password'));
-      if (!window.confirm('정말 탈퇴할까요? 지운 내용은 되돌릴 수 없어요.')) return;
+      if (!await ask('정말 탈퇴할까요?', { body: '지운 내용은 되돌릴 수 없어요.', ok: '탈퇴하기' })) return;
       startTransition(async () => setMessage(await withdraw(password) ?? ''));
     }}>
       <fieldset disabled={pending}>

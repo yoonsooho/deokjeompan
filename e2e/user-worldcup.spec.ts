@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { WorldcupDetail } from '@cutlog/contracts';
-import { call, cupNames, expect, finishCup, makeCup, password, photoFile, test, uniqueId } from './helpers';
+import { answer, call, cupNames, expect, finishCup, makeCup, password, photoFile, test, uniqueId } from './helpers';
 
 const winnerTitle = '내가 뽑은 1등은';
 const nameField = (page: Page, number: number) => page.getByLabel(`${number}번 이름`, { exact: true });
@@ -184,14 +184,17 @@ test('16명에서 8명으로 줄일 때 뒤 칸에 내용이 있으면 먼저 �
   await page.goto('/worldcups/new');
   await sizeChoice(page, 16).click();
   await nameField(page, 16).fill('마지막 후보');
-  page.once('dialog', (dialog) => dialog.dismiss());
   await sizeChoice(page, 8).click();
+  // 창 밖을 눌러도 취소다.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.mouse.click(3, 3);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(nameField(page, 16)).toHaveValue('마지막 후보');
   await expect(sizeChoice(page, 16)).toBeChecked();
-  page.once('dialog', (dialog) => dialog.accept());
   await sizeChoice(page, 8).click();
+  await answer(page, '지우고 줄이기');
   await expect(nameField(page, 16)).toHaveCount(0);
-  // 빈 칸만 없어질 때는 묻지 않는다. 물으면 대화창이 저절로 취소되어 16명으로 남는다.
+  // 빈 칸만 없어질 때는 묻지 않는다.
   await sizeChoice(page, 16).click();
   await expect(nameField(page, 16)).toBeVisible();
   await sizeChoice(page, 8).click();
@@ -223,8 +226,8 @@ test('이름을 고쳐도 전에 보낸 결과 링크가 되고, 지우면 없�
   await expect(other.page.getByRole('button', { name: '신고' })).toBeVisible();
   await expect(other.page.getByRole('button', { name: '지우기' })).toHaveCount(0);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '지우기' }).click();
+  await answer(page, '지우기');
   await expect(page).toHaveURL('/worldcups?view=mine');
   expect((await guest.goto(link))?.status()).toBe(404);
   await expect(guest.getByRole('heading', { name: '지워졌거나 없는 월드컵이에요.' })).toBeVisible();
@@ -255,7 +258,6 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   // Next.js의 그림 줄이기를 거치면 서버에 따로 저장돼서, 가리거나 지운 뒤에도 남에게 보인다.
   expect((await guest.request.get(`/_next/image?url=${encodeURIComponent(photo)}&w=640&q=75`)).status()).toBe(400);
 
-  admin.page.on('dialog', (dialog) => dialog.accept());
   await admin.page.goto('/admin?view=reports');
   const row = admin.page.locator('.report-row', { hasText: title });
   await expect(row).toContainText('신고 3번');
@@ -293,6 +295,7 @@ test('신고가 쌓여도 그대로 보이고, 관리자가 가리고 다시 보
   await admin.page.reload();
   await expect(row).toContainText('남아 있는 신고는 없어요');
   await row.getByRole('button', { name: '내용 지우기' }).click();
+  await answer(admin.page, '지우기');
   await expect(row).toHaveCount(0);
   expect((await guest.goto(path))?.status()).toBe(404);
 

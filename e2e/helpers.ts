@@ -140,3 +140,9 @@ export async function makeCup(token: string, { title = `월드컵 ${uniqueId()}`
   for (const [index, name] of names.entries()) candidates.push({ name, photoId: index < photos ? await uploadPhoto(token) : null });
   return (await call('POST', '/worldcups', token, { title, spoiler, candidates })).id;
 }
+
+/** 확인창에서 누를 버튼을 고른다. */
+export async function answer(page: Page, button: string) {
+  await page.getByRole('dialog').getByRole('button', { name: button, exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}

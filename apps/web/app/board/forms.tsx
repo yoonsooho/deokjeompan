@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { BoardKind, CommentKind, ReportKind, ReportReason } from '@cutlog/contracts';
 import { addComment, deleteComment, deletePost, savePost, sendReport, setLike } from './actions';
+import { ask, tell } from '../../components/confirm';
 
 /** 자유게시판 글쓰기·수정. 실패해도 쓰던 글이 지워지지 않게 값을 직접 들고 있는다. */
 export function PostForm({ id = null, title: initialTitle = '', body: initialBody = '' }: { id?: string | null; title?: string; body?: string }) {
@@ -87,7 +88,7 @@ export function LikeButton({ kind, id, liked: initial, count, joinHref }: { kind
     setLiked(next);
     startTransition(async () => {
       const result = await setLike(kind, id, next);
-      if (result.status === 'error') { setLiked(!next); window.alert(result.message); }
+      if (result.status === 'error') { setLiked(!next); void tell(result.message); }
     });
   }}><Heart key={String(liked)} size={19} aria-hidden="true" /> 좋아요 {shown}</button>;
 }
@@ -131,11 +132,11 @@ export function ReportButton({ kind, id }: { kind: ReportKind; id: string }) {
 export function DeleteButton({ target, id }: { target: 'post' | 'comment'; id: string }) {
   const [pending, startTransition] = useTransition();
   const label = target === 'post' ? '글' : '댓글';
-  return <button type="button" className="text-button" disabled={pending} aria-label={`${label} 삭제`} onClick={() => {
-    if (!window.confirm(`이 ${label}을 삭제할까요?`)) return;
+  return <button type="button" className="text-button" disabled={pending} aria-label={`${label} 삭제`} onClick={async () => {
+    if (!await ask(`이 ${label}을 삭제할까요?`, { ok: '삭제하기' })) return;
     startTransition(async () => {
       const result = await (target === 'post' ? deletePost(id) : deleteComment(id));
-      if (result?.status === 'error') window.alert(result.message);
+      if (result?.status === 'error') void tell(result.message);
     });
   }}><Trash2 size={15} aria-hidden="true" /> {pending ? '삭제 중…' : '삭제'}</button>;
 }

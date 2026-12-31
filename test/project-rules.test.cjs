@@ -77,3 +77,9 @@ test('최강자 월드컵의 후보가 웹과 API에서 같다', () => {
   assert.equal(web.length, 16);
   assert.deepEqual(api, web);
 });
+
+test('확인창과 화면 위에 뜨는 창은 공통 부품으로 만든다', () => {
+  const own = files.filter((file) => /^apps\/web\/(app|components|lib)\/.*\.tsx?$/.test(file) && file !== 'apps/web/components/modal.tsx'
+    && /<dialog|\b(window\.)?(confirm|alert|prompt)\(/.test(read(file)));
+  assert.deepEqual(own, [], '브라우저 기본 창 대신 components/confirm.tsx의 ask와 tell이나 components/modal.tsx를 써 주세요.');
+});

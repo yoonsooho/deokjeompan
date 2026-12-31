@@ -62,9 +62,6 @@
 .cup-slots li:nth-child(even) .cup-slot-picture { background: #ffd9df; }
 .cup-slot-picture img { object-fit: contain; }
 button.cup-slot-picture { padding: 0; border: 0; color: inherit; cursor: zoom-in; }
-.photo-zoom { max-width: min(94vw, 620px); max-height: 94dvh; padding: 0; border: 3px solid var(--text); border-radius: 22px; background: #fff; color: var(--text); }
-.photo-zoom::backdrop { background: rgb(20 16 50 / .72); }
-.photo-zoom > div { display: grid; justify-items: center; gap: 14px; padding: 14px; }
 .photo-zoom img { display: block; width: auto; min-width: min(70vw, 300px); max-width: 100%; max-height: calc(94dvh - 110px); object-fit: contain; border-radius: 12px; }
 .cup-slot-body { flex: 1; min-width: 0; }
 .cup-slot-state:not(:empty) { margin-top: 6px; font-size: .89rem; font-weight: 700; }

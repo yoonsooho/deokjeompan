@@ -5,6 +5,7 @@ import { PenLine, Trash2 } from 'lucide-react';
 import type { AnimeBadge, Review } from '@cutlog/contracts';
 import { QuizBadge } from './quiz-badge';
 import { saveReview, type ReviewState } from '../app/actions';
+import { ask } from './confirm';
 
 // 평점을 고르면 점수 아래에 뜨는 한마디
 const reactions = ['힘들었어요…', '아쉬워요', '음, 글쎄요', '조금 아쉬워요', '무난해요', '볼만해요', '재밌어요!', '추천해요!', '명작이에요!', '인생작이에요!!'];
@@ -79,7 +80,11 @@ export function ReviewForm({ slug, episode, nickname, badge, existing }: {
           name="intent"
           value="delete"
           formNoValidate
-          onClick={(event) => { if (!window.confirm('이 리뷰를 삭제할까요?')) event.preventDefault(); }}
+          onClick={async (event) => {
+            event.preventDefault();
+            const button = event.currentTarget;
+            if (await ask('이 리뷰를 삭제할까요?', { ok: '삭제하기' })) button.form?.requestSubmit(button);
+          }}
         >
           <Trash2 size={16} aria-hidden="true" /> 삭제
         </button>}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { WorldcupDetail, WorldcupSize } from '@cutlog/contracts';
+import { ask } from '../../components/confirm';
 import { CupPicture } from '../../components/cup-picture';
 import { uploadPhoto } from '../../lib/photo-upload';
 import { loginPath } from '../../lib/return-path';
@@ -86,8 +87,8 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     }
   }
 
-  function startOver() {
-    if (!window.confirm('적던 내용을 지우고 처음부터 다시 할까요?')) return;
+  async function startOver() {
+    if (!await ask('적던 내용을 지우고 처음부터 다시 할까요?', { ok: '처음부터 다시' })) return;
     setTitle(initial.title);
     setSpoiler(initial.spoiler);
     wanted.current.clear();
@@ -139,9 +140,9 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     setNotice(extra > 0 ? `빈 칸이 모자라서 사진 ${extra}장은 넣지 못했어요.` : '');
   }
 
-  function resize(size: WorldcupSize) {
+  async function resize(size: WorldcupSize) {
     const filled = slots.slice(size).some((slot) => slot.name.trim() || slot.photoId || slot.upload);
-    if (filled && !window.confirm(`${size + 1}번부터 ${slots.length}번까지 적은 이름과 사진을 지울까요?`)) return;
+    if (filled && !await ask(`${size + 1}번부터 ${slots.length}번까지 적은 이름과 사진을 지울까요?`, { ok: '지우고 줄이기' })) return;
     for (const at of wanted.current.keys()) if (at >= size) wanted.current.delete(at);
     setSlots((current) => resizeSlots(current, size, emptySlot));
     setProblem(null);
