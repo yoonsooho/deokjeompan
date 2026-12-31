@@ -7,9 +7,8 @@ import { Pager, paginate } from '../components/pager';
 import { Scenery } from '../components/scenery';
 import { SessionHeader } from '../components/session-header';
 import { Rating, ReviewCard } from '../components/reviews';
-import { getAnime, getAnimeList, getRecentReviews } from '../lib/api';
+import { getAnimeList, getRecentReviews } from '../lib/api';
 import { dailyPick } from '../lib/daily-pick';
-import { shorten } from '../lib/site';
 import { getViewer } from '../lib/session';
 
 const genres = ['판타지', '모험', '드라마', '미스터리', '음악', '액션'] as const;
@@ -42,46 +41,49 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     q || genre ? getAnimeList({ q: '', genre: '', sort: '' }) : null,
   ]);
   const pick = dailyPick(all ?? works ?? []);
-  const featured = pick ? await getAnime(pick.slug) : null;
-  // 관리자가 아직 옮기지 않은 영어 줄거리는 첫 화면에 보여주지 않는다.
-  const tagline = featured && /[가-힣]/.test(featured.description) ? shorten(featured.description, 60) : '';
+  const tests = (all ?? works ?? []).filter((anime) => anime.hasQuiz);
   const { items: shown, page, pageCount } = paginate(works ?? [], first(params.page), 24);
-  const featureEpisode = featured?.episodes[0];
+  // 찾거나 정렬하거나 다음 쪽을 볼 때는 작품 목록이 바로 보이게 테스트 고르기를 숨긴다.
+  const browsing = Boolean(q || genre || sort || page > 1);
 
   return <>
     <SessionHeader query={q} />
     <main className="home-main">
-      {featured && featureEpisode && <section className="hero" aria-labelledby="hero-title">
+      {pick && <section className="hero" aria-labelledby="hero-title">
         <Scenery />
         <div className="wrap hero-inner"><div className="hero-content">
-          <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> 오늘의 작품</p>
-          <h1 id="hero-title" className={featured.title.length > 12 ? 'long-title' : undefined}>{featured.title}</h1>
-          {tagline && <p className="hero-tagline">{tagline}</p>}
-          <div className="hero-meta">
-            <span>{featured.year}</span>
-            <span className="meta-dot" aria-hidden="true" />
-            <span>{featured.genres.join(' · ')}</span>
-            <span className="meta-dot" aria-hidden="true" />
-            <Rating {...featured} />
-          </div>
+          <p className="eyebrow"><Sparkles size={16} aria-hidden="true" /> 애니 덕력 테스트</p>
+          <h1 id="hero-title">그 애니,<br />진짜 봤어요?</h1>
+          <p className="hero-tagline">5문제로 확인하고 친구에게 도전장을 보내요. 가입 없이 바로 풀 수 있어요.</p>
           <div className="hero-actions">
-            {viewer
-              ? <Link className="button button-primary" href={`/anime/${featured.slug}`}><CirclePlay size={19} aria-hidden="true" /> 작품 보기</Link>
-              : <Link className="button button-primary" href={`/anime/${featured.slug}/quiz`}><CirclePlay size={19} aria-hidden="true" /> 퀴즈 풀어 보기</Link>}
-            <Link className="button button-ghost" href={`/anime/${featured.slug}/episodes/${featureEpisode.number}#review`}><MessageSquare size={17} aria-hidden="true" /> 1화 감상 남기기</Link>
+            <Link className="button button-primary hero-start" href={`/anime/${pick.slug}/quiz`}><CirclePlay size={21} aria-hidden="true" /> 오늘의 작품 도전하기</Link>
+            <Link className="button button-ghost" href={browsing ? '/quiz' : '#tests'}>다른 작품 고르기</Link>
           </div>
         </div>
         <div className="hero-stage">
-          <Link className="hero-card" href={`/anime/${featured.slug}`} aria-label={`${featured.title} 작품 보기`}><Image src={featured.cover} alt="" fill sizes="260px" preload /></Link>
+          <Link className="hero-card" href={`/anime/${pick.slug}/quiz`} aria-label={`오늘의 작품 ${pick.title} 도전하기`}><Image src={pick.cover} alt="" fill sizes="260px" preload /><span className="hero-card-title">{pick.title}</span></Link>
           <JumpingDuck />
         </div></div>
       </section>}
       <div className="wrap">
-      {!viewer && !q && !genre && !sort && page === 1 && <ol className="how-to" aria-label="덕점판 이용 방법">
-        <li><strong>퀴즈를 풀어요</strong><span>본 애니를 골라 5문제에 도전해요. 가입 없이도 돼요.</span></li>
-        <li><strong>뱃지를 받아요</strong><span>맞힌 만큼 브론즈, 실버, 골드 뱃지가 생겨요.</span></li>
-        <li><strong>감상을 남겨요</strong><span>뱃지를 달고 회차마다 평점과 이야기를 나눠요.</span></li>
-      </ol>}
+      {!browsing && <>
+        <section id="tests" className="section" aria-labelledby="tests-title">
+          <div className="section-heading">
+            <div><h2 id="tests-title">뭐 봤어요?</h2><p>본 작품을 고르면 바로 시작해요.</p></div>
+            <Link className="subtle-link" href="/quiz">테스트 {tests.length}개 모두 보기</Link>
+          </div>
+          <div className="poster-grid">{tests.slice(0, 12).map((anime) => <Link className="poster-card" key={anime.slug} href={`/anime/${anime.slug}/quiz`}>
+            <div className="poster-image-wrap"><Image src={anime.cover} alt="" fill sizes="(max-width: 520px) 45vw, (max-width: 850px) 30vw, 195px" /></div>
+            <h3>{anime.title}</h3>
+            <p>5문제 도전하기</p>
+          </Link>)}</div>
+        </section>
+        {!viewer && <ol className="how-to" aria-label="덕점판 이용 방법">
+          <li><strong>5문제를 풀어요</strong><span>본 애니를 골라요. 가입 없이도 돼요.</span></li>
+          <li><strong>도전장을 보내요</strong><span>친구가 내 점수를 이길 수 있는지 겨뤄요.</span></li>
+          <li><strong>한마디 남겨요</strong><span>가입하면 뱃지를 달고 평점과 감상을 쓸 수 있어요.</span></li>
+        </ol>}
+      </>}
       <section id="works" className="catalog section" aria-labelledby="works-title">
         <div className="section-heading">
           <div>

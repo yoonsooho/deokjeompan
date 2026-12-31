@@ -18,6 +18,40 @@ test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지�
   await expect(page.getByRole('main')).toContainText('골드');
 });
 
+test('첫 화면에서 바로 풀고, 도전장을 받은 친구와 점수를 견준다', async ({ browser, page, baseURL }) => {
+  // 공유 창이 없는 브라우저에서는 링크를 복사한다.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { document.body.dataset.copied = text; } } });
+  });
+  await page.goto('/');
+  await page.locator('#tests').getByRole('link', { name: '장송의 프리렌' }).click();
+  await expect(page).toHaveURL('/anime/frieren/quiz');
+  await expect(page.getByText('이길 수 있어요?')).toHaveCount(0);
+  await solveQuiz(page, 'frieren', 3);
+  await expect(page.getByText('5문제 중 3개를 맞혔어요.')).toBeVisible();
+  await page.getByRole('button', { name: '친구에게 도전장 보내기' }).click();
+  await expect(page.getByText('링크를 복사했어요.')).toBeVisible();
+  const link = (await page.locator('body').getAttribute('data-copied'))!.match(/https?:\S+/)![0];
+  expect(link).toBe(`${baseURL}/anime/frieren/quiz?score=3`);
+
+  const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+  const friend = await context.newPage();
+  await friend.goto(link);
+  await expect(friend.locator('meta[property="og:title"]')).toHaveAttribute('content', '친구는 5문제 중 3개 맞혔어요. 이길 수 있어요?');
+  await expect(friend.locator('.challenge')).toContainText('친구는 5문제 중 3개 맞혔어요.');
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await solveQuiz(friend, 'frieren', 5);
+  await expect(friend.getByText('친구를 2개 차이로 이겼어요!')).toBeVisible();
+  // 가입하러 가도 도전은 이어진다.
+  await expect(friend.getByRole('link', { name: '가입하고 뱃지 받기' })).toHaveAttribute('href', /score%3D3/);
+
+  // 점수가 아닌 글은 화면에 나오지 않는다.
+  await friend.goto('/anime/frieren/quiz?score=99');
+  await expect(friend.locator('.challenge')).toHaveCount(0);
+  await context.close();
+});
+
 test('퀴즈를 풀어야 리뷰를 쓸 수 있고, 쓴 리뷰를 고치고 지운다', async ({ join }) => {
   const { page } = await join();
   await page.goto('/anime/dungeon-meshi');

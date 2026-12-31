@@ -39,6 +39,10 @@
 .quiz-navigation .button:last-child { margin-left: auto; }
 .quiz-error:not(:empty) { margin-top: 12px; color: #c0143c; font-weight: 700; }
 
+.challenge { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 10px 18px; border: 3px solid var(--text); border-radius: 20px; background: var(--sun); font: 400 1.25rem/1.4 var(--display); }
+.challenge .duck { flex: 0 0 48px; width: 48px; }
+.quiz-card.quiz-result > p.challenge-result { margin-top: 8px; color: var(--text); font: 400 1.35rem/1.4 var(--display); }
+
 .quiz-result { overflow: hidden; text-align: center; padding-block: clamp(30px, 6vw, 52px); background: linear-gradient(#aee5ff, #fff 62%); }
 .quiz-result > .duck { width: 124px; margin: 0 auto 14px; animation: hop 1.5s ease-in-out infinite; transform-origin: 50% 100%; }
 .quiz-result h2 { font-size: clamp(1.9rem, 5vw, 2.9rem); }

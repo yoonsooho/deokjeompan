@@ -107,3 +107,24 @@ test('전체 회차는 색과 함께 점수를 글자로 보여준다', async ({
     expect(name).toBe(level(Number(score)));
   }
 });
+
+test('떠오르는 버튼은 마우스가 아래 끝에 걸려도 떨리지 않는다', async ({ page }) => {
+  const targets = [['/anime/frieren/quiz', '.quiz-option'], ['/', '.hero .button-primary'], ['/', '.chip'], ['/', '.poster-card'], ['/quiz', '.quiz-library-item'], ['/', '.site-header nav a']];
+  for (const [path, selector] of targets) {
+    await page.mouse.move(0, 0);
+    await page.goto(path);
+    const target = page.locator(selector).first();
+    await target.hover();
+    await page.mouse.move(0, 0);
+    // 움직임이 끝난 자리를 재려고 잠시 멈추기를 기다린다.
+    await target.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2);
+    const flips = await target.evaluate((element) => new Promise<number>((done) => {
+      let count = 0;
+      element.addEventListener('mouseleave', () => count++);
+      setTimeout(() => done(count), 900);
+    }));
+    expect(flips, `${path} ${selector}`).toBe(0);
+  }
+});

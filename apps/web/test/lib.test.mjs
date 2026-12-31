@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { challengePath, challengeResult, challengeScore } from '../lib/challenge.ts';
 import { dailyPick } from '../lib/daily-pick.ts';
 import { koreanTime } from '../lib/date.ts';
 import { rankTitle } from '../lib/rank-title.ts';
@@ -17,6 +18,15 @@ test('돌아갈 주소는 우리 사이트 안만 받는다', () => {
   }
   assert.equal(loginPath('/add?q=오리'), `/login?next=${encodeURIComponent('/add?q=오리')}`);
   assert.equal(reviewPath('frieren', 3), '/anime/frieren/episodes/3#review');
+});
+
+test('도전 링크의 점수는 0부터 5까지만 받고, 친구와 견준다', () => {
+  assert.deepEqual(['0', '4', '5'].map((value) => challengeScore(value)), [0, 4, 5]);
+  for (const bad of ['6', '-1', '4.5', '04', '<b>', '', undefined, ['4', '5']]) assert.equal(challengeScore(bad), null, String(bad));
+  assert.equal(challengePath('frieren', 4), '/anime/frieren/quiz?score=4');
+  assert.match(challengeResult(5, 3), /2개 차이로 이겼어요/);
+  assert.match(challengeResult(2, 3), /친구가 1개 더/);
+  assert.match(challengeResult(3, 3), /비겼어요/);
 });
 
 test('시간은 서버 시간대와 상관없이 한국 시간으로 보여준다', () => {
