@@ -73,8 +73,10 @@ export class BoardService {
     const { total } = db.select({ total: count() }).from(items).get()!;
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const current = Math.min(page, pageCount);
-    const reactions = sql`${db.$count(likes, and(eq(likes.kind, items.kind), eq(likes.targetId, items.id)))}
-      + ${db.$count(comments, and(eq(comments.kind, items.kind), eq(comments.targetId, items.id), eq(comments.deleted, false)))}`;
+    // items.kind를 그대로 넣으면 표 이름 없이 "kind"가 되어 likes 자신의 칸을 가리킨다.
+    const itemKind = sql`items.kind`;
+    const reactions = sql`${db.$count(likes, and(eq(likes.kind, itemKind), eq(likes.targetId, items.id)))}
+      + ${db.$count(comments, and(eq(comments.kind, itemKind), eq(comments.targetId, items.id), eq(comments.deleted, false)))}`;
     const rows = db.select({ kind: items.kind, id: items.id }).from(items)
       .orderBy(...(popular ? [desc(reactions)] : []), desc(items.at), desc(items.id)).limit(pageSize).offset((current - 1) * pageSize).all();
     return {
