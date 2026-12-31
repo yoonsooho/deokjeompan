@@ -1,4 +1,5 @@
-import { expect, test, uniqueId } from './helpers';
+import { readdirSync } from 'node:fs';
+import { call, earnBadge, expect, test, uniqueId, writePost } from './helpers';
 
 test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', async ({ join }, { repeatEachIndex, retry }) => {
   const title = `오리의 모험 ${1 + repeatEachIndex * 2 + retry}기`;
@@ -8,6 +9,11 @@ test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', 
   await page.getByRole('button', { name: '찾기' }).click();
   await page.locator('.admin-result', { hasText: title }).getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  // 퀴즈가 없는 작품에는 퀴즈 버튼이 없고, 줄거리에 든 스크립트는 실행되지 않는다.
+  await expect(page.getByRole('link', { name: '작품 퀴즈 풀기' })).toHaveCount(0);
+  await page.reload();
+  expect(JSON.parse(await page.locator('script[type="application/ld+json"]').innerText()).name).toBe(title);
+  expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
 
   const review = `오리가 귀여워요 ${uniqueId()}`;
   await page.locator('.score-choice', { hasText: /^10점$/ }).click();
@@ -22,15 +28,17 @@ test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', 
 });
 
 test.describe('휴대폰 크기', () => {
-  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/quiz', '/quiz/ranking', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
+  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/anime/frieren/quiz', '/quiz', '/quiz/ranking', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
 
   test('주요 화면이 오류 없이 열리고 옆으로 넘치지 않는다', async ({ join }) => {
     test.slow();
-    const { page } = await join();
+    const member = await join();
+    const { page } = member;
     await page.setViewportSize({ width: 360, height: 740 });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    for (const path of paths) {
+    const post = `/board/posts/${await writePost(member.token, '가'.repeat(80), 'a'.repeat(300))}`;
+    for (const path of [...paths, post, `${post}/edit`, `/users/${encodeURIComponent(member.nickname)}`]) {
       await test.step(path, async () => {
         const response = await page.goto(path);
         expect(response?.status()).toBe(200);
@@ -46,4 +54,56 @@ test.describe('휴대폰 크기', () => {
       expect((await page.goto(path))?.status()).toBe(404);
     }
   });
+});
+
+test('모든 화면은 검색에 보여줄지 막을지 정해져 있다', async ({ page, request }) => {
+  // 주소에 [slug] 같은 자리가 없는 화면. 새 화면을 만들면 저절로 확인 대상이 된다.
+  const screens = readdirSync('apps/web/app', { recursive: true, encoding: 'utf8' })
+    .filter((file) => /(^|\/)page\.tsx$/.test(file) && !file.includes('['))
+    .map((file) => `/${file.replace(/\/?page\.tsx$/, '')}`);
+  expect(screens.length).toBeGreaterThan(8);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+  const blocked = [...(await (await request.get('/robots.txt')).text()).matchAll(/^Disallow: (.+)$/gm)].map(([, path]) => path);
+  for (const screen of screens) {
+    const hidden = blocked.some((path) => screen.startsWith(path));
+    expect(listed.includes(screen) !== hidden, `${screen}은 sitemap.ts나 robots.ts 중 한 곳에만 있어야 해요.`).toBe(true);
+  }
+  expect(listed).toContain('/anime/frieren/episodes/1');
+
+  await page.goto('/login');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
+test('프로필에는 로그인 아이디와 내 애니 목록이 없고, 검색에도 나오지 않는다', async ({ page, join }) => {
+  const member = await join();
+  await call('PUT', '/watchlist/bocchi-the-rock', member.token, { status: 'want' });
+  await page.goto(`/users/${encodeURIComponent(member.nickname)}`);
+  await expect(page.getByRole('heading', { name: member.nickname })).toBeVisible();
+  const html = await page.content();
+  expect(html).not.toContain(member.username);
+  expect(html).not.toContain('bocchi-the-rock');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
+test('전체 회차는 색과 함께 점수를 글자로 보여준다', async ({ page, join }) => {
+  // 색이 바뀌는 경계의 점수를 만들어 둔다.
+  const { token } = await join();
+  await earnBadge(token, 'bocchi-the-rock');
+  for (const [index, rating] of [9, 8, 7, 6, 5, 4].entries()) {
+    await call('POST', `/anime/bocchi-the-rock/episodes/${index + 7}/reviews`, token, { rating, comment: '', spoiler: false });
+  }
+  await page.goto('/episodes');
+  // 색 안내의 이름과 칸의 이름이 같은지
+  const names = await page.locator('.legend i').evaluateAll((items) => items.map((item) => item.className));
+  const level = (score: number) => names[score >= 9 ? 0 : score >= 7 ? 1 : score >= 5 ? 2 : 3];
+  await page.getByRole('link', { name: '평점 있는 회차만' }).click();
+  await expect(page).toHaveURL('/episodes?rated=1');
+  await expect(page.locator('.episodes-tiles a.none')).toHaveCount(0);
+  const tiles = await page.locator('.episodes-tiles a').evaluateAll((items) => items.map((item) => [item.className, item.querySelector('strong')!.textContent!]));
+  expect(tiles.length).toBeGreaterThan(0);
+  for (const [name, score] of tiles) {
+    expect(score).toMatch(/^\d+\.\d$/);
+    expect(name).toBe(level(Number(score)));
+  }
 });

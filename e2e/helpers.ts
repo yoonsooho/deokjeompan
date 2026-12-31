@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import type { AnimeQuiz } from '@cutlog/contracts';
 import { quizContent } from '../apps/api/src/quiz/quiz-content';
 
 const api = 'http://127.0.0.1:4200/api';
@@ -18,10 +19,10 @@ export const uniqueId = () => randomUUID().replaceAll('-', '').slice(0, 10);
 // 서버는 접속 주소마다 가입 횟수를 세므로, 테스트마다 다른 곳에서 온 것처럼 한다.
 const visitor = () => ({ 'x-forwarded-for': `e2e-${uniqueId()}` });
 
-export async function call(method: string, path: string, token?: string, body?: object) {
+export async function call(method: string, path: string, token?: string, body?: object, from = `e2e-${uniqueId()}`) {
   const response = await fetch(api + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Client-IP': `e2e-${uniqueId()}`, ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { 'Content-Type': 'application/json', 'X-Client-IP': from, ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
   });
   const text = await response.text();
@@ -65,6 +66,14 @@ export async function solveQuiz(page: Page, slug: string, correct = 5) {
     await page.locator('.quiz-option').filter({ has: page.getByText(index <= correct ? answer : wrong[0], { exact: true }) }).click();
     await page.getByRole('button', { name: index === 5 ? '결과 보기' : '다음 문제' }).click();
   }
+}
+
+/** API로 바로 퀴즈를 풀어 리뷰를 쓸 수 있게 한다. */
+export async function earnBadge(token: string, slug: string) {
+  const { quizVersion, questions } = await call('GET', `/anime/${slug}/quiz`, token) as AnimeQuiz;
+  await call('POST', `/anime/${slug}/quiz/attempts`, token, {
+    quizVersion, choices: questions.map(({ id, options }) => ({ questionId: id, optionId: options[0].id })),
+  });
 }
 
 export async function writePost(token: string, title: string, body = '테스트 글이에요.'): Promise<string> {

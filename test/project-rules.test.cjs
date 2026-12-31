@@ -34,3 +34,33 @@ test('안내에 적은 파일이 실제로 있다', () => {
       .map((name) => `${guide}: ${name}`));
   assert.deepEqual(missing, [], '파일을 옮기거나 지웠으면 안내도 고쳐 주세요.');
 });
+
+const sources = (pattern) => files.filter((file) => pattern.test(file)).map((file) => ({ file, code: read(file) }));
+
+test('공용 타입 폴더에는 타입만 있다', () => {
+  // 상수나 함수를 내보내면 빌드는 되어도 실행할 때 깨진다.
+  const values = read('packages/contracts/index.ts').split('\n').filter((line) => /^export (?!type |interface )/.test(line));
+  assert.deepEqual(values, []);
+});
+
+test('브라우저에서 도는 코드는 API와 로그인 정보를 직접 다루지 않는다', () => {
+  const clients = sources(/^apps\/web\/(app|components)\/.*\.tsx?$/).filter(({ code }) => /^['"]use client['"]/.test(code));
+  assert.ok(clients.length > 5);
+  const wrong = clients.filter(({ code }) => /\bfetch\(|from '[^']*lib\/(api|session)'|next\/headers/.test(code)).map(({ file }) => file);
+  assert.deepEqual(wrong, [], '서버 화면이나 actions.ts에서 부르세요.');
+});
+
+test('날짜는 lib/date.ts로만 보여준다', () => {
+  // 서버 시간대는 한국이 아니라서, 다른 방법으로 쓰면 날짜가 어긋난다.
+  const wrong = sources(/^apps\/web\/(app|components|lib)\/.*\.tsx?$/)
+    .filter(({ file, code }) => file !== 'apps/web/lib/date.ts' && /\.toLocale\w*String\(|Intl\.DateTimeFormat|\.get(Hours|Date|Month|FullYear)\(/.test(code)).map(({ file }) => file);
+  assert.deepEqual(wrong, []);
+});
+
+test('키와 비밀번호가 저장소에 없고, 배포에 액세스 키를 쓰지 않는다', () => {
+  const secret = /AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{40}/;
+  const text = files.filter((file) => !/\.(png|jpe?g|webp|ico|woff2?|ttf)$/.test(file));
+  assert.deepEqual(text.filter((file) => secret.test(read(file))), []);
+  assert.deepEqual(files.filter((file) => /(^|\/)\.env(\.|$)/.test(file) && !/\.(example|development)$/.test(file)), []);
+  assert.deepEqual(sources(/^\.github\/workflows\//).filter(({ code }) => /aws-secret-access-key|AWS_SECRET_ACCESS_KEY/.test(code)).map(({ file }) => file), []);
+});

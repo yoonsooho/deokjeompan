@@ -31,6 +31,7 @@ test('퀴즈를 풀어야 리뷰를 쓸 수 있고, 쓴 리뷰를 고치고 지�
   await page.getByLabel(/^감상/).fill(review);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByRole('heading', { name: '내 평점과 감상 수정하기' })).toBeVisible();
+  await expect(page.locator('input[name="rating"][value="9"]')).toBeChecked();
   const written = page.getByRole('paragraph').filter({ hasText: review });
   await expect(written.first()).toBeVisible();
 

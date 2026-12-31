@@ -36,7 +36,7 @@ export const koreanTitles: Record<number, string> = {
   5081: '괴물 이야기',
   5114: '강철의 연금술사 BROTHERHOOD',
   6045: '너에게 닿기를',
-  6547: 'Angel Beats!',
+  6547: '엔젤 비츠!',
   6702: '페어리 테일',
   6746: '듀라라라!!',
   6880: '데드맨 원더랜드',
