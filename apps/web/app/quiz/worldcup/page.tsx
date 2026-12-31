@@ -24,10 +24,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function WorldcupPage({ searchParams }: Props) {
   const friend = pickedFighter((await searchParams).pick);
   const works = await getAnimeList({ q: '', genre: '', sort: '' }) ?? [];
-  const entries = fighters.map((fighter) => {
-    const anime = works.find(({ slug }) => slug === fighter.slug);
-    return { ...fighter, cover: anime?.cover ?? null, hasQuiz: anime?.hasQuiz ?? false };
-  });
+  const entries = fighters.map((fighter) => ({ ...fighter, hasQuiz: works.some(({ slug, hasQuiz }) => slug === fighter.slug && hasQuiz) }));
 
   return <>
     <SessionHeader current="quiz" />

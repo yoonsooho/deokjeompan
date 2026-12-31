@@ -4,14 +4,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { choose, currentMatch, josa, matchLabel, shuffle, startCup, worldcupPath, type Fighter } from '../../../lib/worldcup';
+import { choose, currentMatch, fighterImage, josa, matchLabel, shuffle, startCup, worldcupPath, type Fighter } from '../../../lib/worldcup';
 import { ShareLetter } from '../share-letter';
 
-type Entry = Fighter & { cover: string | null; hasQuiz: boolean };
+type Entry = Fighter & { hasQuiz: boolean };
 
 function Card({ fighter }: { fighter: Entry }) {
+  // 그림을 받지 못하면 깨진 그림 대신 이름 첫 글자를 보여준다.
+  const [failed, setFailed] = useState(false);
   return <span className="cup-card">
-    <span className="cup-image">{fighter.cover ? <Image src={fighter.cover} alt="" fill sizes="(max-width: 700px) 45vw, 300px" /> : <span aria-hidden="true">{fighter.name[0]}</span>}</span>
+    <span className="cup-image">{!failed ? <Image src={fighterImage(fighter)} alt="" fill sizes="(max-width: 700px) 45vw, 300px" onError={() => setFailed(true)} /> : <span aria-hidden="true">{fighter.name[0]}</span>}</span>
     <span className="cup-name">{fighter.name}</span>
     <span className="cup-work">{fighter.work}</span>
   </span>;

@@ -5,33 +5,37 @@ export interface Fighter {
   id: string;
   name: string;
   work: string;
-  /** 사이트에 있으면 포스터와 덕력 테스트를 연결한다. 없으면 이름만 보여준다. */
+  /** 사이트에 있으면 덕력 테스트를 연결한다. */
   slug: string;
+  /** AniList에 있는 캐릭터 그림의 파일 이름. 사이트에 작품이 없어도 나와야 해서 여기에 적는다. */
+  image: string;
 }
 
 export const fighters: Fighter[] = [
-  { id: 'saitama', name: '사이타마', work: '원펀맨', slug: 'one-punch-man' },
-  { id: 'luffy', name: '루피', work: '원피스', slug: 'one-piece' },
-  { id: 'naruto', name: '나루토', work: '나루토', slug: 'naruto' },
-  { id: 'gojo', name: '고죠 사토루', work: '주술회전', slug: 'jujutsu-kaisen' },
-  { id: 'tanjiro', name: '카마도 탄지로', work: '귀멸의 칼날', slug: 'kimetsu-no-yaiba' },
-  { id: 'levi', name: '리바이', work: '진격의 거인', slug: 'shingeki-no-kyojin' },
-  { id: 'all-might', name: '올마이트', work: '나의 히어로 아카데미아', slug: 'boku-no-hero-academia' },
-  { id: 'edward', name: '에드워드 엘릭', work: '강철의 연금술사', slug: 'hagane-no-renkinjutsushi-fullmetal-alchemist' },
-  { id: 'denji', name: '덴지', work: '체인소 맨', slug: 'chainsaw-man' },
-  { id: 'yor', name: '요르 포저', work: '스파이 패밀리', slug: 'spy-family' },
-  { id: 'jinwoo', name: '성진우', work: '나 혼자만 레벨업', slug: 'ore-dake-level-up-na-ken' },
-  { id: 'gon', name: '곤', work: '헌터×헌터', slug: 'hunter-hunter-2011' },
-  { id: 'frieren', name: '프리렌', work: '장송의 프리렌', slug: 'frieren' },
-  { id: 'mob', name: '모브', work: '모브사이코 100', slug: 'mob-psycho-100-ii' },
-  { id: 'megumin', name: '메구밍', work: '이 멋진 세계에 축복을!', slug: 'kono-subarashii-sekai-ni-shukufuku-wo' },
-  { id: 'light', name: '야가미 라이토', work: '데스노트', slug: 'death-note' },
+  { id: 'saitama', name: '사이타마', work: '원펀맨', slug: 'one-punch-man', image: 'b73935-ON5d0mAcrItd.jpg' },
+  { id: 'luffy', name: '루피', work: '원피스', slug: 'one-piece', image: 'b40-MNypXsxSRb1R.png' },
+  { id: 'naruto', name: '나루토', work: '나루토', slug: 'naruto', image: 'b17-phjcWCkRuIhu.png' },
+  { id: 'gojo', name: '고죠 사토루', work: '주술회전', slug: 'jujutsu-kaisen', image: 'b127691-9zqh1xpIubn7.png' },
+  { id: 'tanjiro', name: '카마도 탄지로', work: '귀멸의 칼날', slug: 'kimetsu-no-yaiba', image: 'b126071-BTNEc1nRIv68.png' },
+  { id: 'levi', name: '리바이', work: '진격의 거인', slug: 'shingeki-no-kyojin', image: 'b45627-CR68RyZmddGG.png' },
+  { id: 'all-might', name: '올마이트', work: '나의 히어로 아카데미아', slug: 'boku-no-hero-academia', image: 'b89224-K6KEuQAuYKzq.jpg' },
+  { id: 'edward', name: '에드워드 엘릭', work: '강철의 연금술사', slug: 'hagane-no-renkinjutsushi-fullmetal-alchemist', image: 'b11-TA5Nuk7EDUZG.jpg' },
+  { id: 'denji', name: '덴지', work: '체인소 맨', slug: 'chainsaw-man', image: 'b130102-FO1VHNnEnLlB.png' },
+  { id: 'yor', name: '요르 포저', work: '스파이 패밀리', slug: 'spy-family', image: 'b138102-ZOAu9jI2d5ke.png' },
+  { id: 'jinwoo', name: '성진우', work: '나 혼자만 레벨업', slug: 'ore-dake-level-up-na-ken', image: 'b129928-BCEjVaP0AQSw.png' },
+  { id: 'gon', name: '곤', work: '헌터×헌터', slug: 'hunter-hunter-2011', image: 'b30-lyFExKyDhefc.jpg' },
+  { id: 'frieren', name: '프리렌', work: '장송의 프리렌', slug: 'frieren', image: 'b176754-PCnpqIOkjhFk.png' },
+  { id: 'mob', name: '모브', work: '모브사이코 100', slug: 'mob-psycho-100-ii', image: 'b89616-dXmdOc7L6SDi.png' },
+  { id: 'megumin', name: '메구밍', work: '이 멋진 세계에 축복을!', slug: 'kono-subarashii-sekai-ni-shukufuku-wo', image: 'b89361-tq8PQQ4MmF0M.png' },
+  { id: 'light', name: '야가미 라이토', work: '데스노트', slug: 'death-note', image: 'b80-26EhwSsSqQ50.png' },
 ];
 
 /** 링크의 ?pick= 값. 목록에 있는 이름표가 아니면 null */
 export function pickedFighter(value: unknown): Fighter | null {
   return fighters.find((fighter) => fighter.id === value) ?? null;
 }
+
+export const fighterImage = ({ image }: Fighter) => `https://s4.anilist.co/file/anilistcdn/character/large/${image}`;
 
 export const worldcupPath = (id: string) => `/quiz/worldcup?pick=${id}`;
 

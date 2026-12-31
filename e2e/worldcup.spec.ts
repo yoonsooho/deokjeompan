@@ -70,3 +70,19 @@ test('두 번 눌러도 다음 대결까지 고르지 않고, 휴대폰 한 화�
   await page.getByRole('button', { name: '처음부터 다시' }).click();
   await expect(page.getByRole('status')).toHaveText('16강 1/8');
 });
+
+test('사이트에 없는 작품의 캐릭터도 사진이 나오고, 사진을 못 받으면 이름 첫 글자가 나온다', async ({ page }) => {
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.route('**/_next/image?**', (route) => route.fulfill({ contentType: 'image/png', body: image }));
+  await page.goto('/quiz/worldcup');
+  await expect(page.locator('.cup-image img')).toHaveCount(2);
+  for (const src of await page.locator('.cup-image img').evaluateAll((images) => images.map((item) => (item as HTMLImageElement).src))) {
+    expect(decodeURIComponent(src)).toContain('/anilistcdn/character/');
+  }
+
+  await page.unroute('**/_next/image?**');
+  await page.route('**/_next/image?**', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('.cup-image img')).toHaveCount(0);
+  await expect(page.locator('.cup-image').first()).toHaveText(/^.$/);
+});
