@@ -44,6 +44,8 @@ Next.js 서버가 `API_URL`을 사용해 NestJS에 요청합니다. 환경을 �
 
 작품 목록은 SQLite의 `anime` 테이블에 저장됩니다. 처음 실행하면 기본 작품 6개(`apps/api/src/anime/catalog.ts`)가 들어가고, 이후 작품은 관리자가 AniList에서 가져옵니다. 작품 정보와 이미지는 [AniList](https://anilist.co/)를 사용했습니다. 예시 감상에는 샘플 표시가 붙으며 초기 평점에 포함됩니다. 빈 데이터로 시작하려면 새 `DATABASE_PATH`를 지정하고 `SEED_SAMPLE_REVIEWS=false`를 설정합니다.
 
+DB는 [Drizzle](https://orm.drizzle.team/)로 다룹니다. 테이블은 `apps/api/src/common/schema.ts`에 정의하고, 바꾼 뒤 `npm run db:generate -w @cutlog/api`를 실행하면 `apps/api/drizzle/`에 마이그레이션 파일이 생깁니다. 서버가 켜질 때 아직 적용하지 않은 파일만 순서대로 적용합니다.
+
 SQLite 파일은 기본적으로 `apps/api/data/cutlog.sqlite`에 저장됩니다. 첫 실행에 생성되며 서버를 재시작해도 감상이 보존됩니다. 같은 계정으로 같은 작품 또는 회차에 다시 저장하면 기존 평가가 갱신됩니다. 작품과 회차 평점은 별도로 집계되며, 스포일러로 표시한 감상은 방문자가 펼쳐 볼 수 있습니다.
 
 ## 리뷰 작성과 뱃지

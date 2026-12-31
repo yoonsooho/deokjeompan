@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import { CutlogDatabase } from '../common/database';
+import { quizzes } from '../common/schema';
 import { quizContent, type Question } from './quiz-content';
 
 export const questionCount = 5;
@@ -28,27 +30,26 @@ export function parseQuestions(body: unknown): Question[] {
 /** 작품별 퀴즈를 DB에서 관리한다. */
 @Injectable()
 export class QuizService {
-  private readonly database: CutlogDatabase['connection'];
+  private readonly db: CutlogDatabase['db'];
 
   constructor(storage: CutlogDatabase) {
-    this.database = storage.connection;
-    const insert = this.database.prepare('INSERT INTO quizzes (anime_slug, questions, updated_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING');
-    for (const [slug, questions] of Object.entries(quizContent)) insert.run(slug, JSON.stringify(questions), new Date().toISOString());
+    this.db = storage.db;
+    const updatedAt = new Date().toISOString();
+    this.db.insert(quizzes).values(Object.entries(quizContent).map(([animeSlug, questions]) => ({ animeSlug, questions, updatedAt })))
+      .onConflictDoNothing().run();
   }
 
-  find(slug: string): Question[] | null {
-    const row = this.database.prepare('SELECT questions FROM quizzes WHERE anime_slug = ?').get(slug) as unknown as { questions: string } | undefined;
-    return row ? JSON.parse(row.questions) as Question[] : null;
+  find(slug: string): readonly Question[] | null {
+    return this.db.select().from(quizzes).where(eq(quizzes.animeSlug, slug)).get()?.questions ?? null;
   }
 
   save(slug: string, questions: Question[]) {
-    this.database.prepare(`
-      INSERT INTO quizzes (anime_slug, questions, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT (anime_slug) DO UPDATE SET questions = excluded.questions, updated_at = excluded.updated_at
-    `).run(slug, JSON.stringify(questions), new Date().toISOString());
+    const content = { questions, updatedAt: new Date().toISOString() };
+    this.db.insert(quizzes).values({ animeSlug: slug, ...content })
+      .onConflictDoUpdate({ target: quizzes.animeSlug, set: content }).run();
   }
 
   remove(slug: string) {
-    this.database.prepare('DELETE FROM quizzes WHERE anime_slug = ?').run(slug);
+    this.db.delete(quizzes).where(eq(quizzes.animeSlug, slug)).run();
   }
 }

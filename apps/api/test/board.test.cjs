@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { startApi } = require('./support.cjs');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -153,4 +154,29 @@ test('게시판에서 리뷰와 자유글을 함께 보고, 둘 다 댓글을 �
   const frieren = works.find((work) => work.slug === 'frieren');
   assert.equal(frieren.episodes.length, 28);
   assert.deepEqual(frieren.episodes[2], { number: 3, average: 9, count: 1 });
+});
+
+test('인기순은 그 글에 달린 반응만 세고, 글이 많아도 표 전체를 훑지 않는다', async (t) => {
+  const { app, call, register, database } = await startApi(t);
+  const writer = await register('writer', '글쓴이');
+  const write = async (title) => (await call('POST', '/board/posts', writer, { title, body: '내용' })).body.id;
+  const [older, newer] = [await write('먼저 쓴 글'), await write('나중에 쓴 글')];
+  // 번호가 같아도 종류가 다르면 이 글의 좋아요가 아니다.
+  database.prepare("INSERT INTO likes (kind, target_id, account_id) SELECT 'reviews', ?, id FROM accounts").run(older);
+  const popular = async () => (await call('GET', '/board?sort=popular')).body.items.map((item) => item.id);
+  assert.deepEqual(await popular(), [newer, older]);
+  await call('PUT', `/board/posts/${older}/like`, writer);
+  assert.deepEqual(await popular(), [older, newer]);
+
+  const { BoardService } = require('../dist/board/board.service');
+  const { CutlogDatabase } = require('../dist/common/database');
+  const { connection } = app.get(CutlogDatabase);
+  const queries = [];
+  const prepare = connection.prepare;
+  connection.prepare = function (query) { queries.push(query); return prepare.call(this, query); };
+  app.get(BoardService).list({ popular: true, page: 1 });
+  connection.prepare = prepare;
+  const query = queries.find((item) => /order by/i.test(item) && /likes/.test(item));
+  const plan = prepare.call(connection, `EXPLAIN QUERY PLAN ${query}`).all(...Array(query.split('?').length - 1).fill(0)).map((row) => row.detail);
+  assert.deepEqual(plan.filter((step) => /^SCAN (likes|comments)/.test(step)), []);
 });

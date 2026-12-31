@@ -152,7 +152,7 @@ export class BoardController {
   @HttpCode(204)
   removeComment(@Param('id') id: string, @Headers('authorization') authorization?: string) {
     const comment = this.board.findComment(id);
-    this.requireOwner(comment?.account_id ?? null, authorization, '댓글');
+    this.requireOwner(comment?.accountId ?? null, authorization, '댓글');
     if (comment) this.board.removeComment(comment);
   }
 
@@ -161,8 +161,8 @@ export class BoardController {
     const parentId = (body as Record<string, unknown>).parentId;
     if (parentId === undefined || parentId === null) return null;
     const parent = typeof parentId === 'string' ? this.board.findComment(parentId) : null;
-    if (!parent || parent.kind !== kind || parent.target_id !== targetId) throw new NotFoundException('답글을 달 댓글이 없어요.');
-    return parent.parent_id ?? parent.id;
+    if (!parent || parent.kind !== kind || parent.targetId !== targetId) throw new NotFoundException('답글을 달 댓글이 없어요.');
+    return parent.parentId ?? parent.id;
   }
 
   private setLike(value: string, id: string, authorization: string | undefined, liked: boolean) {

@@ -1,14 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { AnimeBadge, EarnedBadge, Ranking, RankingEntry } from '@cutlog/contracts';
+import type { AnimeBadge, EarnedBadge, Ranking } from '@cutlog/contracts';
+import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import { CatalogService } from '../anime/catalog.service';
 import { CutlogDatabase } from '../common/database';
-
-interface BadgeRow {
-  anime_slug: string;
-  score: number;
-  total: number;
-  earned_at: string;
-}
+import { accounts, anime as animeTable, quizBadges } from '../common/schema';
 
 export function badgeFromScore(score: number, total: number): AnimeBadge {
   let tier: AnimeBadge['tier'] = 'participant';
@@ -23,25 +18,22 @@ export class BadgesService {
   constructor(private readonly storage: CutlogDatabase, private readonly catalog: CatalogService) {}
 
   get(accountId: string, slug: string): AnimeBadge | null {
-    const row = this.storage.connection.prepare(`
-      SELECT score, total FROM quiz_badges WHERE account_id = ? AND anime_slug = ?
-    `).get(accountId, slug) as unknown as Pick<BadgeRow, 'score' | 'total'> | undefined;
+    const row = this.storage.db.select().from(quizBadges)
+      .where(and(eq(quizBadges.accountId, accountId), eq(quizBadges.animeSlug, slug))).get();
     return row ? badgeFromScore(row.score, row.total) : null;
   }
 
   list(accountId: string): EarnedBadge[] {
-    const rows = this.storage.connection.prepare(`
-      SELECT anime_slug, score, total, earned_at FROM quiz_badges
-      WHERE account_id = ? ORDER BY earned_at DESC, anime_slug
-    `).all(accountId) as unknown as BadgeRow[];
+    const rows = this.storage.db.select().from(quizBadges).where(eq(quizBadges.accountId, accountId))
+      .orderBy(desc(quizBadges.earnedAt), quizBadges.animeSlug).all();
     return rows.flatMap((row) => {
-      const anime = this.catalog.find(row.anime_slug);
+      const anime = this.catalog.find(row.animeSlug);
       return anime ? [{
         ...badgeFromScore(row.score, row.total),
         animeSlug: anime.slug,
         animeTitle: anime.title,
         cover: anime.cover,
-        earnedAt: row.earned_at,
+        earnedAt: row.earnedAt,
       }] : [];
     });
   }
@@ -51,14 +43,16 @@ export class BadgesService {
    * 같은 점수면 먼저 도달한 사람이 앞선다.
    */
   ranking(viewerId: string | null): Ranking {
-    const rows = this.storage.connection.prepare(`
-      SELECT accounts.id, accounts.nickname, COUNT(*) AS quizzes, SUM(score = total) AS golds,
-        SUM(score * 10 + (score = total) * 30) AS score
-      FROM quiz_badges JOIN accounts ON accounts.id = quiz_badges.account_id
-      WHERE anime_slug IN (SELECT slug FROM anime)
-      GROUP BY accounts.id HAVING SUM(score) > 0
-      ORDER BY score DESC, MAX(earned_at), accounts.id
-    `).all() as unknown as (Omit<RankingEntry, 'rank' | 'mine'> & { id: string })[];
+    const { db } = this.storage;
+    const { score: correct, total } = quizBadges;
+    const points = sql<number>`SUM(${correct} * 10 + (${correct} = ${total}) * 30)`;
+    const rows = db.select({
+      id: accounts.id, nickname: accounts.nickname, quizzes: sql<number>`COUNT(*)`,
+      golds: sql<number>`SUM(${correct} = ${total})`, score: points,
+    }).from(quizBadges).innerJoin(accounts, eq(accounts.id, quizBadges.accountId))
+      .where(inArray(quizBadges.animeSlug, db.select({ slug: animeTable.slug }).from(animeTable)))
+      .groupBy(accounts.id).having(sql`SUM(${correct}) > 0`)
+      .orderBy(desc(points), asc(max(quizBadges.earnedAt)), accounts.id).all();
     const entries = rows.map(({ id, nickname, quizzes, golds, score }, index) => ({
       rank: index + 1, nickname, score, golds, quizzes, mine: id === viewerId,
     }));
@@ -66,13 +60,12 @@ export class BadgesService {
   }
 
   award(accountId: string, slug: string, score: number, total: number): AnimeBadge {
-    this.storage.connection.prepare(`
-      INSERT INTO quiz_badges (account_id, anime_slug, score, total, earned_at)
-      VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (account_id, anime_slug) DO UPDATE SET
-        score = excluded.score, total = excluded.total, earned_at = excluded.earned_at
-      WHERE excluded.score * quiz_badges.total > quiz_badges.score * excluded.total
-    `).run(accountId, slug, score, total, new Date().toISOString());
+    const record = { score, total, earnedAt: new Date().toISOString() };
+    this.storage.db.insert(quizBadges).values({ accountId, animeSlug: slug, ...record }).onConflictDoUpdate({
+      target: [quizBadges.accountId, quizBadges.animeSlug], set: record,
+      // 전보다 잘했을 때만 바꾼다.
+      setWhere: sql`${score} * ${quizBadges.total} > ${quizBadges.score} * ${total}`,
+    }).run();
     const badge = this.get(accountId, slug);
     if (!badge) throw new Error('Quiz badge was not stored');
     return badge;

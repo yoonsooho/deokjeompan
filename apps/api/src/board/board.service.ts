@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { and, count, desc, eq, gt, inArray, isNotNull, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { alias, unionAll } from 'drizzle-orm/sqlite-core';
 import { randomUUID } from 'node:crypto';
-import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, BoardPost, Notification, ReviewLikers } from '@cutlog/contracts';
+import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, Notification, ReviewLikers } from '@cutlog/contracts';
 import { CatalogService } from '../anime/catalog.service';
+import { mentions } from '../auth/accounts.service';
 import { CutlogDatabase } from '../common/database';
+import { accounts, anime as animeTable, comments, likes, posts, reviews as reviewTable } from '../common/schema';
 import { ReviewsService } from '../reviews/reviews.service';
 
 const pageSize = 20;
@@ -21,96 +25,60 @@ export interface BoardFilter {
   page: number;
 }
 
-interface PostRow {
-  id: string;
-  account_id: string;
-  nickname: string;
-  title: string;
-  body: string;
-  created_at: string;
-  edited_at: string | null;
-  comment_count: number;
-  like_count: number;
-}
+export type CommentRow = typeof comments.$inferSelect;
 
-export interface CommentRow {
-  id: string;
-  kind: BoardKind;
-  target_id: string;
-  account_id: string;
-  parent_id: string | null;
-  deleted: number;
-}
+const me = alias(accounts, 'me');
+const author = alias(accounts, 'author');
+const parent = alias(comments, 'parent');
 
-const selectPost = `
-  SELECT posts.*, accounts.nickname,
-    (SELECT COUNT(*) FROM comments WHERE kind = 'posts' AND target_id = posts.id AND deleted = 0) AS comment_count,
-    (SELECT COUNT(*) FROM likes WHERE kind = 'posts' AND target_id = posts.id) AS like_count
-  FROM posts JOIN accounts ON accounts.id = posts.account_id
-`;
-
-// 나에게 온 댓글: 내가 쓰지 않았고, 내 글·리뷰에 달렸거나 내 댓글의 답글이거나 나를 @닉네임으로 부른 것
-const incoming = `
-  FROM comments
-  JOIN accounts AS me ON me.id = ?
-  JOIN accounts AS author ON author.id = comments.account_id
-  LEFT JOIN comments AS parent ON parent.id = comments.parent_id
-  LEFT JOIN posts ON comments.kind = 'posts' AND posts.id = comments.target_id
-  LEFT JOIN reviews ON comments.kind = 'reviews' AND reviews.id = comments.target_id
-  WHERE comments.account_id <> me.id AND comments.deleted = 0
-    AND (posts.account_id = me.id OR reviews.account_id = me.id OR parent.account_id = me.id
-      OR (comments.parent_id IS NOT NULL AND substr(comments.body, 1, length(me.nickname) + 2) = '@' || me.nickname || ' '))
-`;
-
-function toPost(row: PostRow): BoardPost {
-  return {
-    kind: 'posts', id: row.id, nickname: row.nickname, title: row.title, body: row.body,
-    createdAt: row.created_at, editedAt: row.edited_at, commentCount: row.comment_count, likeCount: row.like_count,
-  };
-}
+const like = (kind: BoardKind, id: string, accountId: string) =>
+  and(eq(likes.kind, kind), eq(likes.targetId, id), eq(likes.accountId, accountId));
 
 /** 게시판: 애니 리뷰와 자유게시판 글을 한 목록으로 보여주고, 둘 다 댓글을 달 수 있게 한다. */
 @Injectable()
 export class BoardService {
-  private readonly database: CutlogDatabase['connection'];
+  private readonly db: CutlogDatabase['db'];
 
   constructor(storage: CutlogDatabase, private readonly reviews: ReviewsService, private readonly catalog: CatalogService) {
-    this.database = storage.connection;
+    this.db = storage.db;
   }
 
   list({ kind, anime, episode, accountId, query, popular, page }: BoardFilter): BoardPage {
-    const sources: string[] = [];
-    const values: (string | number)[] = [];
+    const { db } = this;
     // LIKE에서 특별한 뜻이 있는 글자도 그대로 찾는다.
-    const like = query && `%${query.replace(/[\\%_]/g, '\\$&')}%`;
-    if (kind !== 'posts') {
-      // 평점만 남긴 리뷰는 읽을 글이 없으니 뺀다.
-      let where = 'anime_slug IN (SELECT slug FROM anime)';
-      if (accountId) { where += ' AND account_id = ?'; values.push(accountId); } else where += " AND comment <> ''";
-      if (anime) { where += ' AND anime_slug = ?'; values.push(anime); }
-      if (anime && episode !== undefined) { where += ' AND episode = ?'; values.push(episode); }
-      if (like) {
-        // 스포일러 감상은 내용이 검색으로 새지 않게 작품 제목으로만 찾는다.
-        where += " AND ((spoiler = 0 AND comment LIKE ? ESCAPE '\\') OR anime_slug IN (SELECT slug FROM anime WHERE title LIKE ? ESCAPE '\\'))";
-        values.push(like, like);
-      }
-      sources.push(`SELECT 'reviews' AS kind, id, updated_at AS at FROM reviews WHERE ${where}`);
-    }
-    if (kind !== 'reviews') {
-      let where = '1';
-      if (accountId) { where += ' AND account_id = ?'; values.push(accountId); }
-      if (like) { where += " AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')"; values.push(like, like); }
-      sources.push(`SELECT 'posts' AS kind, id, created_at AS at FROM posts WHERE ${where}`);
-    }
-    const union = sources.join(' UNION ALL ');
+    const pattern = query && `%${query.replace(/[\\%_]/g, '\\$&')}%`;
+    const matches = (column: SQLWrapper) =>
+      sql`${column} LIKE ${pattern} ESCAPE '\\'`;
+    const slugs = (where?: SQL) => db.select({ slug: animeTable.slug }).from(animeTable).where(where);
 
-    const { total } = this.database.prepare(`SELECT COUNT(*) AS total FROM (${union})`).get(...values) as unknown as { total: number };
+    const reviewItems = db.select({ kind: sql<BoardKind>`'reviews'`.as('kind'), id: reviewTable.id, at: sql<string>`${reviewTable.updatedAt}`.as('at') })
+      .from(reviewTable).where(and(
+        kind === 'posts' ? sql`0` : undefined,
+        inArray(reviewTable.animeSlug, slugs()),
+        // 평점만 남긴 리뷰는 읽을 글이 없으니 뺀다.
+        accountId ? eq(reviewTable.accountId, accountId) : ne(reviewTable.comment, ''),
+        anime ? eq(reviewTable.animeSlug, anime) : undefined,
+        anime && episode !== undefined ? eq(reviewTable.episode, episode) : undefined,
+        // 스포일러 감상은 내용이 검색으로 새지 않게 작품 제목으로만 찾는다.
+        pattern ? or(and(eq(reviewTable.spoiler, false), matches(reviewTable.comment)), inArray(reviewTable.animeSlug, slugs(matches(animeTable.title)))) : undefined,
+      ));
+    const postItems = db.select({ kind: sql<BoardKind>`'posts'`.as('kind'), id: posts.id, at: sql<string>`${posts.createdAt}`.as('at') })
+      .from(posts).where(and(
+        kind === 'reviews' ? sql`0` : undefined,
+        accountId ? eq(posts.accountId, accountId) : undefined,
+        pattern ? or(matches(posts.title), matches(posts.body)) : undefined,
+      ));
+    const items = unionAll(reviewItems, postItems).as('items');
+
+    const { total } = db.select({ total: count() }).from(items).get()!;
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const current = Math.min(page, pageCount);
-    const reactions = `(SELECT COUNT(*) FROM likes WHERE likes.kind = items.kind AND likes.target_id = items.id)
-      + (SELECT COUNT(*) FROM comments WHERE comments.kind = items.kind AND comments.target_id = items.id AND deleted = 0)`;
-    const rows = this.database.prepare(`SELECT kind, id FROM (${union}) AS items ORDER BY ${popular ? `${reactions} DESC,` : ''} at DESC, id DESC LIMIT ? OFFSET ?`)
-      .all(...values, pageSize, (current - 1) * pageSize) as unknown as { kind: BoardKind; id: string }[];
+    // items.kind를 그대로 넣으면 표 이름 없이 "kind"가 되어 likes 자신의 칸을 가리킨다.
+    const itemKind = sql`items.kind`;
+    const reactions = sql`${db.$count(likes, and(eq(likes.kind, itemKind), eq(likes.targetId, items.id)))}
+      + ${db.$count(comments, and(eq(comments.kind, itemKind), eq(comments.targetId, items.id), eq(comments.deleted, false)))}`;
+    const rows = db.select({ kind: items.kind, id: items.id }).from(items)
+      .orderBy(...(popular ? [desc(reactions)] : []), desc(items.at), desc(items.id)).limit(pageSize).offset((current - 1) * pageSize).all();
     return {
       items: rows.flatMap((row) => this.find(row.kind, row.id) ?? []),
       total, page: current, pageCount,
@@ -119,8 +87,12 @@ export class BoardService {
 
   find(kind: BoardKind, id: string): BoardItem | null {
     if (kind === 'posts') {
-      const row = this.database.prepare(`${selectPost} WHERE posts.id = ?`).get(id) as unknown as PostRow | undefined;
-      return row ? toPost(row) : null;
+      const row = this.db.select({
+        nickname: accounts.nickname, id: posts.id, title: posts.title, body: posts.body, createdAt: posts.createdAt, editedAt: posts.editedAt,
+        commentCount: this.db.$count(comments, and(eq(comments.kind, 'posts'), eq(comments.targetId, posts.id), eq(comments.deleted, false))),
+        likeCount: this.db.$count(likes, and(eq(likes.kind, 'posts'), eq(likes.targetId, posts.id))),
+      }).from(posts).innerJoin(accounts, eq(accounts.id, posts.accountId)).where(eq(posts.id, id)).get();
+      return row ? { kind: 'posts', ...row } : null;
     }
     const review = this.reviews.find(id);
     const anime = review && this.catalog.find(review.animeSlug);
@@ -129,103 +101,110 @@ export class BoardService {
 
   /** 자유게시판 글을 쓴 계정 id. 글이 없으면 null */
   postAuthor(id: string): string | null {
-    const row = this.database.prepare('SELECT account_id FROM posts WHERE id = ?').get(id) as unknown as Pick<PostRow, 'account_id'> | undefined;
-    return row?.account_id ?? null;
+    return this.db.select().from(posts).where(eq(posts.id, id)).get()?.accountId ?? null;
   }
 
   createPost(account: Account, title: string, body: string): string {
     const id = randomUUID();
-    this.database.prepare('INSERT INTO posts (id, account_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(id, account.id, title, body, new Date().toISOString());
+    this.db.insert(posts).values({ id, accountId: account.id, title, body, createdAt: new Date().toISOString() }).run();
     return id;
   }
 
   updatePost(id: string, title: string, body: string) {
-    this.database.prepare('UPDATE posts SET title = ?, body = ?, edited_at = ? WHERE id = ?')
-      .run(title, body, new Date().toISOString(), id);
+    this.db.update(posts).set({ title, body, editedAt: new Date().toISOString() }).where(eq(posts.id, id)).run();
   }
 
   removePost(id: string) {
-    this.database.prepare('DELETE FROM posts WHERE id = ?').run(id);
+    this.db.delete(posts).where(eq(posts.id, id)).run();
   }
 
   /** 댓글을 오래된 순으로, 답글은 각 댓글 안에 묶어서 */
   comments(kind: BoardKind, id: string, viewer: Account | null, admin: boolean): BoardComment[] {
-    const rows = this.database.prepare(`
-      SELECT comments.*, accounts.nickname FROM comments JOIN accounts ON accounts.id = comments.account_id
-      WHERE kind = ? AND target_id = ? ORDER BY comments.created_at, comments.rowid
-    `).all(kind, id) as unknown as (CommentRow & { body: string; created_at: string; nickname: string })[];
+    const rows = this.db.select({ comment: comments, nickname: accounts.nickname }).from(comments)
+      .innerJoin(accounts, eq(accounts.id, comments.accountId))
+      .where(and(eq(comments.kind, kind), eq(comments.targetId, id))).orderBy(comments.createdAt, sql`comments.rowid`).all()
+      .map(({ comment, nickname }) => ({ ...comment, nickname }));
     const toComment = (row: (typeof rows)[number]): BoardComment => ({
       id: row.id,
       // 삭제된 댓글은 누가 무엇을 썼는지 내보내지 않는다.
       nickname: row.deleted ? '' : row.nickname,
       body: row.deleted ? '' : row.body,
-      createdAt: row.created_at,
-      canDelete: !row.deleted && (admin || row.account_id === viewer?.id),
-      deleted: Boolean(row.deleted),
-      replies: rows.filter((reply) => reply.parent_id === row.id).map(toComment),
+      createdAt: row.createdAt,
+      canDelete: !row.deleted && (admin || row.accountId === viewer?.id),
+      deleted: row.deleted,
+      replies: rows.filter((reply) => reply.parentId === row.id).map(toComment),
     });
-    return rows.filter((row) => row.parent_id === null).map(toComment);
+    return rows.filter((row) => row.parentId === null).map(toComment);
   }
 
   liked(kind: BoardKind, id: string, accountId: string): boolean {
-    return Boolean(this.database.prepare('SELECT 1 FROM likes WHERE kind = ? AND target_id = ? AND account_id = ?').get(kind, id, accountId));
+    return Boolean(this.db.select().from(likes).where(like(kind, id, accountId)).get());
   }
 
   /** 좋아요를 누른 회원의 닉네임. 아이디나 회원 번호는 내보내지 않는다. */
   likers(kind: BoardKind, id: string): ReviewLikers {
-    const rows = this.database.prepare(`
-      SELECT accounts.nickname FROM likes JOIN accounts ON accounts.id = likes.account_id
-      WHERE likes.kind = ? AND likes.target_id = ? ORDER BY accounts.nickname
-    `).all(kind, id) as unknown as { nickname: string }[];
+    const rows = this.db.select({ nickname: accounts.nickname }).from(likes).innerJoin(accounts, eq(accounts.id, likes.accountId))
+      .where(and(eq(likes.kind, kind), eq(likes.targetId, id))).orderBy(accounts.nickname).all();
     return { nicknames: rows.slice(0, 100).map(({ nickname }) => nickname), total: rows.length };
   }
 
   /** 여러 번 눌러도 한 번만 센다. */
   setLike(kind: BoardKind, id: string, accountId: string, liked: boolean) {
-    this.database.prepare(liked
-      ? 'INSERT INTO likes (kind, target_id, account_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING'
-      : 'DELETE FROM likes WHERE kind = ? AND target_id = ? AND account_id = ?').run(kind, id, accountId);
+    if (liked) this.db.insert(likes).values({ kind, targetId: id, accountId }).onConflictDoNothing().run();
+    else this.db.delete(likes).where(like(kind, id, accountId)).run();
+  }
+
+  /** 나에게 온 댓글: 내가 쓰지 않았고, 내 글·리뷰에 달렸거나 내 댓글의 답글이거나 나를 @닉네임으로 부른 것 */
+  private incoming(accountId: string, extra?: SQL) {
+    return this.db.select({
+      id: comments.id, kind: comments.kind, targetId: comments.targetId, body: comments.body, createdAt: comments.createdAt, nickname: author.nickname,
+      hidden: sql<number>`COALESCE(${reviewTable.spoiler} = 1 AND ${reviewTable.accountId} IS NOT ${me.id}, 0)`.as('hidden'),
+      isReply: sql<number | null>`${parent.accountId} = ${me.id}`.as('is_reply'),
+      unread: sql<number>`${comments.createdAt} > ${me.newsSeenAt}`.as('unread'),
+    }).from(comments)
+      .innerJoin(me, eq(me.id, accountId))
+      .innerJoin(author, eq(author.id, comments.accountId))
+      .leftJoin(parent, eq(parent.id, comments.parentId))
+      .leftJoin(posts, and(eq(comments.kind, 'posts'), eq(posts.id, comments.targetId)))
+      .leftJoin(reviewTable, and(eq(comments.kind, 'reviews'), eq(reviewTable.id, comments.targetId)))
+      .where(and(
+        ne(comments.accountId, me.id), eq(comments.deleted, false),
+        or(eq(posts.accountId, me.id), eq(reviewTable.accountId, me.id), eq(parent.accountId, me.id),
+          and(isNotNull(comments.parentId), mentions(me.nickname))),
+        extra,
+      )).$dynamic();
   }
 
   /** 내 글·리뷰에 달린 댓글과 내 댓글에 달린 답글을 최신순으로 30개 */
   notifications(accountId: string): Notification[] {
-    const rows = this.database.prepare(`
-      SELECT comments.id, comments.kind, comments.target_id, comments.body, comments.created_at, author.nickname,
-        COALESCE(reviews.spoiler = 1 AND reviews.account_id IS NOT me.id, 0) AS hidden, parent.account_id = me.id AS is_reply, comments.created_at > me.news_seen_at AS unread
-      ${incoming} ORDER BY comments.created_at DESC, comments.rowid DESC LIMIT 30
-    `).all(accountId) as unknown as {
-      id: string; kind: BoardKind; target_id: string; body: string; created_at: string; nickname: string; hidden: number; is_reply: number | null; unread: number;
-    }[];
+    const rows = this.incoming(accountId).orderBy(desc(comments.createdAt), sql`comments.rowid DESC`).limit(30).all();
     return rows.flatMap((row) => {
-      const item = this.find(row.kind, row.target_id);
+      const item = this.find(row.kind, row.targetId);
       if (!item) return [];
       const title = item.kind === 'posts' ? item.title : `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
       return [{
-        id: row.id, type: row.is_reply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.hidden ? '' : row.body, hidden: Boolean(row.hidden),
-        createdAt: row.created_at, unread: Boolean(row.unread), target: { kind: row.kind, id: row.target_id, title },
+        id: row.id, type: row.isReply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.hidden ? '' : row.body, hidden: Boolean(row.hidden),
+        createdAt: row.createdAt, unread: Boolean(row.unread), target: { kind: row.kind, id: row.targetId, title },
       }];
     });
   }
 
   unreadCount(accountId: string): number {
-    const row = this.database.prepare(`SELECT COUNT(*) AS count ${incoming} AND comments.created_at > me.news_seen_at`).get(accountId) as unknown as { count: number };
-    return row.count;
+    const unread = this.incoming(accountId, gt(comments.createdAt, me.newsSeenAt)).as('incoming');
+    return this.db.select({ count: count() }).from(unread).get()!.count;
   }
 
   markNewsSeen(accountId: string) {
-    this.database.prepare('UPDATE accounts SET news_seen_at = ? WHERE id = ?').run(new Date().toISOString(), accountId);
+    this.db.update(accounts).set({ newsSeenAt: new Date().toISOString() }).where(eq(accounts.id, accountId)).run();
   }
 
   findComment(id: string): CommentRow | null {
-    const row = this.database.prepare('SELECT * FROM comments WHERE id = ? AND deleted = 0').get(id) as unknown as CommentRow | undefined;
-    return row ?? null;
+    return this.db.select().from(comments).where(and(eq(comments.id, id), eq(comments.deleted, false))).get() ?? null;
   }
 
   addComment(kind: BoardKind, targetId: string, account: Account, body: string, parentId: string | null): string {
     const id = randomUUID();
-    this.database.prepare('INSERT INTO comments (id, kind, target_id, account_id, body, created_at, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, kind, targetId, account.id, body, new Date().toISOString(), parentId);
+    this.db.insert(comments).values({ id, kind, targetId, accountId: account.id, body, createdAt: new Date().toISOString(), parentId }).run();
     return id;
   }
 
@@ -234,29 +213,30 @@ export class BoardService {
    * "삭제된 댓글" 자리만 남기고, 누가 썼는지 알 수 없게 빈 계정으로 옮긴다.
    */
   removeAllBy(accountId: string) {
-    this.database.prepare('DELETE FROM posts WHERE account_id = ?').run(accountId);
-    const mine = this.database.prepare('SELECT * FROM comments WHERE account_id = ? AND deleted = 0').all(accountId) as unknown as CommentRow[];
+    this.db.delete(posts).where(eq(posts.accountId, accountId)).run();
+    const mine = this.db.select().from(comments).where(and(eq(comments.accountId, accountId), eq(comments.deleted, false))).all();
     for (const comment of mine) this.removeComment(comment);
     // 남이 "@닉네임 "으로 부른 답글을 그대로 두면, 그 닉네임을 새로 쓰는 사람의 새 소식에 나온다.
-    this.database.prepare(`UPDATE comments SET body = '(탈퇴한 회원) ' || substr(body, length(me.nickname) + 3) FROM accounts AS me
-      WHERE me.id = ? AND parent_id IS NOT NULL AND substr(body, 1, length(me.nickname) + 2) = '@' || me.nickname || ' '`).run(accountId);
+    const { nickname } = this.db.select().from(accounts).where(eq(accounts.id, accountId)).get()!;
+    this.db.update(comments).set({ body: sql`'(탈퇴한 회원) ' || substr(${comments.body}, length(${nickname}) + 3)` })
+      .where(and(isNotNull(comments.parentId), mentions(sql`${nickname}`))).run();
     // 아이디 규칙에 맞지 않는 이름이라 아무도 가입하거나 로그인할 수 없다.
-    this.database.prepare(`INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt)
-      VALUES ('withdrawn', '-withdrawn-', '탈퇴한 회원', '-withdrawn-' || char(1), '', '') ON CONFLICT DO NOTHING`).run();
-    this.database.prepare("UPDATE comments SET account_id = 'withdrawn' WHERE account_id = ?").run(accountId);
+    this.db.insert(accounts).values({
+      id: 'withdrawn', username: '-withdrawn-', nickname: '탈퇴한 회원', nicknameKey: '-withdrawn-\u0001', passwordHash: '', passwordSalt: '',
+    }).onConflictDoNothing().run();
+    this.db.update(comments).set({ accountId: 'withdrawn' }).where(eq(comments.accountId, accountId)).run();
   }
 
   /** 답글이 있으면 자리만 남기고, 없으면 완전히 지운다. 자리만 남은 댓글의 마지막 답글이 지워지면 그 자리도 지운다. */
-  removeComment({ id, parent_id: parentId }: CommentRow) {
-    const hasReplies = this.database.prepare('SELECT 1 FROM comments WHERE parent_id = ?').get(id);
-    if (hasReplies) {
-      this.database.prepare("UPDATE comments SET deleted = 1, body = '' WHERE id = ?").run(id);
+  removeComment({ id, parentId }: CommentRow) {
+    const hasReplies = (commentId: string) => Boolean(this.db.select().from(comments).where(eq(comments.parentId, commentId)).get());
+    if (hasReplies(id)) {
+      this.db.update(comments).set({ deleted: true, body: '' }).where(eq(comments.id, id)).run();
       return;
     }
-    this.database.prepare('DELETE FROM comments WHERE id = ?').run(id);
-    if (parentId) {
-      this.database.prepare('DELETE FROM comments WHERE id = ? AND deleted = 1 AND NOT EXISTS (SELECT 1 FROM comments AS replies WHERE replies.parent_id = ?)')
-        .run(parentId, parentId);
+    this.db.delete(comments).where(eq(comments.id, id)).run();
+    if (parentId && !hasReplies(parentId)) {
+      this.db.delete(comments).where(and(eq(comments.id, parentId), eq(comments.deleted, true))).run();
     }
   }
 }

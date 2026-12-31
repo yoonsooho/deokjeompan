@@ -12,3 +12,4 @@ playwright-report/
 
 # QA 담당이 만드는 임시 테스트
 e2e/qa/
+apps/api/drizzle-check-*

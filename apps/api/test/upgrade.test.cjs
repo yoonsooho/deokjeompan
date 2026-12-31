@@ -1,11 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { cpSync, readdirSync } = require('node:fs');
+const { mkdtemp, rm } = require('node:fs/promises');
+const { basename, join } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { startApi } = require('./support.cjs');
 
+const api = join(__dirname, '..');
+const migrations = join(api, 'drizzle');
+
 /**
  * 예전 서버의 DB. 이미 돌고 있는 서버를 흉내 내는 것이므로 **새 칸을 만들어도 여기는 고치지 않는다.**
- * CREATE TABLE에만 칸을 더하고 ALTER TABLE을 잊으면 아래 테스트가 실패한다.
+ * 마이그레이션을 쓰기 전의 DB도 새로 만든 DB와 같은 모양이 되어야 한다.
  */
 const oldSchema = `
   CREATE TABLE accounts (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, nickname TEXT NOT NULL, nickname_key TEXT NOT NULL UNIQUE,
@@ -58,4 +65,37 @@ test('예전 서버의 DB를 이어서 쓴다', async (t) => {
 
   const fresh = await startApi(t);
   assert.deepEqual(columns(database), columns(fresh.database));
+  const extras = (db) => db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+  assert.deepEqual(extras(database), extras(fresh.database));
+  assert.deepEqual(database.prepare('PRAGMA foreign_key_check').all(), []);
+
+  // 글을 지우면 예전 댓글도 함께 지워진다.
+  database.prepare("DELETE FROM posts WHERE id = 'p1'").run();
+  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM comments').get().count, 0);
+});
+
+test('마이그레이션은 한 번씩만 적용하고, 다시 켜도 데이터를 지킨다', async (t) => {
+  const { register, database } = await startApi(t);
+  await register('reader', '독자');
+  const applied = () => database.prepare('SELECT hash FROM __drizzle_migrations ORDER BY created_at').all();
+  const before = applied();
+  assert.equal(before.length, readdirSync(migrations).filter((file) => file.endsWith('.sql')).length);
+
+  const { CutlogDatabase } = require('../dist/common/database');
+  const reopened = new CutlogDatabase();
+  assert.equal(reopened.isNew, false);
+  assert.equal(reopened.connection.pragma('foreign_keys', { simple: true }), 1);
+  reopened.onModuleDestroy();
+  assert.deepEqual(applied(), before);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM accounts WHERE username = 'reader'").get().count, 1);
+});
+
+test('schema.ts를 고치면 마이그레이션 파일도 함께 만든다', async (t) => {
+  // 파일을 만들지 않고 확인하려고 복사본에서 만들어 본다. drizzle-kit은 apps/api를 기준으로 한 경로만 받는다.
+  const copy = await mkdtemp(join(api, 'drizzle-check-'));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  cpSync(migrations, copy, { recursive: true });
+  execFileSync(process.execPath, [join(api, '../../node_modules/drizzle-kit/bin.cjs'), 'generate', '--dialect=sqlite', '--schema=./src/common/schema.ts', `--out=./${basename(copy)}`],
+    { cwd: api, stdio: 'pipe' });
+  assert.deepEqual(readdirSync(copy), readdirSync(migrations), '`npm run db:generate -w @cutlog/api`를 실행하고 생긴 파일도 커밋해 주세요.');
 });
