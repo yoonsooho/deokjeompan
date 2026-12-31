@@ -8,5 +8,6 @@
 - `watchlist.controller.ts` 내 애니 목록
 
 ## 지킬 것
+- 새 작품을 `prepared-works.ts`에 넣을 때는 퀴즈 5문제를 혼자 만들지 않고 `make-quiz` 스킬(출제, 사실 확인, 스포일러, 말투 담당)로 만든다. 사람이 승인한 것만 넣는다.
 - AniList는 1분에 30번까지만 받는다. 전체 덤프는 약관 위반이라 하지 않는다. 테스트에서는 `ANILIST_URL`로 가짜 서버를 쓴다.
 - `korean-titles.ts`와 `prepared-works.ts`의 번호는 AniList ID다. AniList에서 확인한 번호만 넣는다. 문제에는 결말을 드러내지 않는다.
