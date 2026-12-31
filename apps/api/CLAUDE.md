@@ -1,4 +1,4 @@
-# API (NestJS + node:sqlite)
+# API (NestJS + Drizzle + SQLite)
 
 `src/`는 기능별 폴더로 나뉜다. 고칠 폴더의 `CLAUDE.md`를 먼저 본다.
 

@@ -1,12 +1,9 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { and, eq, gt, isNotNull, lte, ne, sql, type SQLWrapper } from 'drizzle-orm';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { Account, AccountSession } from '@cutlog/contracts';
 import { CutlogDatabase } from '../common/database';
-
-interface AccountRow extends Account {
-  password_hash: string;
-  password_salt: string;
-}
+import { accounts, comments, reviews, sessions } from '../common/schema';
 
 const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
 const dummySalt = randomBytes(16);
@@ -40,6 +37,10 @@ function checkNickname(nickname: string) {
   }
 }
 
+/** 답글이 "@닉네임 "으로 시작하는지 */
+export const mentions = (nickname: SQLWrapper) =>
+  sql`substr(${comments.body}, 1, length(${nickname}) + 2) = '@' || ${nickname} || ' '`;
+
 function toAccount({ id, username, nickname }: Account): Account {
   return { id, username, nickname };
 }
@@ -62,26 +63,17 @@ export class AccountsService {
     const id = randomUUID();
     const salt = randomBytes(16);
     const hash = await passwordHash(password, salt);
-    const database = this.storage.connection;
-
-    database.exec('BEGIN IMMEDIATE');
-    try {
-      const inserted = database.prepare(`
-        INSERT INTO accounts (id, username, nickname, nickname_key, password_hash, password_salt, email_hash)
-        VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id
-      `).get(id, username, nickname, nickname.toLowerCase(), hash.toString('hex'), salt.toString('hex'), emailHash);
-      if (!inserted && emailHash && database.prepare('SELECT 1 FROM accounts WHERE email_hash = ?').get(emailHash)) {
+    return this.storage.db.transaction((tx) => {
+      const inserted = tx.insert(accounts).values({
+        id, username, nickname, nicknameKey: nickname.toLowerCase(),
+        passwordHash: hash.toString('hex'), passwordSalt: salt.toString('hex'), emailHash,
+      }).onConflictDoNothing().run().changes > 0;
+      if (!inserted && emailHash && tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.emailHash, emailHash)).get()) {
         throw new ConflictException('이미 가입한 이메일이에요. 로그인해 주세요.');
       }
       if (!inserted) throw new ConflictException('이미 사용 중인 아이디 또는 닉네임이에요.');
-
-      const session = this.createSession({ id, username, nickname });
-      database.exec('COMMIT');
-      return session;
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    }
+      return this.createSession({ id, username, nickname });
+    }, { behavior: 'immediate' });
   }
 
   async login(value: unknown): Promise<AccountSession> {
@@ -90,11 +82,10 @@ export class AccountsService {
       throw new UnauthorizedException(authFailure);
     }
 
-    const account = this.storage.connection.prepare('SELECT * FROM accounts WHERE username = ?')
-      .get(username) as unknown as AccountRow | undefined;
-    const salt = account ? Buffer.from(account.password_salt, 'hex') : dummySalt;
+    const account = this.storage.db.select().from(accounts).where(eq(accounts.username, username)).get();
+    const salt = account ? Buffer.from(account.passwordSalt, 'hex') : dummySalt;
     const hash = await passwordHash(password, salt);
-    const expected = account ? Buffer.from(account.password_hash, 'hex') : Buffer.alloc(hash.length);
+    const expected = account ? Buffer.from(account.passwordHash, 'hex') : Buffer.alloc(hash.length);
     if (!timingSafeEqual(hash, expected) || !account) throw new UnauthorizedException(authFailure);
     return this.createSession(toAccount(account));
   }
@@ -103,72 +94,61 @@ export class AccountsService {
   rename(account: Account, value: unknown) {
     const { nickname } = credentials(value);
     checkNickname(nickname);
-    const database = this.storage.connection;
-    database.exec('BEGIN IMMEDIATE');
-    try {
-      const taken = database.prepare('SELECT 1 FROM accounts WHERE nickname_key = ? AND id <> ?').get(nickname.toLowerCase(), account.id);
+    this.storage.db.transaction((tx) => {
+      const nicknameKey = nickname.toLowerCase();
+      const taken = tx.select({ id: accounts.id }).from(accounts)
+        .where(and(eq(accounts.nicknameKey, nicknameKey), ne(accounts.id, account.id))).get();
       if (taken) throw new ConflictException('이미 사용 중인 닉네임이에요.');
-      database.prepare('UPDATE accounts SET nickname = ?, nickname_key = ? WHERE id = ?').run(nickname, nickname.toLowerCase(), account.id);
-      database.prepare('UPDATE reviews SET nickname = ? WHERE account_id = ?').run(nickname, account.id);
+      tx.update(accounts).set({ nickname, nicknameKey }).where(eq(accounts.id, account.id)).run();
+      tx.update(reviews).set({ nickname }).where(eq(reviews.accountId, account.id)).run();
       // 답글 알림은 맨 앞의 "@닉네임 "으로 찾는다. 그대로 두면 옛 닉네임을 새로 쓰는 사람에게 알림이 간다.
-      database.prepare(`UPDATE comments SET body = '@' || ? || substr(body, length(?) + 2)
-        WHERE parent_id IS NOT NULL AND substr(body, 1, length(?) + 2) = '@' || ? || ' '`)
-        .run(nickname, account.nickname, account.nickname, account.nickname);
-      database.exec('COMMIT');
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    }
+      tx.update(comments)
+        .set({ body: sql`'@' || ${nickname} || substr(${comments.body}, length(${account.nickname}) + 2)` })
+        .where(and(isNotNull(comments.parentId), mentions(sql`${account.nickname}`))).run();
+    }, { behavior: 'immediate' });
   }
 
   /** 비밀번호를 바꾸고 다른 기기의 로그인을 모두 끊는다. 지금 쓰는 로그인은 유지한다. */
   async changePassword(authorization: string | undefined, current: string, next: string) {
     const { id } = this.requireAccount(authorization);
     if (next.length < 9 || next.length > 128) throw new BadRequestException('새 비밀번호를 9~128자로 입력해 주세요.');
-    const database = this.storage.connection;
     await this.verifyPassword(id, current);
     const salt = randomBytes(16);
     const nextHash = await passwordHash(next, salt);
-    database.prepare('UPDATE accounts SET password_hash = ?, password_salt = ? WHERE id = ?').run(nextHash.toString('hex'), salt.toString('hex'), id);
-    database.prepare('DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?').run(id, sessionHash(authorization));
+    const { db } = this.storage;
+    db.update(accounts).set({ passwordHash: nextHash.toString('hex'), passwordSalt: salt.toString('hex') }).where(eq(accounts.id, id)).run();
+    db.delete(sessions).where(and(eq(sessions.accountId, id), ne(sessions.tokenHash, sessionHash(authorization)!))).run();
   }
 
   async verifyPassword(id: string, password: string) {
-    const row = this.storage.connection.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as unknown as AccountRow;
-    const hash = await passwordHash(password.slice(0, 128), Buffer.from(row.password_salt, 'hex'));
-    if (!timingSafeEqual(hash, Buffer.from(row.password_hash, 'hex'))) throw new ForbiddenException('지금 비밀번호가 맞지 않아요.');
+    const row = this.storage.db.select().from(accounts).where(eq(accounts.id, id)).get()!;
+    const hash = await passwordHash(password.slice(0, 128), Buffer.from(row.passwordSalt, 'hex'));
+    if (!timingSafeEqual(hash, Buffer.from(row.passwordHash, 'hex'))) throw new ForbiddenException('지금 비밀번호가 맞지 않아요.');
   }
 
   /** 계정을 지운다. removeContent가 회원이 쓴 내용을 먼저 지우고, 중간에 실패하면 모두 되돌린다. */
   withdraw(id: string, removeContent: () => void) {
-    const database = this.storage.connection;
-    database.exec('BEGIN IMMEDIATE');
-    try {
+    this.storage.db.transaction((tx) => {
       removeContent();
       // 로그인, 뱃지, 좋아요, 신고 기록은 함께 지워진다. (ON DELETE CASCADE)
-      database.prepare('DELETE FROM accounts WHERE id = ?').run(id);
-      database.exec('COMMIT');
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    }
+      tx.delete(accounts).where(eq(accounts.id, id)).run();
+    }, { behavior: 'immediate' });
   }
 
   requireAccount(authorization: string | undefined): Account {
     const tokenHash = sessionHash(authorization);
-    const account = tokenHash && this.storage.connection.prepare(`
-      SELECT accounts.id, accounts.username, accounts.nickname FROM sessions
-      JOIN accounts ON accounts.id = sessions.account_id
-      WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-    `).get(tokenHash, Date.now()) as Account | undefined;
+    const account = tokenHash && this.storage.db
+      .select({ id: accounts.id, username: accounts.username, nickname: accounts.nickname }).from(sessions)
+      .innerJoin(accounts, eq(accounts.id, sessions.accountId))
+      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, Date.now()))).get();
     if (!account) throw new UnauthorizedException('로그인이 필요해요.');
     return account;
   }
 
   findByNickname(nickname: string): Account | null {
-    const row = this.storage.connection.prepare("SELECT id, username, nickname FROM accounts WHERE nickname_key = ? AND id <> 'withdrawn'")
-      .get(nickname.normalize('NFKC').toLowerCase()) as unknown as Account | undefined;
-    return row ?? null;
+    const row = this.storage.db.select().from(accounts)
+      .where(and(eq(accounts.nicknameKey, nickname.normalize('NFKC').toLowerCase()), ne(accounts.id, 'withdrawn'))).get();
+    return row ? toAccount(row) : null;
   }
 
   /** 로그인하지 않아도 되는 화면에서 쓴다. 로그인했으면 계정, 아니면 null */
@@ -189,17 +169,16 @@ export class AccountsService {
 
   logout(authorization: string | undefined) {
     const tokenHash = sessionHash(authorization);
-    if (tokenHash) this.storage.connection.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    if (tokenHash) this.storage.db.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run();
   }
 
   private createSession(account: Account): AccountSession {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
     const expiresAt = now + sessionLifetime;
-    const database = this.storage.connection;
-    database.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
-    database.prepare('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)')
-      .run(createHash('sha256').update(token).digest('hex'), account.id, expiresAt);
+    const { db } = this.storage;
+    db.delete(sessions).where(lte(sessions.expiresAt, now)).run();
+    db.insert(sessions).values({ tokenHash: createHash('sha256').update(token).digest('hex'), accountId: account.id, expiresAt }).run();
     return { account, token, expiresAt };
   }
 }

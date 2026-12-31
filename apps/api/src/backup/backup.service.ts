@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import Database from 'better-sqlite3';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { MailService } from '../auth/mail.service';
 import { CutlogDatabase } from '../common/database';
 import { seal, unseal } from './backup-file';
@@ -32,7 +32,7 @@ export class BackupService {
     try {
       const path = join(directory, 'copy.sqlite');
       this.storage.connection.prepare('VACUUM INTO ?').run(path);
-      const copy = new DatabaseSync(path);
+      const copy = new Database(path);
       try {
         copy.exec('DELETE FROM sessions; DELETE FROM email_codes; VACUUM;');
       } finally {
@@ -95,9 +95,9 @@ export class BackupService {
 }
 
 function isHealthy(path: string) {
-  let database: DatabaseSync | undefined;
+  let database: Database.Database | undefined;
   try {
-    database = new DatabaseSync(path, { readOnly: true });
+    database = new Database(path, { readonly: true });
     const check = database.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
     const { count } = database.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('accounts', 'anime', 'reviews')").get() as { count: number };
     return check.integrity_check === 'ok' && count === 3;

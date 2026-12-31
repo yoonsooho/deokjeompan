@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Report, ReportKind } from '@cutlog/contracts';
 import { BoardService } from './board.service';
 import { CutlogDatabase } from '../common/database';
+import { accounts, reports } from '../common/schema';
 import { ReviewsService } from '../reviews/reviews.service';
 
 /** 관리자가 볼 때 내용이 이 길이보다 길면 줄인다. 전체는 링크에서 본다. */
@@ -20,10 +22,9 @@ export class ReportsService {
   target(kind: ReportKind, id: string): (Pick<Report, 'nickname' | 'excerpt' | 'link'> & { authorId: string | null }) | null {
     if (kind === 'comments') {
       const comment = this.board.findComment(id);
-      if (!comment || comment.deleted) return null;
-      const row = this.storage.connection.prepare('SELECT comments.body, accounts.nickname FROM comments JOIN accounts ON accounts.id = comments.account_id WHERE comments.id = ?')
-        .get(id) as unknown as { body: string; nickname: string };
-      return { authorId: comment.account_id, nickname: row.nickname, excerpt: row.body.slice(0, excerptLength), link: { kind: comment.kind, id: comment.target_id } };
+      if (!comment) return null;
+      const { nickname } = this.storage.db.select().from(accounts).where(eq(accounts.id, comment.accountId)).get()!;
+      return { authorId: comment.accountId, nickname, excerpt: comment.body.slice(0, excerptLength), link: { kind: comment.kind, id: comment.targetId } };
     }
     const item = this.board.find(kind, id);
     if (!item) return null;
@@ -37,29 +38,30 @@ export class ReportsService {
 
   /** 한 사람이 같은 대상을 여러 번 신고해도 한 번으로 센다. */
   add(kind: ReportKind, id: string, accountId: string, reason: string) {
-    this.storage.connection.prepare('INSERT INTO reports (kind, target_id, account_id, reason, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-      .run(kind, id, accountId, reason, new Date().toISOString());
+    this.storage.db.insert(reports).values({ kind, targetId: id, accountId, reason, createdAt: new Date().toISOString() })
+      .onConflictDoNothing().run();
   }
 
   /** 많이 신고된 순서. 그 사이 지워진 대상의 신고는 정리한다. */
   list(): Report[] {
-    const rows = this.storage.connection.prepare(`
-      SELECT kind, target_id, COUNT(*) AS count, json_group_array(DISTINCT reason) AS reasons, MAX(created_at) AS latest
-      FROM reports GROUP BY kind, target_id ORDER BY count DESC, latest DESC
-    `).all() as unknown as { kind: ReportKind; target_id: string; count: number; reasons: string; latest: string }[];
+    const count = sql<number>`COUNT(*)`;
+    const latest = sql<string>`MAX(${reports.createdAt})`;
+    const rows = this.storage.db.select({
+      kind: reports.kind, targetId: reports.targetId, count, latest, reasons: sql<string>`json_group_array(DISTINCT ${reports.reason})`,
+    }).from(reports).groupBy(reports.kind, reports.targetId).orderBy(desc(count), desc(latest)).all();
     return rows.flatMap((row) => {
-      const target = this.target(row.kind, row.target_id);
+      const target = this.target(row.kind, row.targetId);
       if (!target) {
-        this.dismiss(row.kind, row.target_id);
+        this.dismiss(row.kind, row.targetId);
         return [];
       }
       const { nickname, excerpt, link } = target;
-      return [{ kind: row.kind, id: row.target_id, count: row.count, reasons: JSON.parse(row.reasons) as string[], latest: row.latest, nickname, excerpt, link }];
+      return [{ kind: row.kind, id: row.targetId, count: row.count, reasons: JSON.parse(row.reasons) as string[], latest: row.latest, nickname, excerpt, link }];
     });
   }
 
   dismiss(kind: ReportKind, id: string) {
-    this.storage.connection.prepare('DELETE FROM reports WHERE kind = ? AND target_id = ?').run(kind, id);
+    this.storage.db.delete(reports).where(and(eq(reports.kind, kind), eq(reports.targetId, id))).run();
   }
 
   /** 신고된 내용을 지우고 신고를 닫는다. */

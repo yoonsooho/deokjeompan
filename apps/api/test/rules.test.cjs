@@ -130,7 +130,10 @@ test('지운 예시 감상은 서버를 다시 켜도 돌아오지 않는다', a
   const all = count();
   assert.ok(all > 0);
   app.get(ReviewsService).removeById('sample-1');
-  new ReviewsService(app.get(CutlogDatabase));
+  // 같은 DB 파일을 다시 연다.
+  const reopened = new CutlogDatabase();
+  new ReviewsService(reopened);
+  reopened.onModuleDestroy();
   assert.equal(count(), all - 1);
 });
 
