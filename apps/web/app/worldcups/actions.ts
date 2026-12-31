@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import type { Viewer, WorldcupDraft, WorldcupPicks, WorldcupResults } from '@cutlog/contracts';
 import { api } from '../../lib/api';
@@ -26,7 +26,7 @@ export async function deleteWorldcup(id: string, mine: boolean): Promise<string>
   const result = await send(`/worldcups/${encodeURIComponent(id)}`, 'DELETE');
   if (!result.ok) return result.message;
   revalidatePath('/worldcups', 'layout');
-  redirect(mine ? '/worldcups?view=mine' : '/worldcups');
+  redirect(mine ? '/worldcups?view=mine' : '/worldcups', RedirectType.replace);
 }
 
 export type PickResult = { picks: WorldcupPicks } | { message: string; /** 다시 해 보면 될 수도 있으면 true */ retry: boolean };

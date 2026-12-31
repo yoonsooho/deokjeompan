@@ -70,6 +70,10 @@ button:disabled { cursor: wait; }
 /* ── 머리말 ── */
 .site-header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 3px solid var(--text); }
 .header-inner { min-height: 74px; display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); }
+.header-start { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.back-button { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border-radius: 50%; }
+.back-button:hover { background: #dff4ff; }
+.back-button:active { transform: scale(.88); }
 .brand { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; font: 400 1.75rem/1 var(--display); }
 .brand-icon { width: 42px; height: 42px; border-radius: 13px; }
 .brand:hover .brand-icon { animation: wiggle .45s ease-in-out 2; }

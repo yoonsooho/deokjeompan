@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { BackButton } from './back-button';
 
 export function Brand() {
   return <Link className="brand" href="/" aria-label="덕점판 홈">
@@ -12,7 +13,7 @@ export function Brand() {
 export function SearchForm({ initialQuery = '' }: { initialQuery?: string }) {
   return <form className="search" action="/#works" role="search">
     <Search size={18} aria-hidden="true" />
-    <input name="q" type="search" aria-label="작품 검색" placeholder="작품을 검색해 보세요" maxLength={120} defaultValue={initialQuery} />
+    <input name="q" type="search" aria-label="작품 검색" placeholder="작품 검색" maxLength={120} defaultValue={initialQuery} />
     <button className="sr-only" type="submit">검색</button>
   </form>;
 }
@@ -23,7 +24,7 @@ export function Header({ query, current, signedIn = false, unread = 0 }: { query
   const mark = (section: Section) => current === section ? 'page' : undefined;
   return <header className="site-header">
     <div className="wrap header-inner">
-      <Brand />
+      <div className="header-start"><BackButton /><Brand /></div>
       <nav aria-label="주 메뉴">
         <Link href="/quiz" aria-current={mark('quiz')}>덕력 테스트</Link>
         <Link href="/#works">작품 탐색</Link>

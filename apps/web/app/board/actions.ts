@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import type { BoardKind, CommentKind, ReportKind } from '@cutlog/contracts';
 import { send } from '../../lib/send';
 
@@ -15,7 +15,7 @@ export async function savePost(id: string | null, form: FormData): Promise<Board
     : await send(`/board/posts/${encodeURIComponent(id)}`, 'PUT', body);
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/board', 'layout');
-  redirect(`/board/posts/${id ?? result.body?.id ?? ''}`);
+  redirect(`/board/posts/${id ?? result.body?.id ?? ''}`, RedirectType.replace);
 }
 
 export async function setLike(kind: BoardKind, id: string, liked: boolean): Promise<BoardState> {
@@ -38,7 +38,7 @@ export async function deletePost(id: string): Promise<BoardState> {
   const result = await send(`/board/posts/${encodeURIComponent(id)}`, 'DELETE');
   if (!result.ok) return { status: 'error', message: result.message };
   revalidatePath('/board', 'layout');
-  redirect('/board?type=posts');
+  redirect('/board?type=posts', RedirectType.replace);
 }
 
 /** 댓글이 보이는 화면을 새로 그린다. */
