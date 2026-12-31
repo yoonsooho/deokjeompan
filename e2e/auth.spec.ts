@@ -135,6 +135,14 @@ test('관리자가 백업을 받고, 비밀번호가 다르면 되살리지 않�
   await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 받기' }).click()]);
   await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
+  // 10MB가 넘는 파일도 중간에 잘리지 않고 끝까지 전달된다. (proxy.ts를 지나면 잘린다)
+  const big = await request.post('/admin/backup/restore', {
+    maxRedirects: 0, headers: { origin: new URL(page.url()).origin, cookie: `cutlog_session=${token}` },
+    multipart: { password, file: { name: 'big.duckbackup', mimeType: 'application/octet-stream', buffer: Buffer.alloc(12 * 1024 * 1024, 1) } },
+  });
+  expect(big.status()).toBe(303);
+  expect(decodeURIComponent(big.headers().location).replaceAll('+', ' ')).toContain('비밀번호가 달라요');
+
   // 다른 사이트에서 보낸 요청과 관리자가 아닌 회원은 받을 수 없다.
   for (const [origin, session] of [['https://evil.example', token], [new URL(page.url()).origin, member.token]]) {
     const response = await request.post('/admin/backup', { form: { password }, maxRedirects: 0, headers: { origin, cookie: `cutlog_session=${session}` } });
