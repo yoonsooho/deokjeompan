@@ -56,3 +56,7 @@
 .report-row .report-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .admin-main .tabs { overflow-x: auto; scrollbar-width: none; }
 .admin-main .tabs a { flex-shrink: 0; white-space: nowrap; }
+.backup-view { display: grid; gap: 28px; max-width: 560px; }
+.backup-view h2 { font-size: 1.2rem; }
+.backup-view .button { margin-top: 14px; }
+.backup-view .checkbox { margin-top: 14px; }

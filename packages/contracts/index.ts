@@ -81,6 +81,11 @@ export interface SignupOptions {
   emailRequired: boolean;
 }
 
+export interface BackupStatus {
+  /** 매일 자동 백업이 켜져 있는지 */
+  daily: boolean;
+}
+
 export interface AccountSession {
   account: Account;
   token: string;

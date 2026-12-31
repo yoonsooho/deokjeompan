@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { call, confirmEmail, expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
@@ -112,4 +113,26 @@ test('관리자에게는 회원 탈퇴가 없고, 회원은 관리 화면을 볼
   expect((await admin.page.goto('/admin/quiz/frieren'))?.status()).toBe(200);
   // 정답이 들어 있는 화면이라 있는지도 알려 주지 않는다.
   expect((await member.page.goto('/admin/quiz/frieren'))?.status()).toBe(404);
+});
+
+test('관리자가 백업을 받고, 비밀번호가 다르면 되살리지 않는다', async ({ join, request }) => {
+  const [{ page, token }, member] = [await join('e2e_admin'), await join()];
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/admin?view=backup');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByLabel('백업 비밀번호', { exact: true }).fill(password);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 받기' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^deokjeompan-[\d-]+\.duckbackup$/);
+
+  await page.getByLabel('백업 파일').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/octet-stream', buffer: readFileSync(await download.path()) });
+  await page.getByLabel('그 백업의 비밀번호').fill('wrong-password');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: '되살리기' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('비밀번호가 달라요');
+
+  // 다른 사이트에서 보낸 요청과 관리자가 아닌 회원은 받을 수 없다.
+  for (const [origin, session] of [['https://evil.example', token], [new URL(page.url()).origin, member.token]]) {
+    const response = await request.post('/admin/backup', { form: { password }, maxRedirects: 0, headers: { origin, cookie: `cutlog_session=${session}` } });
+    expect(response.status()).toBe(303);
+  }
 });

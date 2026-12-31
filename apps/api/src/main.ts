@@ -21,6 +21,8 @@ import { QuizService } from './quiz/quiz.service';
 import { RateLimiter } from './common/rate-limiter.service';
 import { ReportsController } from './board/reports.controller';
 import { ReportsService } from './board/reports.service';
+import { BackupController } from './backup/backup.controller';
+import { BackupService } from './backup/backup.service';
 import { EmailCodesService } from './auth/email-codes.service';
 import { MailService } from './auth/mail.service';
 import { ProfilesController } from './auth/profiles.controller';
@@ -29,8 +31,8 @@ import { ReviewsService } from './reviews/reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController],
-  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController, BackupController],
+  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService, BackupService],
 })
 export class AppModule {}
 

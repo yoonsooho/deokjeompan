@@ -22,6 +22,8 @@
 
 ## 내리기
 
+남길 데이터가 있으면 먼저 `/admin?view=backup`에서 백업을 받습니다. ([backup.md](backup.md))
+
 1. **CloudFormation → `deokjeompan` 스택 → 삭제**를 누릅니다. 서버, 디스크, 권한이 모두 지워집니다. **회원, 글, 리뷰도 사라지고 되돌릴 수 없습니다.**
 2. 저장소 변수 `EC2_INSTANCE_ID`를 삭제합니다. 그러면 머지할 때 배포를 건너뜁니다.
 

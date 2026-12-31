@@ -3,7 +3,7 @@ import { createServer as createHttp } from 'node:http';
 import { createServer } from 'node:net';
 import { pathToFileURL } from 'node:url';
 
-/** messages에는 { to, text }가 쌓인다. reject()가 true면 받기를 거절한다. */
+/** messages에는 { to, text, raw(편지 원문) }가 쌓인다. reject()가 true면 받기를 거절한다. */
 export function startSmtp(port = 0, reject = () => false) {
   const messages = [];
   const server = createServer((socket) => {
@@ -22,7 +22,7 @@ export function startSmtp(port = 0, reject = () => false) {
         if (reading) {
           reading = false;
           const body = part.slice(part.indexOf('\r\n\r\n') + 4);
-          messages.push({ to, text: Buffer.from(body, 'base64').toString('utf8') });
+          messages.push({ to, text: Buffer.from(body, 'base64').toString('utf8'), raw: part });
           reply('250 OK');
         } else if (/^RCPT TO:/i.test(part)) {
           to = part.match(/<([^>]*)>/)[1];
