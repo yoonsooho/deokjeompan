@@ -41,7 +41,7 @@ export function Footer() {
   return <footer className="site-footer">
     <div className="wrap footer-inner">
       <Brand />
-      <p>작품 정보와 이미지 출처 <a href="https://anilist.co/">AniList</a> <span aria-hidden="true">·</span> 샘플 평점과 감상이 포함된 데모입니다.</p>
+      <p>작품 정보와 이미지 출처 <a href="https://anilist.co/">AniList</a></p>
     </div>
   </footer>;
 }
