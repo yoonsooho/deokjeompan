@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import type { AnimeQuiz } from '@cutlog/contracts';
+import type { AnimeQuiz, WorldcupDraft } from '@cutlog/contracts';
 import { quizContent } from '../apps/api/src/quiz/quiz-content';
 
 const api = 'http://127.0.0.1:4200/api';
 export const password = 'password123';
+/** 올려 볼 진짜 사진 */
+export const photoFile = 'apps/web/public/art/frieren.jpg';
 
 export interface Member {
   username: string;
@@ -99,4 +102,41 @@ export async function earnBadge(token: string, slug: string) {
 
 export async function writePost(token: string, title: string, body = '테스트 글이에요.'): Promise<string> {
   return (await call('POST', '/board/posts', token, { title, body })).id;
+}
+
+/** 남은 대결에서 모두 왼쪽을 고르고 1등의 이름을 돌려준다. */
+export async function finishCup(page: Page, size = 16, winnerTitle = '내가 뽑은 최강자는') {
+  const labels: string[] = [];
+  for (let round = size; round > 2; round /= 2) labels.push(...Array.from({ length: round / 2 }, (_, index) => `${round}강 ${index + 1}/${round / 2}`));
+  let name = '';
+  for (const label of [...labels, '결승']) {
+    await expect(page.getByRole('status')).toHaveText(label);
+    const left = page.locator('.cup-side').first();
+    name = await left.locator('.cup-name').innerText();
+    // 카드가 들어오는 동안은 누름을 받지 않으므로, 다음 대결로 바뀔 때까지 누른다.
+    await expect(async () => {
+      if (await page.getByRole('status').filter({ hasText: label }).count()) await left.click({ timeout: 500 });
+      await expect(page.getByRole('status').filter({ hasText: label })).toHaveCount(0, { timeout: 150 });
+    }).toPass({ intervals: [100] });
+  }
+  await expect(page.getByRole('heading', { name: `${winnerTitle} ${name}!` })).toBeVisible();
+  return name;
+}
+
+/** API로 사진 한 장을 올리고 번호를 돌려준다. */
+export async function uploadPhoto(token: string): Promise<string> {
+  const response = await fetch(`${api}/worldcup-photos`, {
+    method: 'POST', body: new Uint8Array(readFileSync(photoFile)), headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`사진 올리기 ${response.status} ${await response.text()}`);
+  return (await response.json() as { id: string }).id;
+}
+
+export const cupNames = (size: number) => Array.from({ length: size }, (_, index) => `${'가나다라마바사아자차카타파하거너'[index]}후보`);
+
+/** API로 월드컵을 만든다. 앞에서부터 photos명에게 사진을 붙인다. */
+export async function makeCup(token: string, { title = `월드컵 ${uniqueId()}`, names = cupNames(8), spoiler = false, photos = 0 } = {}): Promise<string> {
+  const candidates: WorldcupDraft['candidates'] = [];
+  for (const [index, name] of names.entries()) candidates.push({ name, photoId: index < photos ? await uploadPhoto(token) : null });
+  return (await call('POST', '/worldcups', token, { title, spoiler, candidates })).id;
 }

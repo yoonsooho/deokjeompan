@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Download, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import { redirect } from 'next/navigation';
-import type { AnilistBrowse, AnilistCandidate, BackupStatus, CatalogEntrySummary, Report } from '@cutlog/contracts';
+import type { AnilistBrowse, AnilistCandidate, BackupStatus, CatalogEntrySummary, Report, WorldcupPhotoUsage } from '@cutlog/contracts';
 import { Pager, paginate } from '../../components/pager';
 import { SessionHeader } from '../../components/session-header';
 import { api } from '../../lib/api';
@@ -59,6 +59,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   }
   const data: unknown = await response.json().catch(() => null);
   const failure = (data as { message?: string } | null)?.message ?? '불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+  // 사진 쓴 양을 못 가져와도 백업은 받을 수 있어야 한다.
+  const photos = view === 'backup' && response.ok ? await api('/admin/worldcup-photos', { headers }).then((answer) => answer.ok ? answer.json() as Promise<WorldcupPhotoUsage> : null).catch(() => null) : null;
   const error = response.ok ? first(params.error) : failure;
   const refreshed = first(params.refreshed);
 
@@ -92,7 +94,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         {response.ok && <BrowseView data={data as AnilistBrowse} link={(next) => adminLink({ view, season, year, page: String(next) })} />}
       </>}
       {view === 'reports' && response.ok && <ReportsView reports={data as Report[]} />}
-      {view === 'backup' && response.ok && <BackupView status={data as BackupStatus} />}
+      {view === 'backup' && response.ok && <BackupView status={data as BackupStatus} photos={photos} />}
       {view === 'list' && response.ok && <ListView works={data as CatalogEntrySummary[]} q={q} page={page} />}
     </main>
   </>;

@@ -116,7 +116,7 @@ export class AuthController {
     const account = this.accounts.requireAccount(authorization);
     return {
       ...account, unread: this.board.unreadCount(account.id),
-      openReports: this.accounts.isAdmin(account) ? this.reports.list().length : null,
+      openReports: this.accounts.isAdmin(account) ? this.reports.openCount() : null,
     };
   }
 

@@ -3,7 +3,8 @@
 `src/`는 기능별 폴더로 나뉜다. 고칠 폴더의 `CLAUDE.md`를 먼저 본다.
 
 - `auth` 회원, 로그인, 프로필 / `anime` 작품, AniList, 관리, 내 애니 목록 / `quiz` 퀴즈, 뱃지, 덕력
-- `reviews` 리뷰 저장 / `board` 게시판, 댓글, 좋아요, 새 소식, 신고 / `common` DB, 횟수 제한
+- `reviews` 리뷰 저장 / `board` 게시판, 댓글, 좋아요, 새 소식, 신고 / `worldcups` 회원이 만든 월드컵과 사진
+- `backup` 백업과 되살리기 / `common` DB, 횟수 제한
 
 ## 지킬 것
 - `*.controller.ts`는 주소와 입력 확인, `*.service.ts`는 처리와 DB 저장을 맡는다.

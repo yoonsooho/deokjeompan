@@ -39,6 +39,17 @@ async function startApi(t, { env = {}, prepare } = {}) {
   return {
     app, call, database: app.get(CutlogDatabase).connection,
     register: async (username, nickname) => (await call('POST', '/auth/register', null, { username, nickname, password })).body.token,
+    /** 사진 파일을 그대로 보낸다. */
+    async upload(token, file, headers = {}) {
+      const response = await fetch(`${url}/api/worldcup-photos`, {
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...(token && { Authorization: `Bearer ${token}` }), ...headers }, body: file, duplex: 'half',
+      });
+      return { status: response.status, body: await response.json() };
+    },
+    async photo(id, token) {
+      const response = await fetch(`${url}/api/worldcup-photos/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      return { status: response.status, type: response.headers.get('content-type'), cache: response.headers.get('cache-control'), data: Buffer.from(await response.arrayBuffer()) };
+    },
     /** 아무 답이나 골라 뱃지를 받는다. */
     async earnBadge(token, slug) {
       const quiz = (await call('GET', `/anime/${slug}/quiz`, token)).body;
@@ -49,4 +60,9 @@ async function startApi(t, { env = {}, prepare } = {}) {
   };
 }
 
-module.exports = { password, startApi };
+/** 월드컵 만들기에 보내는 값. photoIds는 앞 후보부터 차례로 붙인다. */
+const worldcupDraft = ({ title = '든든한 선배는?', spoiler = false, size = 8, photoIds = [] } = {}) => ({
+  title, spoiler, candidates: Array.from({ length: size }, (_, index) => ({ name: `후보 ${index + 1}`, photoId: photoIds[index] ?? null })),
+});
+
+module.exports = { password, startApi, worldcupDraft };

@@ -13,6 +13,10 @@
 - `reviews.tsx` 평점 별(`Rating`), 감상 카드와 목록. 스포일러는 접어서 보여준다.
 - `board-row.tsx` 게시판, 내 정보, 프로필 목록의 한 줄
 
+## 월드컵
+- `cup-game.tsx` 둘 중 하나씩 고르기. `/quiz/worldcup`과 `/worldcups/[id]`가 함께 쓰고, 1등이 나온 뒤의 내용은 화면마다 넘긴다. 모양은 `app/quiz/quiz.css`에 있다.
+- `cup-picture.tsx` 후보 그림. 늦거나 못 받으면 이름 첫 글자를 보여준다. 회원 사진은 얼굴이 잘리지 않게 전체를 보여주고(`whole`), 가려지면 바로 안 보이도록 Next.js의 그림 저장을 쓰지 않는다.
+
 ## 뱃지
 - `quiz-badge.tsx` 참여, 브론즈, 실버, 골드 표시. 리뷰 옆에는 **리뷰를 처음 쓴 때의 뱃지**를 넘긴다.
 - `badge-grid.tsx` 모은 뱃지 모음

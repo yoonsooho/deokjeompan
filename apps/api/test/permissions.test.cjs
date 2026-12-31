@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { startApi, password } = require('./support.cjs');
+const sharp = require('sharp');
+const { startApi, password, worldcupDraft } = require('./support.cjs');
 
 /** 서버에 등록된 모든 주소. 새 주소를 만들면 저절로 확인 대상이 된다. */
 function routes(app) {
@@ -31,7 +32,7 @@ test('관리자 주소는 모두 관리자만, 저장하는 주소는 모두 로
   for (const { method, name, path } of saving) assert.equal((await call(method, path)).status, 401, name);
 
   // 내 것만 보여주는 주소
-  for (const path of ['/auth/me', '/auth/badges', '/board/mine', '/board/notifications', '/watchlist', '/anilist',
+  for (const path of ['/auth/me', '/auth/badges', '/board/mine', '/board/notifications', '/watchlist', '/anilist', '/worldcups/mine',
     '/anime/frieren/reviews/mine', '/anime/frieren/episodes/1/reviews/mine']) assert.equal((await call('GET', path)).status, 401, path);
 });
 
@@ -67,7 +68,7 @@ test('로그인 정보가 새지 않는다', async (t) => {
 });
 
 test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async (t) => {
-  const { app, call, register, earnBadge, database } = await startApi(t);
+  const { app, call, register, earnBadge, database, upload } = await startApi(t);
   const [leaver, reader] = [await register('leaver', '떠날사람'), await register('reader', '독자')];
   const { id } = (await call('GET', '/auth/me', leaver)).body;
 
@@ -80,6 +81,11 @@ test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async
   await call('PUT', `/board/posts/${post}/like`, leaver);
   await call('PUT', '/watchlist/frieren', leaver, { status: 'want' });
   await call('POST', '/reports', leaver, { kind: 'posts', id: post, reason: '기타' });
+  const image = await sharp({ create: { width: 20, height: 20, channels: 3, background: 'red' } }).png().toBuffer();
+  const photoIds = [(await upload(leaver, image)).body.id];
+  assert.equal((await upload(leaver, image)).status, 201, '붙이지 않은 사진');
+  const worldcup = (await call('POST', '/worldcups', leaver, worldcupDraft({ photoIds }))).body.id;
+  await call('POST', '/reports', reader, { kind: 'worldcups', id: worldcup, reason: '기타' });
   const { CatalogService } = require('../dist/anime/catalog.service');
   app.get(CatalogService).import({
     anilistId: 990001, romajiTitle: 'Duck', title: '오리', originalTitle: 'Duck', aliases: [], year: 2026, genres: [], episodeCount: 1, cover: '', description: '',
@@ -94,5 +100,9 @@ test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async
 
   assert.equal((await call('POST', '/auth/withdraw', leaver, { password })).status, 204);
   assert.deepEqual(holding(), []);
+  // 만든 월드컵에 딸린 후보와 사진, 남이 한 신고도 남지 않는다.
+  for (const table of ['worldcups', 'worldcup_candidates', 'worldcup_photos', 'reports']) {
+    assert.equal(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get().count, 0, table);
+  }
   assert.equal((await call('GET', '/anime/duck')).status, 200, '추가한 작품은 남는다');
 });

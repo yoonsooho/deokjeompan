@@ -1,5 +1,5 @@
 import { desc, sql } from 'drizzle-orm';
-import { check, index, integer, primaryKey, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { blob, check, index, integer, primaryKey, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { Question } from '../quiz/quiz-content';
 
 /**
@@ -147,12 +147,45 @@ export const watchlist = sqliteTable('watchlist', {
 ]);
 
 export const reports = sqliteTable('reports', {
-  kind: text({ enum: ['reviews', 'posts', 'comments'] }).notNull(),
+  kind: text({ enum: ['reviews', 'posts', 'comments', 'worldcups'] }).notNull(),
   targetId: text('target_id').notNull(),
   accountId: accountId(),
   reason: text().notNull(),
   createdAt: text('created_at').notNull(),
 }, (table) => [
   primaryKey({ columns: [table.kind, table.targetId, table.accountId] }),
-  check('reports_kind', sql`${table.kind} IN ('reviews', 'posts', 'comments')`),
+  check('reports_kind', sql`${table.kind} IN ('reviews', 'posts', 'comments', 'worldcups')`),
 ]);
+
+/** 회원이 만든 월드컵. 지우면 후보와 사진은 외래 키가, 신고는 트리거가 함께 지운다. */
+export const worldcups = sqliteTable('worldcups', {
+  id: text().primaryKey(),
+  accountId: accountId(),
+  title: text().notNull(),
+  spoiler: integer({ mode: 'boolean' }).notNull(),
+  createdAt: text('created_at').notNull(),
+  /** 관리자가 가린 때. 보이는 월드컵이면 비어 있다. */
+  hiddenAt: text('hidden_at'),
+}, (table) => [
+  index('worldcups_latest').on(desc(table.createdAt), desc(table.id)),
+  index('worldcups_account').on(table.accountId),
+  check('worldcups_spoiler', sql`${table.spoiler} IN (0, 1)`),
+]);
+
+export const worldcupCandidates = sqliteTable('worldcup_candidates', {
+  id: text().primaryKey(),
+  worldcupId: text('worldcup_id').notNull().references(() => worldcups.id, { onDelete: 'cascade' }),
+  position: integer().notNull(),
+  name: text().notNull(),
+}, (table) => [uniqueIndex('worldcup_candidates_place').on(table.worldcupId, table.position)]);
+
+/** 후보가 사진을 가리키지 않고 사진이 후보를 가리킨다. 그래야 사진만 뺀 백업으로 되살려도 없는 사진을 가리키는 후보가 없다. */
+export const worldcupPhotos = sqliteTable('worldcup_photos', {
+  id: text().primaryKey(),
+  /** 올린 회원 */
+  accountId: accountId(),
+  /** 비어 있으면 아직 월드컵에 붙지 않은 사진. 하루 뒤에 지운다. */
+  candidateId: text('candidate_id').unique().references(() => worldcupCandidates.id, { onDelete: 'cascade' }),
+  createdAt: text('created_at').notNull(),
+  data: blob({ mode: 'buffer' }).notNull(),
+}, (table) => [index('worldcup_photos_account').on(table.accountId)]);

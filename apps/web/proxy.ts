@@ -10,4 +10,4 @@ export function proxy(request: NextRequest) {
 }
 
 // 주소에 [slug] 같은 자리가 있는 화면에만 건다. 여기를 지나는 요청은 본문이 10MB에서 잘리므로 /admin(백업 되살리기)은 넣지 않는다.
-export const config = { matcher: ['/anime/:path*', '/users/:path*', '/board/:path*'] };
+export const config = { matcher: ['/anime/:path*', '/users/:path*', '/board/:path*', '/worldcups/:path*', '/worldcup-photos/:id'] };

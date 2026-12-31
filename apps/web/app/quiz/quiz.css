@@ -88,8 +88,10 @@
 .cup-image { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 2.6; max-height: 36vh; width: 100%; overflow: hidden; border-bottom: 3px solid var(--text); background: #cdeeff; font: 400 clamp(3.4rem, 14vw, 6rem)/1 var(--display); }
 .cup-side:nth-child(2) .cup-image { background: #ffd9df; }
 .cup-image img { object-fit: cover; }
+.cup-image img.whole { object-fit: contain; }
 .cup-name { display: block; padding: 12px 8px 0; font: 400 clamp(1.3rem, 4.6vw, 1.9rem)/1.2 var(--display); word-break: keep-all; overflow-wrap: anywhere; }
 .cup-work { display: block; padding: 4px 8px 14px; color: var(--muted); font-size: .92rem; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.cup-name:last-child { padding-bottom: 14px; }
 .cup-winner { width: min(62%, 230px); margin: 0 auto 18px; }
 .cup-winner .cup-card { animation: pop-in .6s both; }
 @keyframes cup-left { from { opacity: 0; transform: translateX(-26px) rotate(-3deg); } }

@@ -5,8 +5,12 @@ const config: NextConfig = {
   turbopack: { root: resolve(process.cwd(), '../..') },
   devIndicators: false,
   poweredByHeader: false,
-  // AniList에서 가져온 작품 포스터
-  images: { remotePatterns: [new URL('https://s4.anilist.co/file/anilistcdn/**')] },
+  images: {
+    // AniList에서 가져온 작품 포스터
+    remotePatterns: [new URL('https://s4.anilist.co/file/anilistcdn/**')],
+    // 줄인 그림은 서버에 따로 저장된다. 회원이 올린 사진이 거기 남으면 가리거나 지워도 보이므로 우리 포스터만 허락한다.
+    localPatterns: [{ pathname: '/art/**', search: '' }],
+  },
   async headers() {
     return [{
       source: '/:path*',

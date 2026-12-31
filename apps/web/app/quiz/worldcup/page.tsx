@@ -30,7 +30,7 @@ export default async function WorldcupPage({ searchParams }: Props) {
     <SessionHeader current="quiz" />
     <main className="wrap quiz-main">
       <header className="quiz-heading cup-heading"><h1>누가 더 세요?</h1></header>
-      <QuizTabs current="/quiz/worldcup" />
+      <QuizTabs current="/worldcups" />
       {friend && <p className="challenge"><Duck /><span>친구는 <strong>{josa(friend.name, '이', '가')}</strong> 제일 세대요. 같은 생각이에요?</span></p>}
       <WorldcupGame initialEntries={shuffle(entries)} friend={friend} />
     </main>

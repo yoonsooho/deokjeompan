@@ -1,23 +1,4 @@
-import { expect, test } from './helpers';
-import type { Page } from '@playwright/test';
-
-/** 남은 대결에서 모두 왼쪽을 고르고 우승자 이름을 돌려준다. */
-async function finish(page: Page) {
-  const labels = [...Array.from({ length: 8 }, (_, i) => `16강 ${i + 1}/8`), ...Array.from({ length: 4 }, (_, i) => `8강 ${i + 1}/4`), '4강 1/2', '4강 2/2', '결승'];
-  let name = '';
-  for (const label of labels) {
-    await expect(page.getByRole('status')).toHaveText(label);
-    const left = page.locator('.cup-side').first();
-    name = await left.locator('.cup-name').innerText();
-    // 카드가 들어오는 동안은 누름을 받지 않으므로, 다음 대결로 바뀔 때까지 누른다.
-    await expect(async () => {
-      if (await page.getByRole('status').filter({ hasText: label }).count()) await left.click({ timeout: 500 });
-      await expect(page.getByRole('status').filter({ hasText: label })).toHaveCount(0, { timeout: 150 });
-    }).toPass({ intervals: [100] });
-  }
-  await expect(page.getByRole('heading', { name: `내가 뽑은 최강자는 ${name}!` })).toBeVisible();
-  return name;
-}
+import { expect, finishCup, test } from './helpers';
 
 test('월드컵 결과를 친구에게 보내고, 친구도 자기 최강자를 뽑는다', async ({ browser, page, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -25,9 +6,11 @@ test('월드컵 결과를 친구에게 보내고, 친구도 자기 최강자를 
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { document.body.dataset.copied = text; } } });
   });
   await page.goto('/quiz');
-  await page.getByRole('link', { name: '최강자 월드컵' }).click();
+  await page.getByRole('link', { name: '월드컵', exact: true }).click();
+  await page.getByRole('link', { name: /애니 최강자 월드컵/ }).click();
+  await expect(page).toHaveURL('/quiz/worldcup');
   await expect(page.locator('.challenge')).toHaveCount(0);
-  const name = await finish(page);
+  const name = await finishCup(page);
   await page.getByRole('button', { name: '친구에게 결과 보내기' }).click();
   await expect(page.getByText('복사했어요!')).toBeVisible();
   const copied = (await page.locator('body').getAttribute('data-copied'))!;
@@ -42,7 +25,7 @@ test('월드컵 결과를 친구에게 보내고, 친구도 자기 최강자를 
   await friend.goto(link);
   await expect(friend.locator('meta[property="og:title"]')).toHaveAttribute('content', `친구가 뽑은 최강자는 ${name}! 당신은요?`);
   await expect(friend.locator('.challenge')).toContainText(name);
-  const mine = await finish(friend);
+  const mine = await finishCup(friend);
   await expect(friend.locator('.challenge-result')).toContainText(mine === name ? '친구와 생각이 같아요!' : name);
   expect(await friend.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await friend.goto('/quiz/worldcup?pick=%3Cb%3E');

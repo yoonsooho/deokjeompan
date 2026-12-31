@@ -1,9 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { cpSync, readdirSync } = require('node:fs');
+const { cpSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { basename, join } = require('node:path');
+const { tmpdir } = require('node:os');
+const Database = require('better-sqlite3');
+const { drizzle } = require('drizzle-orm/better-sqlite3');
+const { migrate } = require('drizzle-orm/better-sqlite3/migrator');
 const { DatabaseSync } = require('node:sqlite');
 const { startApi } = require('./support.cjs');
 
@@ -72,6 +76,39 @@ test('예전 서버의 DB를 이어서 쓴다', async (t) => {
   // 글을 지우면 예전 댓글도 함께 지워진다.
   database.prepare("DELETE FROM posts WHERE id = 'p1'").run();
   assert.equal(database.prepare('SELECT COUNT(*) AS count FROM comments').get().count, 0);
+});
+
+test('월드컵 신고를 더할 때 전에 들어온 신고가 그대로 남는다', async (t) => {
+  // 월드컵이 생기기 전까지의 마이그레이션만 적용한 DB를 만든다.
+  const old = await mkdtemp(join(tmpdir(), 'cutlog-migrations-'));
+  t.after(() => rm(old, { recursive: true, force: true }));
+  cpSync(migrations, old, { recursive: true });
+  const journal = JSON.parse(readFileSync(join(old, 'meta/_journal.json'), 'utf8'));
+  journal.entries = journal.entries.slice(0, 2);
+  writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal));
+  let before;
+  const { database } = await startApi(t, { prepare(path) {
+    const connection = new Database(path);
+    migrate(drizzle(connection), { migrationsFolder: old });
+    connection.exec(`
+      INSERT INTO accounts VALUES ('a1', 'reader', '독자', '독자', '', '', '', NULL), ('a2', 'writer', '글쓴이', '글쓴이', '', '', '', NULL);
+      INSERT INTO posts VALUES ('p1', 'a2', '글', '내용', '2025-01-01T00:00:00.000Z', NULL);
+      INSERT INTO reports VALUES ('posts', 'p1', 'a1', '기타', '2025-01-01T00:00:00.000Z'), ('comments', 'c1', 'a1', '스포일러', '2025-01-02T00:00:00.000Z'),
+        ('reviews', 'r1', 'a2', '욕설·비방', '2025-01-03T00:00:00.000Z');`);
+    before = connection.prepare('SELECT * FROM reports ORDER BY created_at').all();
+    connection.close();
+  } });
+  assert.equal(before.length, 3);
+  assert.deepEqual(database.prepare('SELECT * FROM reports ORDER BY created_at').all(), before);
+  assert.deepEqual(database.prepare('PRAGMA foreign_key_check').all(), []);
+  const add = (kind) => database.prepare("INSERT INTO reports VALUES (?, 'x', 'a1', '기타', '')").run(kind);
+  assert.equal(add('worldcups').changes, 1);
+  assert.throws(() => add('others'), /CHECK/);
+  // 탈퇴하면 신고도 지워지는 약속과 STRICT도 그대로다.
+  database.prepare("DELETE FROM accounts WHERE id = 'a1'").run();
+  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM reports').get().count, 1);
+  const loose = database.prepare("SELECT name FROM pragma_table_list WHERE type = 'table' AND strict = 0 AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations'").all();
+  assert.deepEqual(loose, []);
 });
 
 test('마이그레이션은 한 번씩만 적용하고, 다시 켜도 데이터를 지킨다', async (t) => {

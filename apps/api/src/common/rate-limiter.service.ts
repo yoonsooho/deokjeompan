@@ -24,6 +24,9 @@ export const limits = {
   anilistShared: { max: 20, window: minute },
   report: { max: 10, window: 10 * minute },
   comment: { max: 20, window: 5 * minute },
+  /** 지우고 다시 만드는 것도 센다. */
+  worldcup: { max: 5, window: 24 * 60 * minute },
+  worldcupPhoto: { max: 100, window: 24 * 60 * minute },
 } as const;
 
 type Limit = keyof typeof limits;
@@ -39,7 +42,8 @@ export class RateLimiter {
   /** 한도를 넘었으면 429로 거절한다. 세지는 않는다. */
   check(limit: Limit, who: string) {
     if (this.recent(limit, who).length >= limits[limit].max) {
-      throw new HttpException('너무 자주 시도했어요. 잠시 후 다시 해 주세요.', HttpStatus.TOO_MANY_REQUESTS);
+      const daily = limits[limit].window >= 24 * 60 * minute;
+      throw new HttpException(daily ? '오늘 할 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.' : '너무 자주 시도했어요. 잠시 후 다시 해 주세요.', HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 

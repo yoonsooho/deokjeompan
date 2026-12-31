@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { copyFileSync, existsSync } = require('node:fs');
-const { password, startApi } = require('./support.cjs');
+const { copyFileSync, existsSync, writeFileSync } = require('node:fs');
+const sharp = require('sharp');
+const { password, startApi, worldcupDraft } = require('./support.cjs');
 
 const secret = '백업 비밀번호 123';
 
@@ -52,6 +53,49 @@ test('백업을 새 서버에 되살리면 회원과 글이 돌아온다', async
   assert.equal((await restarted.call('GET', '/auth/me', writer)).status, 401, '예전 로그인은 이어지지 않는다');
   assert.equal(existsSync(`${current}.restore`), false);
   assert.equal(existsSync(`${current}.before-restore`), true);
+});
+
+test('직접 받은 백업에는 월드컵 사진이 있고, 메일 백업에는 사진만 없다', async (t) => {
+  const { startSmtp } = await import('../../../test/fake-smtp.mjs');
+  const smtp = await startSmtp();
+  t.after(() => smtp.close());
+  t.after(() => { delete process.env.BACKUP_PASSWORD; });
+  const old = await start(t, { env: { SMTP_URL: smtp.url, MAIL_FROM: 'duck@example.com', BACKUP_PASSWORD: secret } });
+  // 이메일 인증이 켜지므로 회원은 DB에 직접 넣는다.
+  const { AccountsService } = require('../dist/auth/accounts.service');
+  const register = async (username, nickname) => (await old.app.get(AccountsService).register({ username, nickname, password })).token;
+  const [boss, maker] = [await register('boss', '관리자'), await register('maker', '만든이')];
+  const image = await sharp({ create: { width: 30, height: 30, channels: 3, background: 'red' } }).jpeg().toBuffer();
+  const photoId = (await old.upload(maker, image)).body.id;
+  const { id } = (await old.call('POST', '/worldcups', maker, worldcupDraft({ photoIds: [photoId] }))).body;
+
+  const full = await old.download(boss);
+  await old.service.runDaily();
+  const attached = smtp.messages[0].raw.split(/Content-Disposition: attachment[\s\S]*?\r\n\r\n/)[1].split('\r\n--')[0];
+  const mailed = Buffer.from(attached, 'base64');
+  process.env.SMTP_URL = '';
+
+  const { unseal } = require('../dist/backup/backup-file');
+  for (const [file, expected] of [[full, photoId], [mailed, null]]) {
+    const copy = await unseal(file, secret);
+    const api = await startApi(t, { prepare: (path) => writeFileSync(`${path}.restore`, copy) });
+    const worldcup = (await api.call('GET', `/worldcups/${id}`)).body;
+    assert.deepEqual([worldcup.title, worldcup.size, worldcup.candidates[0]], ['든든한 선배는?', 8, { ...worldcup.candidates[0], name: '후보 1', photoId: expected }]);
+    assert.equal((await api.photo(photoId)).status, expected ? 200 : 404);
+    assert.equal(copy.includes('RIFF'), Boolean(expected), '지운 자리에도 사진이 남지 않는다');
+  }
+});
+
+test('백업 상태로 되살릴 수 있는 크기를 넘었는지 알 수 있다', async (t) => {
+  const { call, register, database } = await start(t);
+  const boss = await register('boss', '관리자');
+  const status = async () => (await call('GET', '/admin/backup', boss)).body;
+  const small = await status();
+  assert.deepEqual([small.daily, small.maxBytes, small.sizeBytes > 0 && small.sizeBytes < 5_000_000], [false, 100 * 1024 * 1024, true]);
+  database.exec("INSERT INTO worldcup_photos SELECT 'big', id, NULL, '', zeroblob(3000000) FROM accounts");
+  assert.ok((await status()).sizeBytes > small.sizeBytes + 2_900_000);
+  database.exec("DELETE FROM worldcup_photos WHERE id = 'big'");
+  assert.ok((await status()).sizeBytes < small.sizeBytes + 100_000, '지워서 빈 자리는 세지 않는다');
 });
 
 test('비밀번호가 다르거나 망가진 파일은 거절하고 지금 데이터를 지킨다', async (t) => {

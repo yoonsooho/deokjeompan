@@ -26,14 +26,21 @@ export class BackupService {
     return Boolean(process.env.BACKUP_PASSWORD) && this.mail.enabled;
   }
 
-  /** 지금 DB를 복사해 암호를 건다. 로그인 정보와 인증번호는 되살릴 필요가 없어 뺀다. */
-  async create(password: string): Promise<Buffer> {
+  /** 지금 DB의 크기(바이트). 지워서 빈 자리는 뺀다. */
+  size(): number {
+    const read = (name: string) => this.storage.connection.pragma(name, { simple: true }) as number;
+    return (read('page_count') - read('freelist_count')) * read('page_size');
+  }
+
+  /** 지금 DB를 복사해 암호를 건다. 로그인 정보와 인증번호는 되살릴 필요가 없어 뺀다. photos가 false면 월드컵 사진도 뺀다. */
+  async create(password: string, { photos = true } = {}): Promise<Buffer> {
     const directory = await mkdtemp(join(tmpdir(), 'deokjeompan-backup-'));
     try {
       const path = join(directory, 'copy.sqlite');
       this.storage.connection.prepare('VACUUM INTO ?').run(path);
       const copy = new Database(path);
       try {
+        if (!photos) copy.exec('DELETE FROM worldcup_photos;');
         copy.exec('DELETE FROM sessions; DELETE FROM email_codes; VACUUM;');
       } finally {
         copy.close();
@@ -80,13 +87,14 @@ export class BackupService {
   async runDaily() {
     if (!this.daily) return;
     try {
-      const file = await this.create(process.env.BACKUP_PASSWORD!);
+      // 사진까지 넣으면 메일에 못 붙일 만큼 커져서 회원과 글의 백업까지 끊긴다.
+      const file = await this.create(process.env.BACKUP_PASSWORD!, { photos: false });
       if (file.length > maxMailSize) {
         await this.mail.send(this.mail.address, '덕점판 백업이 너무 커요', '백업이 커져서 메일로 보낼 수 없어요. 관리 화면의 백업에서 직접 받아 주세요.');
         return;
       }
       await this.mail.send(this.mail.address, `덕점판 백업 ${backupName().slice(12, 22)}`,
-        '오늘의 백업이에요. 되살릴 때는 관리 화면의 백업에서 이 파일과 백업 비밀번호를 넣어 주세요.', { filename: backupName(), content: file });
+        '오늘의 백업이에요. 되살릴 때는 관리 화면의 백업에서 이 파일과 백업 비밀번호를 넣어 주세요. 월드컵 사진은 들어 있지 않아요. 사진까지 지키려면 관리 화면에서 직접 받아 주세요.', { filename: backupName(), content: file });
     } catch (error) {
       // 하루 실패해도 다음 날 다시 시도한다. 서버는 계속 돌아가야 한다.
       this.logger.error(`자동 백업 실패: ${error instanceof Error ? error.message : error}`);

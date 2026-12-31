@@ -1,7 +1,9 @@
 # 최강자 월드컵 `/quiz/worldcup`
 
+덕점판이 만든 월드컵이다. 회원이 만든 것은 `/worldcups`에 있고, 이것도 그 목록 맨 위에 나온다.
+
 - `page.tsx` 후보에 사이트의 덕력 테스트를 붙이고 대진을 섞는다.
-- `worldcup-game.tsx` 고르기와 결과. 후보와 계산은 `lib/worldcup.ts`에 있다.
+- `worldcup-game.tsx` 1등이 나온 뒤의 화면. 고르기는 `components/cup-game.tsx`, 후보와 계산은 `lib/worldcup.ts`에 있다.
 
 ## 지킬 것
 - 결과를 저장하지 않는다. 이용자가 적을 때 모두의 순위를 보여주면 썰렁해서 일부러 뺐다.

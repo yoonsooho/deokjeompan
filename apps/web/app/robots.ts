@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/me', '/login', '/add', '/board/write', '/board/*/edit'],
+      disallow: ['/admin', '/me', '/login', '/add', '/board/write', '/board/*/edit', '/worldcups/new', '/worldcups/*/edit', '/worldcup-photos'],
     },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };

@@ -5,10 +5,12 @@ import { dailyPick } from '../lib/daily-pick.ts';
 import { koreanTime } from '../lib/date.ts';
 import { rankTitle } from '../lib/rank-title.ts';
 import { internalPath, loginPath, reviewPath } from '../lib/return-path.ts';
+import { fitsIn, fromOurSite } from '../lib/request.ts';
 import { similarWorks } from '../lib/similar.ts';
 import { shorten } from '../lib/site.ts';
 import { userPath } from '../lib/user-path.ts';
-import { choose, currentMatch, fighters, josa, matchLabel, pickedFighter, shuffle, startCup } from '../lib/worldcup.ts';
+import { choose, currentMatch, fighters, firstLetter, josa, matchLabel, photoPath, pickedFighter, shuffle, startCup, userCupPath } from '../lib/worldcup.ts';
+import { draftProblem, emptySlots, fitSize, readDraft, resizeSlots, startDraft, writeDraft } from '../lib/worldcup-draft.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
 
@@ -89,4 +91,59 @@ test('월드컵 링크는 정해 둔 이름표만 받고, 이름에 맞는 조�
   for (const bad of ['', '사이타마', '<b>', '__proto__', undefined, ['saitama', 'luffy']]) assert.equal(pickedFighter(bad), null);
   assert.equal(josa('사이타마', '이', '가'), '사이타마가');
   assert.equal(josa('메구밍', '을', '를'), '메구밍을');
+});
+
+const draftOf = (count = 8, rest = {}) => ({ title: '든든한 선배', spoiler: false, slots: emptySlots(count).map((slot, index) => ({ ...slot, name: `후보${index + 1}` })), ...rest });
+const renamed = (at, name) => ({ ...draftOf(), slots: draftOf().slots.map((slot, index) => index === at ? { ...slot, name } : slot) });
+
+test('월드컵 주제는 2~40자, 이름은 1~20자이고 빈칸을 빼고 세며 겹칠 수 없다', () => {
+  for (const draft of [draftOf(), draftOf(16), draftOf(8, { title: '선배' }), draftOf(8, { title: ` ${'가'.repeat(40)} ` }), renamed(0, ` ${'가'.repeat(20)} `)]) assert.equal(draftProblem(draft), null);
+  for (const title of ['', ' 가 ', '가'.repeat(41)]) assert.equal(draftProblem(draftOf(8, { title })).at, 'title', title);
+  for (const name of ['', '   ', '가'.repeat(21)]) assert.equal(draftProblem(renamed(3, name)).at, 3, name);
+  // 뒤에 적은 쪽을 고치게 한다. 자모를 나눠 적은 같은 이름도 겹친 것이다.
+  assert.deepEqual(draftProblem(renamed(5, ' 후보2 ')), { at: 5, message: '2번과 이름이 같아요. 다르게 적어 주세요.' });
+  assert.equal(draftProblem(renamed(5, '후보2'.normalize('NFD'))).at, 5);
+});
+
+test('월드컵 인원을 늘리면 빈 칸이 생기고, 줄이면 앞 칸만 남는다', () => {
+  const empty = () => ({ name: '', photoId: null });
+  const wide = resizeSlots(draftOf().slots, 16, empty);
+  assert.deepEqual([wide.length, wide[7].name, wide[8].name], [16, '후보8', '']);
+  assert.deepEqual(resizeSlots(draftOf(16).slots, 8, empty), draftOf().slots);
+});
+
+test('적던 월드컵은 그대로 되살리고, 망가졌거나 원래 글이 바뀌었으면 버린다', () => {
+  const draft = draftOf(8, { spoiler: true });
+  draft.slots[0] = { id: 'a', name: '프리렌', photoId: 'p1' };
+  assert.deepEqual(readDraft(writeDraft(draft, 'base'), 'base'), draft);
+  assert.equal(readDraft(writeDraft(draft, 'base'), 'other'), null);
+  for (const bad of [null, '', '{', 'null', '[]', '{"base":"base"}', JSON.stringify({ base: 'base', title: '주제', spoiler: false, slots: [] })]) assert.equal(readDraft(bad, 'base'), null, String(bad));
+  // 올리다 만 사진은 번호가 없으니 기억하지 않는다.
+  draft.slots[1].upload = { file: {}, error: '' };
+  assert.equal('upload' in readDraft(writeDraft(draft, ''), '').slots[1], false);
+  assert.deepEqual(startDraft(null), { title: '', spoiler: false, slots: emptySlots(8) });
+});
+
+test('사진은 비율을 지키며 긴 쪽을 800px 이하로 줄이고, 작은 사진은 키우지 않는다', () => {
+  assert.deepEqual(fitSize(4000, 3000), { width: 800, height: 600 });
+  assert.deepEqual(fitSize(1000, 4000), { width: 200, height: 800 });
+  assert.deepEqual(fitSize(300, 200), { width: 300, height: 200 });
+  assert.deepEqual(fitSize(10000, 1), { width: 800, height: 1 });
+});
+
+test('회원 월드컵의 링크와 사진 주소, 이름 첫 글자', () => {
+  assert.equal(userCupPath('a1'), '/worldcups/a1');
+  assert.equal(userCupPath('a1', 'b&c'), '/worldcups/a1?pick=b%26c');
+  assert.equal(photoPath(null), null);
+  assert.equal(photoPath('../x'), '/worldcup-photos/..%2Fx');
+  assert.deepEqual(['프리렌', ' 봇치', '😀오리', ' '].map(firstLetter), ['프', '봇', '😀', '?']);
+});
+
+test('사진과 백업 주소는 우리 화면에서 보낸, 크기를 밝힌 요청만 받는다', () => {
+  const request = (headers) => ({ headers: new Headers(headers) });
+  assert.equal(fromOurSite(request({ origin: 'https://duck.example', host: 'duck.example' })), true);
+  assert.equal(fromOurSite(request({ origin: 'https://duck.example', host: '127.0.0.1:3100', 'x-forwarded-host': 'duck.example' })), true);
+  for (const origin of ['https://evil.example', 'null', 'duck.example', undefined]) assert.equal(fromOurSite(request({ ...(origin && { origin }), host: 'duck.example' })), false, String(origin));
+  assert.equal(fitsIn(request({ 'content-length': '10' }), 10), true);
+  for (const size of ['11', 'x', undefined]) assert.equal(fitsIn(request({ ...(size && { 'content-length': size }) }), 10), false, String(size));
 });

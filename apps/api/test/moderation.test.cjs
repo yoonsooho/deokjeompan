@@ -57,8 +57,8 @@ test('신고를 모아 관리자가 처리하고, 탈퇴하면 쓴 내용이 모
   assert.equal((await call('GET', '/admin/reports', reader)).status, 403);
   assert.equal((await call('DELETE', `/admin/reports/reviews/${review.id}/content`, reader)).status, 403);
   const reports = (await call('GET', '/admin/reports', boss)).body;
-  assert.deepEqual(reports.map((item) => [item.kind, item.count, item.reasons, item.excerpt, item.link.id]),
-    [['comments', 2, ['욕설·비방'], '나쁜 말', other], ['reviews', 1, ['스포일러'], '감상', review.id]]);
+  assert.deepEqual(reports.map((item) => [item.kind, item.count, item.reasons, item.excerpt, item.link.id, item.hidden]),
+    [['comments', 2, ['욕설·비방'], '나쁜 말', other, false], ['reviews', 1, ['스포일러'], '감상', review.id, false]]);
   const openReports = async (token) => (await call('GET', '/auth/me', token)).body.openReports;
   assert.deepEqual([await openReports(boss), await openReports(reader)], [2, null]);
 
