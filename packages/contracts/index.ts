@@ -356,8 +356,10 @@ export type WorldcupSize = 4 | 8 | 16 | 32 | 64 | 128;
 export interface WorldcupCandidate {
   id: string;
   name: string;
-  /** 없으면 이름 첫 글자를 보여준다 */
+  /** 없으면 이름 첫 글자를 보여준다. 덕점판이 만든 것은 번호 대신 그림의 전체 주소다 */
   photoId: string | null;
+  /** 덕점판이 만든 월드컵에서 이름 아래에 보여줄 작품 이름 */
+  work?: string;
 }
 
 export interface WorldcupSummary {

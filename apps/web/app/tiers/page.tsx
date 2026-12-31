@@ -7,12 +7,12 @@ import { CupCard, type CupCardProps } from '../../components/cup-card';
 import { Duck } from '../../components/duck';
 import { Pager } from '../../components/pager';
 import { SessionHeader } from '../../components/session-header';
-import { getTiers } from '../../lib/api';
+import { getOfficialTiers, getTiers } from '../../lib/api';
 import { loginPath } from '../../lib/return-path';
 import { getMyTiers, getViewer } from '../../lib/session';
 import { shareCard } from '../../lib/site';
 import { itemLabel, tierPath } from '../../lib/tier';
-import { fighterImage, fighters, photoPath, strongestId } from '../../lib/worldcup';
+import { fighterImage, fighters, isOfficial, photoPath, strongestId } from '../../lib/worldcup';
 import { QuizTabs } from '../quiz/quiz-tabs';
 import '../quiz/quiz.css';
 import '../worldcups/worldcups.css';
@@ -32,7 +32,7 @@ const listPath = (mine: boolean, page = 1) => {
 };
 
 const memberCard = (tier: TierSummary): CupCardProps => ({
-  href: tierPath(tier.id), title: tier.title, info: `${tier.itemCount}개`, maker: tier.nickname, spoiler: tier.spoiler, hidden: tier.hidden,
+  href: tierPath(tier.id), title: tier.title, info: `${tier.itemCount}개`, maker: isOfficial(tier.id) ? '덕점판이 만든 티어표' : tier.nickname, spoiler: tier.spoiler, hidden: tier.hidden,
   pictures: tier.preview.map(({ name, photoId }, index) => ({ name: itemLabel(name, index), src: photoPath(photoId) })),
 });
 
@@ -40,7 +40,7 @@ export default async function Tiers({ searchParams }: { searchParams: Promise<Re
   const params = await searchParams;
   const mine = first(params.view) === 'mine';
   const requested = first(params.page) || '1';
-  const [viewer, tiers] = await Promise.all([getViewer(), mine ? getMyTiers(requested) : getTiers(requested)]);
+  const [viewer, official, tiers] = await Promise.all([getViewer(), mine ? null : getOfficialTiers(), mine ? getMyTiers(requested) : getTiers(requested)]);
   if (mine && (!viewer || !tiers)) redirect(loginPath(listPath(true)));
 
   return <>
@@ -58,6 +58,7 @@ export default async function Tiers({ searchParams }: { searchParams: Promise<Re
       <ul className="cup-rows">
         {!mine && (tiers?.page ?? 1) === 1 && <CupCard href={tierPath(strongestId)} title="애니 최강자 티어표" info={`${fighters.length}개`} maker="덕점판이 만든 티어표"
           pictures={fighters.slice(0, 2).map((fighter) => ({ name: fighter.name, src: fighterImage(fighter) }))} />}
+        {(tiers?.page ?? 1) === 1 && official?.map((tier) => <CupCard key={tier.id} {...memberCard(tier)} />)}
         {tiers?.items.map((tier) => <CupCard key={tier.id} {...memberCard(tier)} />)}
       </ul>
       {!tiers?.items.length && <div className="empty-state cups-empty"><Duck />

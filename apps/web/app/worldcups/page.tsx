@@ -7,11 +7,11 @@ import { CupCard, type CupCardProps } from '../../components/cup-card';
 import { Duck } from '../../components/duck';
 import { Pager } from '../../components/pager';
 import { SessionHeader } from '../../components/session-header';
-import { getWorldcups } from '../../lib/api';
+import { getOfficialCups, getWorldcups } from '../../lib/api';
 import { loginPath } from '../../lib/return-path';
 import { getMyWorldcups, getViewer } from '../../lib/session';
 import { shareCard } from '../../lib/site';
-import { cupSize, fighterImage, fighters, photoPath, userCupPath } from '../../lib/worldcup';
+import { cupSize, fighterImage, fighters, isOfficial, photoPath, userCupPath } from '../../lib/worldcup';
 import { QuizTabs } from '../quiz/quiz-tabs';
 import '../quiz/quiz.css';
 import './worldcups.css';
@@ -33,7 +33,7 @@ const listPath = (mine: boolean, page = 1) => {
 const sizeText = (count: number) => `${cupSize(count)}강${count < cupSize(count) ? ` · 후보 ${count}개` : ''}`;
 
 const memberCard = (cup: WorldcupSummary): CupCardProps => ({
-  href: userCupPath(cup.id), title: cup.title, info: sizeText(cup.candidateCount), maker: cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
+  href: userCupPath(cup.id), title: cup.title, info: sizeText(cup.candidateCount), maker: isOfficial(cup.id) ? '덕점판이 만든 월드컵' : cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
   pictures: cup.preview.map(({ name, photoId }) => ({ name, src: photoPath(photoId) })),
 });
 
@@ -41,7 +41,7 @@ export default async function Worldcups({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const mine = first(params.view) === 'mine';
   const requested = first(params.page) || '1';
-  const [viewer, cups] = await Promise.all([getViewer(), mine ? getMyWorldcups(requested) : getWorldcups(requested)]);
+  const [viewer, official, cups] = await Promise.all([getViewer(), mine ? null : getOfficialCups(), mine ? getMyWorldcups(requested) : getWorldcups(requested)]);
   if (mine && (!viewer || !cups)) redirect(loginPath(listPath(true)));
 
   return <>
@@ -59,6 +59,7 @@ export default async function Worldcups({ searchParams }: { searchParams: Promis
       <ul className="cup-rows">
         {!mine && (cups?.page ?? 1) === 1 && <CupCard href="/quiz/worldcup" title="애니 최강자 월드컵" info={sizeText(fighters.length)} maker="덕점판이 만든 월드컵"
           pictures={fighters.slice(0, 2).map((fighter) => ({ name: fighter.name, src: fighterImage(fighter) }))} />}
+        {(cups?.page ?? 1) === 1 && official?.map((cup) => <CupCard key={cup.id} {...memberCard(cup)} />)}
         {cups?.items.map((cup) => <CupCard key={cup.id} {...memberCard(cup)} />)}
       </ul>
       {!cups?.items.length && <div className="empty-state cups-empty"><Duck />

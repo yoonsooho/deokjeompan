@@ -195,6 +195,7 @@ test('회원 월드컵의 링크와 사진 주소, 이름 첫 글자', () => {
   assert.equal(userCupPath('a1'), '/worldcups/a1');
   assert.equal(userCupPath('a1', 'b&c'), '/worldcups/a1?pick=b%26c');
   assert.equal(photoPath(null), null);
+  assert.equal(photoPath('https://s4.anilist.co/a.png'), 'https://s4.anilist.co/a.png');
   assert.equal(photoPath('../x'), '/worldcup-photos/..%2Fx');
   assert.deepEqual(['프리렌', ' 봇치', '😀오리', ' '].map(firstLetter), ['프', '봇', '😀', '?']);
 });

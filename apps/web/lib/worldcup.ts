@@ -111,8 +111,12 @@ export function josa(word: string, withFinal: string, withoutFinal: string) {
 /** 그림이 없을 때 대신 보여주는 이름 첫 글자. 이모지도 반으로 잘리지 않게 한 글자로 센다. */
 export const firstLetter = (name: string) => Array.from(name.trim())[0] ?? '?';
 
-/** 회원이 올린 사진의 주소. 사진이 없으면 null */
-export const photoPath = (photoId: string | null) => photoId && `/worldcup-photos/${encodeURIComponent(photoId)}`;
+/** 후보 사진의 주소. 사진이 없으면 null. 덕점판이 만든 것은 AniList 그림의 주소가 그대로 온다. */
+export const photoPath = (photoId: string | null) =>
+  photoId && (photoId.startsWith('https://') ? photoId : `/worldcup-photos/${encodeURIComponent(photoId)}`);
+
+/** 덕점판이 만든 월드컵과 티어표의 id인지. 목록은 API의 worldcups/official.ts에 있다. */
+export const isOfficial = (id: string) => /^duck-[a-z]+$/.test(id);
 
 /** 회원이 만든 월드컵의 주소. pick은 내가 뽑은 후보의 이름표다. */
 export const userCupPath = (id: string, pick?: string) =>

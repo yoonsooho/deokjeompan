@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import type { AnimeCard, AnimeDetail, AnimeEpisodes, AnimeQuiz, BoardDetail, BoardPage, Profile, EpisodeDetail, LatestReview, MyReview, SignupOptions, TierPage, WorldcupPage } from '@cutlog/contracts';
+import type { AnimeCard, AnimeDetail, AnimeEpisodes, AnimeQuiz, BoardDetail, BoardPage, Profile, EpisodeDetail, LatestReview, MyReview, SignupOptions, TierPage, TierSummary, WorldcupPage, WorldcupSummary } from '@cutlog/contracts';
 
 const apiUrl = (process.env.API_URL || 'http://127.0.0.1:4000/api').replace(/\/$/, '');
 
@@ -26,6 +26,8 @@ export const getAllEpisodes = () => get<AnimeEpisodes[]>('/episodes');
 export const getBoard = (filters: Record<string, string>) => get<BoardPage>(`/board?${new URLSearchParams(filters)}`);
 export const getProfile = (nickname: string, page: string) => get<Profile>(`/profiles/${encodeURIComponent(nickname)}?${new URLSearchParams({ page })}`);
 export const getWorldcups = (page: string) => get<WorldcupPage>(`/worldcups?${new URLSearchParams({ page })}`);
+export const getOfficialCups = () => get<WorldcupSummary[]>('/worldcups/official');
+export const getOfficialTiers = () => get<TierSummary[]>('/tiers/official');
 export const getTiers = (page: string) => get<TierPage>(`/tiers?${new URLSearchParams({ page })}`);
 export const getSignupOptions = () => get<SignupOptions>('/auth/signup');
 export const getRecentReviews = () => get<LatestReview[]>('/reviews/recent');

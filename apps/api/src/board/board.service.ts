@@ -8,6 +8,7 @@ import { mentions } from '../auth/accounts.service';
 import { CutlogDatabase } from '../common/database';
 import { accounts, anime as animeTable, comments, likes, posts, reviews as reviewTable, worldcups } from '../common/schema';
 import { ReviewsService } from '../reviews/reviews.service';
+import { findOfficial, officialCups } from '../worldcups/official';
 import { strongestTitle } from '../worldcups/strongest';
 
 const pageSize = 20;
@@ -188,7 +189,7 @@ export class BoardService {
   notifications(accountId: string): Notification[] {
     const rows = this.incoming(accountId).orderBy(desc(comments.createdAt), sql`comments.rowid DESC`).limit(30).all();
     return rows.flatMap((row) => {
-      const title = row.kind === 'worldcups' ? row.worldcupTitle ?? strongestTitle : this.itemTitle(row.kind, row.targetId);
+      const title = row.kind === 'worldcups' ? row.worldcupTitle ?? findOfficial(officialCups, row.targetId)?.title ?? strongestTitle : this.itemTitle(row.kind, row.targetId);
       if (title === null) return [];
       return [{
         id: row.id, type: row.isReply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.hidden ? '' : row.body, hidden: Boolean(row.hidden),
