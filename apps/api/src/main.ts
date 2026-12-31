@@ -27,12 +27,16 @@ import { EmailCodesService } from './auth/email-codes.service';
 import { MailService } from './auth/mail.service';
 import { ProfilesController } from './auth/profiles.controller';
 import { WatchlistController } from './anime/watchlist.controller';
+import { WorldcupPhotosController } from './worldcups/worldcup-photos.controller';
+import { WorldcupPhotosService } from './worldcups/worldcup-photos.service';
+import { WorldcupsController } from './worldcups/worldcups.controller';
+import { WorldcupsService } from './worldcups/worldcups.service';
 import { ReviewsService } from './reviews/reviews.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController, BackupController],
-  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService, BackupService],
+  controllers: [AnimeController, AuthController, QuizController, AdminController, BoardController, AnimeRequestController, ReportsController, WatchlistController, ProfilesController, BackupController, WorldcupsController, WorldcupPhotosController],
+  providers: [CutlogDatabase, RateLimiter, MailService, EmailCodesService, QuizService, CatalogService, AnilistClient, CatalogSyncService, AccountsService, BadgesService, ReviewsService, BoardService, ReportsService, BackupService, WorldcupsService, WorldcupPhotosService],
 })
 export class AppModule {}
 

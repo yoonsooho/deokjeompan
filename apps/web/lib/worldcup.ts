@@ -80,3 +80,13 @@ export function josa(word: string, withFinal: string, withoutFinal: string) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return word + (code >= 0 && code < 11172 && code % 28 > 0 ? withFinal : withoutFinal);
 }
+
+/** 그림이 없을 때 대신 보여주는 이름 첫 글자. 이모지도 반으로 잘리지 않게 한 글자로 센다. */
+export const firstLetter = (name: string) => Array.from(name.trim())[0] ?? '?';
+
+/** 회원이 올린 사진의 주소. 사진이 없으면 null */
+export const photoPath = (photoId: string | null) => photoId && `/worldcup-photos/${encodeURIComponent(photoId)}`;
+
+/** 회원이 만든 월드컵의 주소. pick은 내가 뽑은 후보의 이름표다. */
+export const userCupPath = (id: string, pick?: string) =>
+  `/worldcups/${encodeURIComponent(id)}${pick ? `?${new URLSearchParams({ pick })}` : ''}`;

@@ -84,6 +84,10 @@ export interface SignupOptions {
 export interface BackupStatus {
   /** 매일 자동 백업이 켜져 있는지 */
   daily: boolean;
+  /** 지금 DB의 크기. 실제 백업 파일은 보통 이보다 작다. */
+  sizeBytes: number;
+  /** 되살릴 수 있는 가장 큰 파일 */
+  maxBytes: number;
 }
 
 export interface AccountSession {
@@ -308,7 +312,7 @@ export interface Ranking {
 
 export type ReportReason = '욕설·비방' | '스포일러' | '광고·도배' | '음란·불쾌한 내용' | '기타';
 
-export type ReportKind = BoardKind | 'comments';
+export type ReportKind = BoardKind | 'comments' | 'worldcups';
 
 /** 같은 대상에 들어온 신고를 묶은 것 (관리자용) */
 export interface Report {
@@ -319,8 +323,10 @@ export interface Report {
   latest: string;
   nickname: string;
   excerpt: string;
-  /** 신고된 내용이 있는 게시판 글 */
-  link: { kind: BoardKind; id: string };
+  /** 신고된 내용이 있는 게시판 글이나 월드컵 */
+  link: { kind: BoardKind | 'worldcups'; id: string };
+  /** 관리자가 가렸으면 true. 지금은 월드컵만 가릴 수 있다 */
+  hidden: boolean;
 }
 
 export type WatchStatus = 'want' | 'watching' | 'done';
@@ -340,3 +346,49 @@ export interface Profile {
   badges: EarnedBadge[];
   board: BoardPage;
 }
+
+export type WorldcupSize = 8 | 16;
+
+export interface WorldcupCandidate {
+  id: string;
+  name: string;
+  /** 없으면 이름 첫 글자를 보여준다 */
+  photoId: string | null;
+}
+
+export interface WorldcupSummary {
+  id: string;
+  title: string;
+  nickname: string;
+  size: WorldcupSize;
+  spoiler: boolean;
+  createdAt: string;
+  /** 관리자가 가림. 만든 사람과 관리자에게만 true로 보인다 */
+  hidden: boolean;
+  /** 앞 후보 두 명. 스포일러면 빈 배열 */
+  preview: WorldcupCandidate[];
+}
+
+export interface WorldcupPage {
+  items: WorldcupSummary[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+export interface WorldcupDetail extends WorldcupSummary {
+  candidates: WorldcupCandidate[];
+  canEdit: boolean;
+  canDelete: boolean;
+  canReport: boolean;
+}
+
+/** 만들기와 고치기에 보내는 값 */
+export interface WorldcupDraft {
+  title: string;
+  spoiler: boolean;
+  /** 8개나 16개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
+  candidates: { id?: string; name: string; photoId: string | null }[];
+}
+
+export interface WorldcupPhotoUsage { usedBytes: number; maxBytes: number }

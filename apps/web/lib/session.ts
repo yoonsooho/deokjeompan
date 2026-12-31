@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry, WorldcupDetail, WorldcupPage } from '@cutlog/contracts';
 import { api } from './api';
 
 export const sessionCookie = 'cutlog_session';
@@ -78,4 +78,25 @@ export async function getReviewLikers(id: string): Promise<ReviewLikers | null> 
   if (!response || response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`Unable to load likers (${response.status})`);
   return response.json() as Promise<ReviewLikers>;
+}
+
+/** 회원이 만든 월드컵. 없으면 null, 관리자가 가렸으면 'hidden' (만든 사람과 관리자는 가려져도 내용이 온다) */
+export const getWorldcup = cache(async (id: string): Promise<WorldcupDetail | 'hidden' | null> => {
+  // id 모양이 아니면 API의 다른 주소(/worldcups/mine)로 갈 수 있다.
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const headers = await sessionAuthorization();
+  const response = await api(`/worldcups/${encodeURIComponent(id)}`, headers ? { headers } : undefined);
+  if (response.status === 404) return null;
+  if (response.status === 403) return 'hidden';
+  if (!response.ok) throw new Error(`Unable to load worldcup (${response.status})`);
+  return response.json() as Promise<WorldcupDetail>;
+});
+
+/** 내가 만든 월드컵. 로그인하지 않았으면 null */
+export async function getMyWorldcups(page: string): Promise<WorldcupPage | null> {
+  const headers = await sessionAuthorization();
+  const response = headers && await api(`/worldcups/mine?${new URLSearchParams({ page })}`, { headers });
+  if (!response || response.status === 401) return null;
+  if (!response.ok) throw new Error(`Unable to load my worldcups (${response.status})`);
+  return response.json() as Promise<WorldcupPage>;
 }

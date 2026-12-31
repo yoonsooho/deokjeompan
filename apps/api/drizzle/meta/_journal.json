@@ -15,6 +15,20 @@
       "when": 1798692391096,
       "tag": "0001_delete_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798697691884,
+      "tag": "0002_worldcups",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798697692238,
+      "tag": "0003_delete_worldcup_reports",
+      "breakpoints": true
     }
   ]
 }

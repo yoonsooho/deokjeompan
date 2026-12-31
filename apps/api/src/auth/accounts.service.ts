@@ -130,7 +130,7 @@ export class AccountsService {
   withdraw(id: string, removeContent: () => void) {
     this.storage.db.transaction((tx) => {
       removeContent();
-      // 로그인, 뱃지, 좋아요, 신고 기록은 함께 지워진다. (ON DELETE CASCADE)
+      // 로그인, 뱃지, 좋아요, 신고 기록, 월드컵과 사진은 함께 지워진다. (ON DELETE CASCADE)
       tx.delete(accounts).where(eq(accounts.id, id)).run();
     }, { behavior: 'immediate' });
   }

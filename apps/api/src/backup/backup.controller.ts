@@ -4,6 +4,7 @@ import type { BackupStatus } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { BackupService, backupName } from './backup.service';
 
+/** 되살릴 때 받는 가장 큰 파일. 사진 한도(worldcups의 maxPhotoBytes)를 늘리려면 이것부터 늘려야 한다. */
 const maxUpload = 100 * 1024 * 1024;
 
 @Controller('admin/backup')
@@ -13,7 +14,7 @@ export class BackupController {
   @Get()
   status(@Headers('authorization') authorization: string | undefined): BackupStatus {
     this.requireAdmin(authorization);
-    return { daily: this.backups.daily };
+    return { daily: this.backups.daily, sizeBytes: this.backups.size(), maxBytes: maxUpload };
   }
 
   @Post()
