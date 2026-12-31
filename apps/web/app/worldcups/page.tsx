@@ -47,7 +47,7 @@ function CupCard({ href, title, size, maker, pictures, spoiler, hidden }: CupCar
       : pictures.map(({ name, src }, index) => <span key={index} className="cup-row-picture"><CupPicture key={src} name={name} src={src} sizes="200px" /></span>)}</span>
     <div className="cup-row-text">
       <h2>{title}</h2>
-      <span className="cup-row-meta"><span>{size}명</span><span>{maker}</span>{hidden && <strong>가려짐</strong>}</span>
+      <span className="cup-row-meta"><span>후보 {size}개</span><span>{maker}</span>{hidden && <strong>가려짐</strong>}</span>
     </div>
   </Link></li>;
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTransition } from 'react';
 import type { Report } from '@cutlog/contracts';
-import { userCupPath } from '../../lib/worldcup';
+import { discussionPath, userCupPath } from '../../lib/worldcup';
 import { closeReport, hideWorldcup } from './actions';
 
 const labels = { reviews: '리뷰', posts: '자유글', comments: '댓글', worldcups: '월드컵' };
@@ -27,7 +27,7 @@ export function ReportRow({ report }: { report: Report }) {
     <span> · {report.count > 0 ? `신고 ${report.count}번 · ${report.reasons.join(', ')}` : '남아 있는 신고는 없어요'}</span>
     <blockquote>{report.excerpt}</blockquote>
     <div className="report-actions">
-      <Link className="button button-ghost" href={report.link.kind === 'worldcups' ? userCupPath(report.link.id) : `/board/${report.link.kind}/${report.link.id}`}>{worldcup ? '월드컵 보기' : '원문 보기'}</Link>
+      <Link className="button button-ghost" href={worldcup ? userCupPath(report.id) : discussionPath(report.link)}>{worldcup ? '월드컵 보기' : '원문 보기'}</Link>
       {worldcup && <button type="button" className="button button-ghost" disabled={pending} onClick={() => run(() => hideWorldcup(report.id, !report.hidden))}>{report.hidden ? '다시 보이기' : '가리기'}</button>}
       {!report.hidden && <button type="button" className="button button-ghost" disabled={pending} onClick={() => close(false)}>{worldcup ? '신고 닫기' : '문제없음'}</button>}
       <button type="button" className="button button-primary" disabled={pending} onClick={() => close(true)}>{worldcup ? '내용 지우기' : `${label} 지우기`}</button>

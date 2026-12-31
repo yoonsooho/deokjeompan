@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BoardKind, ReportKind } from '@cutlog/contracts';
+import type { BoardKind, CommentKind, ReportKind } from '@cutlog/contracts';
 import { send } from '../../lib/send';
 
 export type BoardState = { status: 'idle' | 'success' | 'error'; message: string };
@@ -41,16 +41,23 @@ export async function deletePost(id: string): Promise<BoardState> {
   redirect('/board?type=posts');
 }
 
-export async function addComment(kind: BoardKind, id: string, parentId: string | null, form: FormData): Promise<BoardState> {
+/** 댓글이 보이는 화면을 새로 그린다. */
+function refreshDiscussions() {
+  revalidatePath('/board', 'layout');
+  revalidatePath('/worldcups', 'layout');
+  revalidatePath('/quiz/worldcup', 'layout');
+}
+
+export async function addComment(kind: CommentKind, id: string, parentId: string | null, form: FormData): Promise<BoardState> {
   const result = await send(`/board/${kind}/${encodeURIComponent(id)}/comments`, 'POST', { body: String(form.get('body') ?? ''), parentId });
   if (!result.ok) return { status: 'error', message: result.message };
-  revalidatePath('/board', 'layout');
+  refreshDiscussions();
   return { status: 'success', message: '댓글을 남겼어요.' };
 }
 
 export async function deleteComment(id: string): Promise<BoardState> {
   const result = await send(`/board/comments/${encodeURIComponent(id)}`, 'DELETE');
   if (!result.ok) return { status: 'error', message: result.message };
-  revalidatePath('/board', 'layout');
+  refreshDiscussions();
   return { status: 'success', message: '' };
 }

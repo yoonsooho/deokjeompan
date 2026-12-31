@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, gt, inArray, isNotNull, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { alias, unionAll } from 'drizzle-orm/sqlite-core';
 import { randomUUID } from 'node:crypto';
-import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, Notification, ReviewLikers } from '@cutlog/contracts';
+import type { Account, BoardComment, BoardItem, BoardKind, BoardPage, CommentKind, Notification, ReviewLikers } from '@cutlog/contracts';
 import { CatalogService } from '../anime/catalog.service';
 import { mentions } from '../auth/accounts.service';
 import { CutlogDatabase } from '../common/database';
-import { accounts, anime as animeTable, comments, likes, posts, reviews as reviewTable } from '../common/schema';
+import { accounts, anime as animeTable, comments, likes, posts, reviews as reviewTable, worldcups } from '../common/schema';
 import { ReviewsService } from '../reviews/reviews.service';
+import { strongestTitle } from '../worldcups/strongest';
 
 const pageSize = 20;
 
@@ -119,7 +120,7 @@ export class BoardService {
   }
 
   /** 댓글을 오래된 순으로, 답글은 각 댓글 안에 묶어서 */
-  comments(kind: BoardKind, id: string, viewer: Account | null, admin: boolean): BoardComment[] {
+  comments(kind: CommentKind, id: string, viewer: Account | null, admin: boolean): BoardComment[] {
     const rows = this.db.select({ comment: comments, nickname: accounts.nickname }).from(comments)
       .innerJoin(accounts, eq(accounts.id, comments.accountId))
       .where(and(eq(comments.kind, kind), eq(comments.targetId, id))).orderBy(comments.createdAt, sql`comments.rowid`).all()
@@ -135,6 +136,12 @@ export class BoardService {
       replies: rows.filter((reply) => reply.parentId === row.id).map(toComment),
     });
     return rows.filter((row) => row.parentId === null).map(toComment);
+  }
+
+  /** 삭제된 댓글은 빼고 센 수 */
+  commentCount(kind: CommentKind, id: string): number {
+    return this.db.select({ total: count() }).from(comments)
+      .where(and(eq(comments.kind, kind), eq(comments.targetId, id), eq(comments.deleted, false))).get()!.total;
   }
 
   liked(kind: BoardKind, id: string, accountId: string): boolean {
@@ -154,11 +161,12 @@ export class BoardService {
     else this.db.delete(likes).where(like(kind, id, accountId)).run();
   }
 
-  /** 나에게 온 댓글: 내가 쓰지 않았고, 내 글·리뷰에 달렸거나 내 댓글의 답글이거나 나를 @닉네임으로 부른 것 */
+  /** 나에게 온 댓글: 내가 쓰지 않았고, 내 글·리뷰·월드컵에 달렸거나 내 댓글의 답글이거나 나를 @닉네임으로 부른 것. 가려진 월드컵의 댓글은 뺀다. */
   private incoming(accountId: string, extra?: SQL) {
     return this.db.select({
       id: comments.id, kind: comments.kind, targetId: comments.targetId, body: comments.body, createdAt: comments.createdAt, nickname: author.nickname,
-      hidden: sql<number>`COALESCE(${reviewTable.spoiler} = 1 AND ${reviewTable.accountId} IS NOT ${me.id}, 0)`.as('hidden'),
+      hidden: sql<number>`COALESCE(${reviewTable.spoiler} = 1 AND ${reviewTable.accountId} IS NOT ${me.id}, ${worldcups.spoiler} = 1 AND ${worldcups.accountId} IS NOT ${me.id}, 0)`.as('hidden'),
+      worldcupTitle: worldcups.title,
       isReply: sql<number | null>`${parent.accountId} = ${me.id}`.as('is_reply'),
       unread: sql<number>`${comments.createdAt} > ${me.newsSeenAt}`.as('unread'),
     }).from(comments)
@@ -167,26 +175,32 @@ export class BoardService {
       .leftJoin(parent, eq(parent.id, comments.parentId))
       .leftJoin(posts, and(eq(comments.kind, 'posts'), eq(posts.id, comments.targetId)))
       .leftJoin(reviewTable, and(eq(comments.kind, 'reviews'), eq(reviewTable.id, comments.targetId)))
+      .leftJoin(worldcups, and(eq(comments.kind, 'worldcups'), eq(worldcups.id, comments.targetId)))
       .where(and(
-        ne(comments.accountId, me.id), eq(comments.deleted, false),
-        or(eq(posts.accountId, me.id), eq(reviewTable.accountId, me.id), eq(parent.accountId, me.id),
+        ne(comments.accountId, me.id), eq(comments.deleted, false), isNull(worldcups.hiddenAt),
+        or(eq(posts.accountId, me.id), eq(reviewTable.accountId, me.id), eq(worldcups.accountId, me.id), eq(parent.accountId, me.id),
           and(isNotNull(comments.parentId), mentions(me.nickname))),
         extra,
       )).$dynamic();
   }
 
-  /** 내 글·리뷰에 달린 댓글과 내 댓글에 달린 답글을 최신순으로 30개 */
+  /** 내 글·리뷰·월드컵에 달린 댓글과 내 댓글에 달린 답글을 최신순으로 30개 */
   notifications(accountId: string): Notification[] {
     const rows = this.incoming(accountId).orderBy(desc(comments.createdAt), sql`comments.rowid DESC`).limit(30).all();
     return rows.flatMap((row) => {
-      const item = this.find(row.kind, row.targetId);
-      if (!item) return [];
-      const title = item.kind === 'posts' ? item.title : `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
+      const title = row.kind === 'worldcups' ? row.worldcupTitle ?? strongestTitle : this.itemTitle(row.kind, row.targetId);
+      if (title === null) return [];
       return [{
         id: row.id, type: row.isReply ? 'reply' as const : 'comment' as const, nickname: row.nickname, body: row.hidden ? '' : row.body, hidden: Boolean(row.hidden),
         createdAt: row.createdAt, unread: Boolean(row.unread), target: { kind: row.kind, id: row.targetId, title },
       }];
     });
+  }
+
+  private itemTitle(kind: BoardKind, id: string): string | null {
+    const item = this.find(kind, id);
+    if (!item) return null;
+    return item.kind === 'posts' ? item.title : `${item.animeTitle}${item.episode ? ` ${item.episode}화` : ''} 감상`;
   }
 
   unreadCount(accountId: string): number {
@@ -202,7 +216,7 @@ export class BoardService {
     return this.db.select().from(comments).where(and(eq(comments.id, id), eq(comments.deleted, false))).get() ?? null;
   }
 
-  addComment(kind: BoardKind, targetId: string, account: Account, body: string, parentId: string | null): string {
+  addComment(kind: CommentKind, targetId: string, account: Account, body: string, parentId: string | null): string {
     const id = randomUUID();
     this.db.insert(comments).values({ id, kind, targetId, accountId: account.id, body, createdAt: new Date().toISOString(), parentId }).run();
     return id;

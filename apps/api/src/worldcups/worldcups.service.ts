@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, type SQL } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { WorldcupCandidate, WorldcupDraft, WorldcupPage, WorldcupSize, WorldcupSummary } from '@cutlog/contracts';
 import { CutlogDatabase } from '../common/database';
-import { accounts, reports, worldcupCandidates, worldcupPhotos, worldcups } from '../common/schema';
+import { accounts, reports, worldcupCandidates, worldcupPhotos, worldcupPicks, worldcups } from '../common/schema';
 
 const pageSize = 12;
 const maxPerAccount = 10;
@@ -66,10 +66,13 @@ export class WorldcupsService {
       tx.update(worldcups).set({ title: draft.title, spoiler: draft.spoiler }).where(eq(worldcups.id, id)).run();
       saveCandidates(tx, id, accountId, draft.candidates, new Set(known));
       tx.delete(worldcupPhotos).where(and(inArray(worldcupPhotos.id, attached), isNull(worldcupPhotos.candidateId))).run();
+      // 이번에 빠진 후보를 뽑은 것만 지운다. 이름이나 사진만 고친 후보의 것은 남는다.
+      tx.delete(worldcupPicks).where(and(eq(worldcupPicks.worldcupId, id), notInArray(worldcupPicks.candidateId,
+        tx.select({ id: worldcupCandidates.id }).from(worldcupCandidates).where(eq(worldcupCandidates.worldcupId, id))))).run();
     }, { behavior: 'immediate' });
   }
 
-  /** 후보, 사진, 신고도 함께 지워진다. (외래 키와 트리거) */
+  /** 후보, 사진, 신고, 댓글, 1등 선택도 함께 지워진다. (외래 키와 트리거) */
   remove(id: string) {
     this.db.delete(worldcups).where(eq(worldcups.id, id)).run();
   }

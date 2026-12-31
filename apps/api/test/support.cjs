@@ -27,10 +27,10 @@ async function startApi(t, { env = {}, prepare } = {}) {
   await app.listen(0, '127.0.0.1');
   const url = await app.getUrl();
 
-  async function call(method, path, token, body) {
+  async function call(method, path, token, body, headers) {
     const response = await fetch(`${url}/api${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }), ...headers },
       body: body && JSON.stringify(body),
     });
     const text = await response.text();

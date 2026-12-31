@@ -1,8 +1,9 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
-import type { BoardDetail, BoardKind, BoardPage, Notification, ReviewLikers } from '@cutlog/contracts';
+import type { BoardDetail, BoardKind, BoardPage, CommentKind, Notification, ReviewLikers } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { BoardService } from './board.service';
 import { RateLimiter } from '../common/rate-limiter.service';
+import { WorldcupPicksService } from '../worldcups/worldcup-picks.service';
 
 function parseKind(value: string): BoardKind {
   if (value !== 'reviews' && value !== 'posts') throw new NotFoundException('글을 찾을 수 없어요.');
@@ -30,6 +31,7 @@ export class BoardController {
     private readonly board: BoardService,
     private readonly accounts: AccountsService,
     private readonly limiter: RateLimiter,
+    private readonly picks: WorldcupPicksService,
   ) {}
 
   /** type이 reviews면 애니 리뷰, posts면 자유게시판, 없으면 둘 다 */
@@ -140,8 +142,9 @@ export class BoardController {
     @Body() body: unknown,
   ) {
     const account = this.accounts.requireAccount(authorization);
-    const kind = parseKind(value);
-    this.requireItem(kind, id);
+    const kind = value === 'worldcups' ? value : parseKind(value);
+    if (kind === 'worldcups') this.picks.requireOpen(id, account, '가려진 월드컵에는 댓글을 남길 수 없어요.');
+    else this.requireItem(kind, id);
     const comment = text(body, 'body', '댓글을', 500);
     const parentId = this.replyParent(kind, id, body);
     this.limiter.use('comment', account.id);
@@ -157,7 +160,7 @@ export class BoardController {
   }
 
   /** 답글이면 묶음의 맨 위 댓글 id. 답글에 단 답글도 같은 묶음으로 모은다. */
-  private replyParent(kind: BoardKind, targetId: string, body: unknown): string | null {
+  private replyParent(kind: CommentKind, targetId: string, body: unknown): string | null {
     const parentId = (body as Record<string, unknown>).parentId;
     if (parentId === undefined || parentId === null) return null;
     const parent = typeof parentId === 'string' ? this.board.findComment(parentId) : null;

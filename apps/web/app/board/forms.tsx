@@ -4,7 +4,7 @@ import { CornerDownRight, Flag, Heart, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { BoardKind, ReportKind, ReportReason } from '@cutlog/contracts';
+import type { BoardKind, CommentKind, ReportKind, ReportReason } from '@cutlog/contracts';
 import { addComment, deleteComment, deletePost, savePost, sendReport, setLike } from './actions';
 
 /** 자유게시판 글쓰기·수정. 실패해도 쓰던 글이 지워지지 않게 값을 직접 들고 있는다. */
@@ -36,12 +36,13 @@ export function PostForm({ id = null, title: initialTitle = '', body: initialBod
   </form>;
 }
 
-type CommentTarget = { kind: BoardKind; id: string };
+type CommentTarget = { kind: CommentKind; id: string };
 
-export function CommentForm({ kind, id, parentId = null, mention = '', onDone }: CommentTarget & {
+export function CommentForm({ kind, id, parentId = null, mention = '', placeholder, onDone }: CommentTarget & {
   /** 답글을 달 댓글 */
   parentId?: string | null;
   mention?: string;
+  placeholder?: string;
   onDone?: () => void;
 }) {
   const [body, setBody] = useState(mention);
@@ -54,7 +55,7 @@ export function CommentForm({ kind, id, parentId = null, mention = '', onDone }:
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await addComment(kind, id, parentId, form);
+      const result = await addComment(kind, id, parentId, form).catch(() => ({ status: 'error' as const, message: '서버에 연결할 수 없어요. 쓰던 글은 그대로 있으니 잠시 후 다시 남겨 주세요.' }));
       setError(result.status === 'error' ? result.message : '');
       if (result.status !== 'success') return;
       setBody('');
@@ -63,7 +64,7 @@ export function CommentForm({ kind, id, parentId = null, mention = '', onDone }:
   }}>
     <fieldset disabled={pending}>
       <label className="sr-only" htmlFor={fieldId}>{label}</label>
-      <textarea id={fieldId} autoFocus={parentId !== null} onFocus={(event) => event.target.setSelectionRange(body.length, body.length)} name="body" required maxLength={500} rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder={`${label}을 남겨 보세요.`} />
+      <textarea id={fieldId} autoFocus={parentId !== null} onFocus={(event) => event.target.setSelectionRange(body.length, body.length)} name="body" required maxLength={500} rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder={placeholder ?? `${label}을 남겨 보세요.`} />
       <div><span className="character-count">{body.length}/500</span>
         <span className="comment-buttons">
           {onDone && <button className="button button-ghost" type="button" onClick={onDone}>취소</button>}
@@ -75,7 +76,7 @@ export function CommentForm({ kind, id, parentId = null, mention = '', onDone }:
 }
 
 /** 좋아요. 누르자마자 바뀌고, 실패하면 되돌린다. 로그인하지 않았으면 로그인 화면으로 간다. */
-export function LikeButton({ kind, id, liked: initial, count, joinHref }: CommentTarget & { liked: boolean; count: number; joinHref: string | null }) {
+export function LikeButton({ kind, id, liked: initial, count, joinHref }: { kind: BoardKind; id: string; liked: boolean; count: number; joinHref: string | null }) {
   const [liked, setLiked] = useState(initial);
   const [pending, startTransition] = useTransition();
   const router = useRouter();

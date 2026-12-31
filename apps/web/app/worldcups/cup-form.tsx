@@ -11,6 +11,7 @@ import { loginPath } from '../../lib/return-path';
 import { photoPath, userCupPath } from '../../lib/worldcup';
 import { draftProblem, readDraft, resizeSlots, startDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
 import { saveWorldcup } from './actions';
+import { PhotoZoom } from './photo-zoom';
 
 interface Slot extends DraftSlot {
   /** 올리는 중이거나 실패한 사진. 다 올리면 photoId만 남는다. */
@@ -33,6 +34,7 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
   const [problem, setProblem] = useState<{ at: 'title' | number; message: string } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [zoom, setZoom] = useState<{ name: string; src: string } | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
   const [saving, startSaving] = useTransition();
   /** 사진은 한 장씩 차례로 보낸다. */
@@ -122,6 +124,14 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     change(at, slots[at].upload ? { upload: undefined } : { photoId: null });
   }
 
+  /** 전에 받은 1등 선택이 새 후보에게 넘어가지 않게, 원래 후보의 id까지 비운다. */
+  function clearSlot(at: number) {
+    wanted.current.delete(at);
+    setSlots((current) => current.map((slot, index) => index === at ? emptySlot() : slot));
+    setProblem(null);
+    document.getElementById(`cup-name-${at}`)?.focus();
+  }
+
   function addMany(files: File[]) {
     const empty = slots.flatMap((slot, index) => !slot.photoId && !uploading(slot) ? [index] : []);
     files.slice(0, empty.length).forEach((file, index) => send(empty[index], file));
@@ -169,33 +179,37 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     {restored && <p className="cup-restored" role="status">적던 내용을 이어서 보여 주고 있어요. <button type="button" className="text-button" onClick={startOver}><RotateCcw size={15} aria-hidden="true" /> 처음부터 다시</button></p>}
     <fieldset className="cup-fields" disabled={saving}>
       <label className="field">무엇을 뽑을까요?
-        <input id="cup-topic" value={title} maxLength={40} placeholder="제일 든든한 선배 캐릭터는?" autoComplete="off"
+        <input id="cup-topic" value={title} maxLength={40} placeholder="예: 가장 감동적인 애니메이션은?" autoComplete="off"
           aria-invalid={problem?.at === 'title'} aria-describedby="cup-topic-help"
           onChange={(event) => { setTitle(event.target.value); if (problem?.at === 'title') setProblem(null); }} />
       </label>
       <p id="cup-topic-help" className={problem?.at === 'title' ? 'form-status error' : 'form-help'}>{problem?.at === 'title' ? problem.message : '2~40자로 적어 주세요. 주제에는 스포일러를 쓰지 마세요.'}</p>
 
       <fieldset className="cup-size">
-        <legend>몇 명으로 할까요?</legend>
-        {([8, 16] as const).map((size) => <label key={size}><input type="radio" name="size" value={size} checked={slots.length === size} onChange={() => resize(size)} /><span>{size}명</span></label>)}
+        <legend>후보를 몇 개로 할까요?</legend>
+        {([8, 16] as const).map((size) => <label key={size}><input type="radio" name="size" value={size} checked={slots.length === size} onChange={() => resize(size)} /><span>{size}개</span></label>)}
       </fieldset>
 
       <div className="cup-many">
         <label className="button button-ghost cup-file"><Images size={18} aria-hidden="true" /> 사진 여러 장 고르기
           <input className="sr-only" type="file" accept={accept} multiple onChange={(event) => { addMany([...event.target.files ?? []]); event.target.value = ''; }} />
         </label>
-        <p className="form-help">빈 칸에 차례로 들어가요. 사진은 없어도 되고, 없으면 이름 첫 글자가 나와요.</p>
+        <p className="form-help">빈 칸에 차례로 들어가요. 사진은 없어도 되고, 없으면 이름 첫 글자가 나와요. 넣은 사진을 누르면 크게 볼 수 있어요.</p>
         {notice && <p className="form-status" role="status">{notice}</p>}
       </div>
+
+      {cup && <p className="form-help">다른 후보로 바꿀 때는 <strong>새 후보로 바꾸기</strong>를 눌러 주세요. 이름만 고치면 전에 받은 선택이 그대로 남아요.</p>}
 
       <ol className="cup-slots">{slots.map((slot, index) => {
         const wrong = problem?.at === index ? problem.message : '';
         const src = photoPath(slot.photoId);
         return <li key={index} className={wrong ? 'wrong' : undefined}>
-          <span className="cup-slot-picture">{(src || slot.name.trim()) && <CupPicture key={src} name={slot.name} src={src} sizes="84px" />}</span>
+          {src ? <button type="button" className="cup-slot-picture" aria-label={`${index + 1}번 사진 크게 보기`}
+            onClick={() => setZoom({ name: slot.name.trim() || `${index + 1}번`, src })}><CupPicture key={src} name={slot.name} src={src} sizes="84px" /></button>
+            : <span className="cup-slot-picture">{slot.name.trim() && <CupPicture name={slot.name} src={null} sizes="84px" />}</span>}
           <div className="cup-slot-body">
             <label className="field">{index + 1}번 이름
-              <input id={`cup-name-${index}`} value={slot.name} maxLength={20} autoComplete="off" aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `cup-wrong-${index}` : undefined}
+              <input id={`cup-name-${index}`} value={slot.name} maxLength={20} placeholder="애니나 캐릭터 이름" autoComplete="off" aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `cup-wrong-${index}` : undefined}
                 onChange={(event) => { change(index, { name: event.target.value }); if (wrong) setProblem(null); }} />
             </label>
             {wrong && <p id={`cup-wrong-${index}`} className="form-status error">{wrong}</p>}
@@ -206,6 +220,7 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
                 <input className="sr-only" type="file" accept={accept} onChange={(event) => { const file = event.target.files?.[0]; if (file) send(index, file); event.target.value = ''; }} />
               </label>
               {(slot.photoId || slot.upload) && <button type="button" className="text-button" onClick={() => { removePhoto(index); if (wrong) setProblem(null); }}><X size={15} aria-hidden="true" /> <span><span className="sr-only">{index + 1}번 </span>사진 빼기</span></button>}
+              {slot.id && <button type="button" className="text-button" onClick={() => clearSlot(index)}><RotateCcw size={15} aria-hidden="true" /> <span><span className="sr-only">{index + 1}번 </span>새 후보로 바꾸기</span></button>}
             </div>
           </div>
         </li>;
@@ -226,5 +241,6 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
     </fieldset>
     <p className="form-status error" role="alert">{error}</p>
     {needLogin && <p className="cup-login"><Link className="subtle-link" href={loginPath(path)}>로그인하고 이어서 하기</Link></p>}
+    {zoom && <PhotoZoom {...zoom} onClose={() => setZoom(null)} />}
   </form>;
 }

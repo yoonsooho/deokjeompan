@@ -3,6 +3,8 @@
 - `api.ts` 누구나 볼 수 있는 데이터 가져오기. `session.ts` 로그인한 회원의 데이터 가져오기
 - `send.ts` 서버 액션에서 로그인한 회원의 요청을 API에 보내기. 게시판과 월드컵이 쓴다.
 - `request.ts` 서버 액션이 아닌 주소에서 보낸 곳과 크기 확인하기
+- `guest-cookie.ts` 가입하지 않은 사람의 월드컵 선택을 한 번만 세는 번호. 화면을 열 때 `proxy.ts`가 준다.
+- `client-address.ts` 횟수 제한에 쓰는 접속 주소
 - `return-path.ts` 로그인 뒤 돌아갈 주소. `internalPath`는 다른 사이트로 새는 것을 막는다.
 - `site.ts` 사이트 주소, 링크 미리보기(`shareCard`), 글 줄이기
 - `date.ts` 한국 시간으로 표시. 서버 시간대가 한국이 아니라서 항상 이것을 쓴다.

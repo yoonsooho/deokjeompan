@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Duck } from '../../../components/duck';
 import { SessionHeader } from '../../../components/session-header';
 import { getAnimeList } from '../../../lib/api';
+import { getViewer, getWorldcupResults } from '../../../lib/session';
 import { shareCard } from '../../../lib/site';
-import { fighters, josa, pickedFighter, shuffle } from '../../../lib/worldcup';
+import { cupResultsPath, fighters, josa, pickedFighter, shuffle, strongestId } from '../../../lib/worldcup';
 import { QuizTabs } from '../quiz-tabs';
 import { WorldcupGame } from './worldcup-game';
+import '../../worldcups/worldcups.css';
 import '../quiz.css';
 
 type Props = { searchParams: Promise<{ pick?: string | string[] }> };
@@ -23,7 +26,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function WorldcupPage({ searchParams }: Props) {
   const friend = pickedFighter((await searchParams).pick);
-  const works = await getAnimeList({ q: '', genre: '', sort: '' }) ?? [];
+  const [list, results, viewer] = await Promise.all([getAnimeList({ q: '', genre: '', sort: '' }), getWorldcupResults(strongestId), getViewer()]);
+  const works = list ?? [];
+  // 처음 온 사람에게는 남들의 결과를 먼저 권하지 않는다.
+  const seen = (viewer && viewer.openReports !== null) || (results && results !== 'hidden' && results.myPick);
   const entries = fighters.map((fighter) => ({ ...fighter, hasQuiz: works.some(({ slug, hasQuiz }) => slug === fighter.slug && hasQuiz) }));
 
   return <>
@@ -32,6 +38,7 @@ export default async function WorldcupPage({ searchParams }: Props) {
       <header className="quiz-heading cup-heading"><h1>누가 더 세요?</h1></header>
       <QuizTabs current="/worldcups" />
       {friend && <p className="challenge"><Duck /><span>친구는 <strong>{josa(friend.name, '이', '가')}</strong> 제일 세대요. 같은 생각이에요?</span></p>}
+      {seen && <p className="cup-seen"><Link className="subtle-link" href={cupResultsPath(strongestId)}>결과와 댓글 보기</Link></p>}
       <WorldcupGame initialEntries={shuffle(entries)} friend={friend} />
     </main>
   </>;

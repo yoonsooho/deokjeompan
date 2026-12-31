@@ -111,6 +111,35 @@ test('월드컵 신고를 더할 때 전에 들어온 신고가 그대로 남는
   assert.deepEqual(loose, []);
 });
 
+test('월드컵 댓글을 더할 때 전에 달린 댓글과 순서, 지우는 약속이 그대로 남는다', async (t) => {
+  const old = await mkdtemp(join(tmpdir(), 'cutlog-migrations-'));
+  t.after(() => rm(old, { recursive: true, force: true }));
+  cpSync(migrations, old, { recursive: true });
+  const journal = JSON.parse(readFileSync(join(old, 'meta/_journal.json'), 'utf8'));
+  journal.entries = journal.entries.slice(0, 4);
+  writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal));
+  let before;
+  const { database } = await startApi(t, { prepare(path) {
+    const connection = new Database(path);
+    migrate(drizzle(connection), { migrationsFolder: old });
+    connection.exec(`
+      INSERT INTO accounts VALUES ('a1', 'reader', '독자', '독자', '', '', '', NULL);
+      INSERT INTO posts VALUES ('p1', 'a1', '글', '내용', '2025-01-01T00:00:00.000Z', NULL);
+      INSERT INTO comments VALUES ('z', 'posts', 'p1', 'a1', '', '2025-01-02T00:00:00.000Z', NULL, 1),
+        ('b', 'posts', 'p1', 'a1', '답글', '2025-01-03T00:00:00.000Z', 'z', 0), ('a', 'posts', 'p1', 'a1', '같은 때의 답글', '2025-01-03T00:00:00.000Z', 'z', 0);`);
+    before = connection.prepare('SELECT * FROM comments ORDER BY rowid').all();
+    connection.close();
+  } });
+  assert.equal(before.length, 3);
+  assert.deepEqual(database.prepare('SELECT * FROM comments ORDER BY rowid').all(), before);
+  assert.deepEqual(database.prepare('PRAGMA foreign_key_check').all(), []);
+  const add = (kind) => database.prepare("INSERT INTO comments VALUES (?, ?, 'x', 'a1', '댓글', '', NULL, 0)").run(kind, kind);
+  assert.equal(add('worldcups').changes, 1);
+  assert.throws(() => add('others'), /CHECK/);
+  database.prepare("DELETE FROM posts WHERE id = 'p1'").run();
+  assert.deepEqual(database.prepare('SELECT id FROM comments').all(), [{ id: 'worldcups' }]);
+});
+
 test('마이그레이션은 한 번씩만 적용하고, 다시 켜도 데이터를 지킨다', async (t) => {
   const { register, database } = await startApi(t);
   await register('reader', '독자');

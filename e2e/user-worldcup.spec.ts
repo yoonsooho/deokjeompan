@@ -5,7 +5,7 @@ import { call, cupNames, expect, finishCup, makeCup, password, photoFile, test, 
 
 const winnerTitle = '내가 뽑은 1등은';
 const nameField = (page: Page, number: number) => page.getByLabel(`${number}번 이름`, { exact: true });
-const sizeChoice = (page: Page, size: 8 | 16) => page.getByRole('radio', { name: `${size}명`, exact: true });
+const sizeChoice = (page: Page, size: 8 | 16) => page.getByRole('radio', { name: `${size}개`, exact: true });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 async function fillNames(page: Page, names: string[]) {
@@ -311,7 +311,7 @@ test('목록에는 덕점판 월드컵이 늘 있고, 스포일러가 있으면 
   await page.goto('/worldcups?view=mine');
   await expect(page.locator('.cup-row')).toHaveCount(2);
   const card = page.locator('.cup-row', { hasText: open });
-  await expect(card).toContainText('8명');
+  await expect(card).toContainText('후보 8개');
   await expect(card).toContainText(nickname);
   await expect(card.locator('img')).toHaveCount(1);
   await expect(page.locator('.cup-row', { hasText: secret }).locator('img')).toHaveCount(0);
@@ -358,4 +358,31 @@ test('사진 올리기는 우리 화면에서 로그인한 회원이 보낸 1MB�
   const mine = await request.get(photo, { headers: { cookie } });
   expect(mine.status()).toBe(200);
   expect(mine.headers()['cache-control']).toContain('no-store');
+});
+
+test('올린 사진을 누르면 크게 보고, 닫아도 적던 것이 그대로다', async ({ join }) => {
+  const { page } = await join();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/worldcups/new');
+  await nameField(page, 1).fill('프리렌');
+  const picture = page.getByRole('button', { name: '1번 사진 크게 보기' });
+  await expect(picture).toHaveCount(0);
+  await page.getByLabel('사진 여러 장 고르기').setInputFiles(photoFile);
+  await picture.click();
+  const zoom = page.getByRole('dialog', { name: '프리렌 크게 보기' });
+  const photo = zoom.getByRole('img', { name: '프리렌 사진' });
+  await expect(photo).toBeVisible();
+  await expect.poll(async () => (await photo.boundingBox())!.width).toBeGreaterThan(240);
+  const box = (await zoom.boundingBox())!;
+  expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= 360 && box.y + box.height <= 740).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(zoom).toHaveCount(0);
+  await picture.click();
+  await page.mouse.click(3, 3);
+  await expect(zoom).toHaveCount(0);
+  await picture.click();
+  await zoom.getByRole('button', { name: '닫기' }).click();
+  await expect(zoom).toHaveCount(0);
+  await expect(nameField(page, 1)).toHaveValue('프리렌');
+  await expect(page).toHaveURL('/worldcups/new');
 });

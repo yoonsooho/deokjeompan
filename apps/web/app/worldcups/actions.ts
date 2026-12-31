@@ -1,9 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { WorldcupDraft } from '@cutlog/contracts';
+import { randomUUID } from 'node:crypto';
+import type { WorldcupDraft, WorldcupPicks } from '@cutlog/contracts';
+import { api } from '../../lib/api';
+import { clientAddress } from '../../lib/client-address';
+import { guestCookie, guestCookieOptions, isGuestId } from '../../lib/guest-cookie';
 import { send } from '../../lib/send';
+import { sessionAuthorization } from '../../lib/session';
 
 export type SaveResult = { id: string } | { message: string; /** 다시 로그인해야 하면 true */ login: boolean };
 
@@ -21,4 +27,31 @@ export async function deleteWorldcup(id: string, mine: boolean): Promise<string>
   if (!result.ok) return result.message;
   revalidatePath('/worldcups', 'layout');
   redirect(mine ? '/worldcups?view=mine' : '/worldcups');
+}
+
+export type PickResult = { picks: WorldcupPicks } | { message: string; /** 다시 해 보면 될 수도 있으면 true */ retry: boolean };
+
+/** 내가 뽑은 1등을 저장하고 모두의 1등을 돌려준다. 가입하지 않아도 되고, 다시 하면 마지막 선택으로 바뀐다. */
+export async function savePick(id: string, candidateId: string): Promise<PickResult> {
+  const failure = { message: '내 선택을 저장하지 못했어요.', retry: true };
+  const jar = await cookies();
+  const known = jar.get(guestCookie)?.value;
+  // 번호는 월드컵 화면을 열 때 proxy.ts가 준다. 그 사이 쿠키를 지운 사람만 여기서 받는다.
+  const guest = isGuestId(known) ? known : randomUUID();
+  try {
+    const response = await api(`/worldcups/${encodeURIComponent(id)}/pick`, {
+      method: 'PUT', body: JSON.stringify({ candidateId }),
+      headers: { ...await sessionAuthorization(), 'Content-Type': 'application/json', 'X-Guest-Id': guest, 'X-Client-IP': await clientAddress() },
+    });
+    if (response.ok) {
+      if (guest !== known) jar.set(guestCookie, guest, guestCookieOptions());
+      return { picks: await response.json() as WorldcupPicks };
+    }
+    if (response.status === 429) return { message: '지금은 저장이 많이 몰렸어요. 10분쯤 뒤에 다시 해 보세요.', retry: true };
+    if (![403, 404, 409].includes(response.status)) return failure;
+    const { message } = await response.json() as { message: string };
+    return { message, retry: false };
+  } catch {
+    return failure;
+  }
 }
