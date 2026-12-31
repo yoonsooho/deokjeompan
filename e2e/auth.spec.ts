@@ -179,6 +179,7 @@ test('로그인한 뒤 다른 사이트로 가지 않고, 화면을 바꾸면 �
   await expect(page.getByRole('heading', { name: '회원가입' })).toBeVisible();
   await expect(page.getByText('아이디 또는 비밀번호를 확인해 주세요.')).toHaveCount(0);
   await page.getByRole('link', { name: '이미 계정이 있어요' }).click();
+  await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible();
   await page.getByLabel('아이디').fill(username);
   await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
