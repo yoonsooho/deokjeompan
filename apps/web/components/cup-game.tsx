@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { choose, currentMatch, matchLabel, shuffle, startCup } from '../lib/worldcup';
+import { byeNote, choose, currentMatch, matchLabel, shuffle, startCup } from '../lib/worldcup';
 import { CupPicture } from './cup-picture';
 
 export interface CupEntry {
@@ -56,8 +56,10 @@ export function CupGame<T extends CupEntry>({ initialEntries, winnerTitle, resul
   }
 
   const label = matchLabel(cup);
+  const note = byeNote(cup);
   return <section aria-label="대결">
     <div className="cup-status"><span role="status">{label}</span><button type="button" className="cup-restart" onClick={restart}>처음부터 다시</button></div>
+    {note && <p className="cup-bye">{note}</p>}
     <div className="cup-match">
       {match.map((entry, side) => <button key={side} type="button" className="cup-side" aria-label={entry.work ? `${entry.name}, ${entry.work}` : entry.name}
         onClick={(event) => pick(side as 0 | 1, event.timeStamp)}>

@@ -11,7 +11,7 @@ import { getWorldcups } from '../../lib/api';
 import { loginPath } from '../../lib/return-path';
 import { getMyWorldcups, getViewer } from '../../lib/session';
 import { shareCard } from '../../lib/site';
-import { fighterImage, fighters, photoPath, userCupPath } from '../../lib/worldcup';
+import { cupSize, fighterImage, fighters, photoPath, userCupPath } from '../../lib/worldcup';
 import { QuizTabs } from '../quiz/quiz-tabs';
 import '../quiz/quiz.css';
 import './worldcups.css';
@@ -33,27 +33,27 @@ const listPath = (mine: boolean, page = 1) => {
 interface CupCardProps {
   href: string;
   title: string;
-  size: number;
+  count: number;
   maker: string;
   pictures: { name: string; src: string | null }[];
   spoiler?: boolean;
   hidden?: boolean;
 }
 
-function CupCard({ href, title, size, maker, pictures, spoiler, hidden }: CupCardProps) {
+function CupCard({ href, title, count, maker, pictures, spoiler, hidden }: CupCardProps) {
   return <li><Link className="cup-row" href={href}>
     <span className="cup-row-pictures">{spoiler
       ? <span className="cup-row-spoiler">스포일러가 있어서 사진을 가렸어요</span>
       : pictures.map(({ name, src }, index) => <span key={index} className="cup-row-picture"><CupPicture key={src} name={name} src={src} sizes="200px" /></span>)}</span>
     <div className="cup-row-text">
       <h2>{title}</h2>
-      <span className="cup-row-meta"><span>후보 {size}개</span><span>{maker}</span>{hidden && <strong>가려짐</strong>}</span>
+      <span className="cup-row-meta"><span>{cupSize(count)}강{count < cupSize(count) && ` · 후보 ${count}개`}</span><span>{maker}</span>{hidden && <strong>가려짐</strong>}</span>
     </div>
   </Link></li>;
 }
 
 const memberCard = (cup: WorldcupSummary): CupCardProps => ({
-  href: userCupPath(cup.id), title: cup.title, size: cup.size, maker: cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
+  href: userCupPath(cup.id), title: cup.title, count: cup.candidateCount, maker: cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
   pictures: cup.preview.map(({ name, photoId }) => ({ name, src: photoPath(photoId) })),
 });
 
@@ -77,7 +77,7 @@ export default async function Worldcups({ searchParams }: { searchParams: Promis
         <Link href={listPath(true)} aria-current={mine ? 'true' : undefined}>내가 만든 것</Link>
       </nav>}
       <ul className="cup-rows">
-        {!mine && (cups?.page ?? 1) === 1 && <CupCard href="/quiz/worldcup" title="애니 최강자 월드컵" size={fighters.length} maker="덕점판이 만든 월드컵"
+        {!mine && (cups?.page ?? 1) === 1 && <CupCard href="/quiz/worldcup" title="애니 최강자 월드컵" count={fighters.length} maker="덕점판이 만든 월드컵"
           pictures={fighters.slice(0, 2).map((fighter) => ({ name: fighter.name, src: fighterImage(fighter) }))} />}
         {cups?.items.map((cup) => <CupCard key={cup.id} {...memberCard(cup)} />)}
       </ul>

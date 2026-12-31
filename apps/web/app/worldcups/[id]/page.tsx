@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cup = await getWorldcup(id);
   // 가려진 월드컵은 주제도 새지 않게 한다.
   if (!cup || cup === 'hidden' || cup.hidden) return { title: '월드컵', robots: { index: false }, ...shareCard('월드컵 | 덕점판', '덕점판에서 월드컵을 해 보세요.') };
-  const description = `후보 ${cup.size}개 중에서 하나만 골라 봐요. 가입하지 않아도 할 수 있어요.`;
+  const description = `후보 ${cup.candidateCount}개 중에서 하나만 골라 봐요. 가입하지 않아도 할 수 있어요.`;
   // 회원이 올린 사진은 미리보기에 쓰지 않고 덕점판 기본 그림만 쓴다.
   return { title: cup.title, description, alternates: { canonical: userCupPath(cup.id) }, ...shareCard(cup.title, description) };
 }

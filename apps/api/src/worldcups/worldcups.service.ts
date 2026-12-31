@@ -7,6 +7,7 @@ import { accounts, reports, worldcupCandidates, worldcupPhotos, worldcupPicks, w
 
 const pageSize = 12;
 const maxPerAccount = 10;
+const sizes: WorldcupSize[] = [4, 8, 16, 32, 64, 128];
 
 export const hiddenMessage = '관리자가 확인하고 가린 월드컵이에요.';
 
@@ -117,7 +118,7 @@ export class WorldcupsService {
     return rows.map(({ hiddenAt, ...row }) => {
       const candidates = all.filter((candidate) => candidate.worldcupId === row.id).map(({ id, name, photoId }) => ({ id, name, photoId }));
       return {
-        ...row, candidates, size: candidates.length as WorldcupSize, hidden: hiddenAt !== null,
+        ...row, candidates, size: sizes.find((size) => size >= candidates.length) ?? 128, candidateCount: candidates.length, hidden: hiddenAt !== null,
         preview: row.spoiler ? [] : candidates.slice(0, 2),
       };
     });

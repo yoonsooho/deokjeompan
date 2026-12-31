@@ -350,7 +350,8 @@ export interface Profile {
   board: BoardPage;
 }
 
-export type WorldcupSize = 8 | 16;
+/** 몇 강인지 */
+export type WorldcupSize = 4 | 8 | 16 | 32 | 64 | 128;
 
 export interface WorldcupCandidate {
   id: string;
@@ -363,7 +364,10 @@ export interface WorldcupSummary {
   id: string;
   title: string;
   nickname: string;
+  /** 후보가 모두 들어가는 가장 작은 강. 후보가 13개면 16 */
   size: WorldcupSize;
+  /** 3~128개. size보다 적으면 짝이 안 맞는 판에 부전승이 하나 생긴다 */
+  candidateCount: number;
   spoiler: boolean;
   createdAt: string;
   /** 관리자가 가림. 만든 사람과 관리자에게만 true로 보인다 */
@@ -390,7 +394,7 @@ export interface WorldcupDetail extends WorldcupSummary {
 export interface WorldcupDraft {
   title: string;
   spoiler: boolean;
-  /** 8개나 16개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
+  /** 3~128개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
   candidates: { id?: string; name: string; photoId: string | null }[];
 }
 

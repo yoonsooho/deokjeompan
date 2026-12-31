@@ -9,8 +9,8 @@ import { ask } from '../../components/confirm';
 import { CupPicture } from '../../components/cup-picture';
 import { uploadPhoto } from '../../lib/photo-upload';
 import { loginPath } from '../../lib/return-path';
-import { photoPath, userCupPath } from '../../lib/worldcup';
-import { draftProblem, readDraft, resizeSlots, startDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
+import { cupSizes, photoPath, userCupPath } from '../../lib/worldcup';
+import { draftProblem, isBlank, readDraft, resizeSlots, saveQuestion, startDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
 import { saveWorldcup } from './actions';
 import { PhotoZoom } from './photo-zoom';
 
@@ -142,13 +142,13 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
 
   async function resize(size: WorldcupSize) {
     const filled = slots.slice(size).some((slot) => slot.name.trim() || slot.photoId || slot.upload);
-    if (filled && !await ask(`${size + 1}번부터 ${slots.length}번까지 적은 이름과 사진을 지울까요?`, { ok: '지우고 줄이기' })) return;
+    if (filled && !await ask('적은 후보를 지울까요?', { body: `${size + 1}번부터 ${slots.length}번까지 적은 이름과 사진이 지워져요.`, ok: '지우기', cancel: '그대로 두기' })) return;
     for (const at of wanted.current.keys()) if (at >= size) wanted.current.delete(at);
     setSlots((current) => resizeSlots(current, size, emptySlot));
     setProblem(null);
   }
 
-  function submit() {
+  async function submit() {
     const wrong = draftProblem({ title, spoiler, slots });
     const failure = slots.findIndex(failed);
     const found = wrong ?? (failure >= 0 ? { at: failure, message: '이 사진을 올리지 못했어요. 다시 올리거나 빼 주세요.' } : null);
@@ -158,10 +158,15 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
       document.getElementById(found.at === 'title' ? 'cup-topic' : `${wrong ? 'cup-name' : 'cup-retry'}-${found.at}`)?.focus();
       return;
     }
+    const question = saveQuestion(slots, cup && cup.candidateCount);
+    if (question && !await ask(question.title, { body: question.body, ok: cup ? '이대로 고치기' : '이대로 만들기', cancel: cup ? '더 고치기' : '더 채우기' })) {
+      document.getElementById(`cup-name-${slots.findIndex(isBlank)}`)?.focus();
+      return;
+    }
     startSaving(async () => {
       const result = await saveWorldcup(cup?.id ?? null, {
         title: tidy(title), spoiler,
-        candidates: slots.map(({ id, name, photoId }) => ({ ...(id && { id }), name: tidy(name), photoId })),
+        candidates: slots.filter((slot) => !isBlank(slot)).map(({ id, name, photoId }) => ({ ...(id && { id }), name: tidy(name), photoId })),
       });
       if ('message' in result) {
         setError(result.message);
@@ -174,6 +179,7 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
   }
 
   const waiting = slots.filter(uploading).length;
+  const named = slots.filter(({ name }) => tidy(name)).length;
   const failures = slots.filter(failed).length;
 
   return <form className="cup-form" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
@@ -187,9 +193,12 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
       <p id="cup-topic-help" className={problem?.at === 'title' ? 'form-status error' : 'form-help'}>{problem?.at === 'title' ? problem.message : '2~40자로 적어 주세요. 주제에는 스포일러를 쓰지 마세요.'}</p>
 
       <fieldset className="cup-size">
-        <legend>후보를 몇 개로 할까요?</legend>
-        {([8, 16] as const).map((size) => <label key={size}><input type="radio" name="size" value={size} checked={slots.length === size} onChange={() => resize(size)} /><span>{size}개</span></label>)}
+        <legend>몇 강으로 할까요?</legend>
+        {cupSizes.map((size) => <label key={size}><input type="radio" name="size" value={size} checked={slots.length === size} onChange={() => resize(size)} /><span>{size}강</span></label>)}
       </fieldset>
+
+      <p className="form-help">다 채우지 않아도 돼요. 후보가 3개만 있으면 만들 수 있고, 짝이 안 맞으면 하나를 부전승으로 올려요.</p>
+      {slots.length === 128 && <p className="form-help">사진은 하루에 100장까지 올릴 수 있어요. 나머지는 월드컵을 먼저 만들고 내일 고치기에서 넣어 주세요.</p>}
 
       <div className="cup-many">
         <label className="button button-ghost cup-file"><Images size={18} aria-hidden="true" /> 사진 여러 장 고르기
@@ -201,6 +210,7 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
 
       {cup && <p className="form-help">다른 후보로 바꿀 때는 <strong>새 후보로 바꾸기</strong>를 눌러 주세요. 이름만 고치면 전에 받은 선택이 그대로 남아요.</p>}
 
+      <p className="cup-count">{named ? `지금 ${named}개를 적었어요.` : '아직 적은 후보가 없어요.'}</p>
       <ol className="cup-slots">{slots.map((slot, index) => {
         const wrong = problem?.at === index ? problem.message : '';
         const src = photoPath(slot.photoId);

@@ -28,7 +28,8 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
     <section className="quiz-card cup-start" aria-labelledby="cup-title">
       {friend && <p className="challenge"><Duck /><span>친구는 <strong>{josa(friend.name, '을', '를')}</strong> 뽑았어요. 당신은요?</span></p>}
       <h1 id="cup-title">{cup.title}</h1>
-      <p className="cup-start-meta">{cup.nickname}님이 만들었어요 · 후보 {cup.size}개</p>
+      <p className="cup-start-meta">{cup.nickname}님이 만들었어요 · {cup.size}강 · {cup.candidateCount - 1}번 골라요</p>
+      {cup.candidateCount < cup.size && <p className="cup-start-meta">후보가 {cup.candidateCount}개라 짝이 안 맞는 판에는 하나가 부전승이에요. 누가 될지는 할 때마다 달라요.</p>}
       {cup.preview.length > 0 && <div className="cup-row-pictures" aria-hidden="true">{cup.preview.map(({ id, name, photoId }) =>
         <span key={id} className="cup-row-picture"><CupPicture key={photoId} name={name} src={photoPath(photoId)} sizes="200px" /></span>)}</div>}
       {cup.spoiler && <p className="cup-spoiler"><strong>스포일러가 있어요.</strong> 아직 작품을 다 보지 않았다면 조심하세요.</p>}
