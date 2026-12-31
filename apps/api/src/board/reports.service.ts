@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Report, ReportKind } from '@cutlog/contracts';
 import { BoardService } from './board.service';
-import { CutlogDatabase } from './database';
-import { ReviewsService } from './reviews.service';
+import { CutlogDatabase } from '../common/database';
+import { ReviewsService } from '../reviews/reviews.service';
 
 /** 관리자가 볼 때 내용이 이 길이보다 길면 줄인다. 전체는 링크에서 본다. */
 const excerptLength = 300;

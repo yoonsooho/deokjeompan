@@ -1,8 +1,8 @@
 import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Put } from '@nestjs/common';
 import type { WatchEntry, WatchStatus } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
+import { AccountsService } from '../auth/accounts.service';
 import { CatalogService } from './catalog.service';
-import { CutlogDatabase } from './database';
+import { CutlogDatabase } from '../common/database';
 
 const statuses: readonly WatchStatus[] = ['want', 'watching', 'done'];
 

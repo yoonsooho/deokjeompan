@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { seedCatalog, type CatalogEntry } from './catalog';
-import { CutlogDatabase } from './database';
+import { CutlogDatabase } from '../common/database';
 import { koreanTitles } from './korean-titles';
 import { preparedWorks } from './prepared-works';
 

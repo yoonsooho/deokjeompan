@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AnimeBadge, EarnedBadge, Ranking, RankingEntry } from '@cutlog/contracts';
-import { CatalogService } from './catalog.service';
-import { CutlogDatabase } from './database';
+import { CatalogService } from '../anime/catalog.service';
+import { CutlogDatabase } from '../common/database';
 
 interface BadgeRow {
   anime_slug: string;

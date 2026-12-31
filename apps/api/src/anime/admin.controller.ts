@@ -1,12 +1,12 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import type { AnilistBrowse, AnilistCandidate, BulkImportResult, CatalogEntrySummary, CatalogRefreshResult, QuizDraft } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
+import { AccountsService } from '../auth/accounts.service';
 import { AnilistClient, toAnimeImport, toCandidates, type AnilistMedia } from './anilist.client';
 import { CatalogSyncService } from './catalog-sync.service';
 import { CatalogService } from './catalog.service';
 import { preparedWorks } from './prepared-works';
-import { QuizService, parseQuestions } from './quiz.service';
-import { ReviewsService } from './reviews.service';
+import { QuizService, parseQuestions } from '../quiz/quiz.service';
+import { ReviewsService } from '../reviews/reviews.service';
 
 const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
 

@@ -1,8 +1,8 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
 import type { BoardDetail, BoardKind, BoardPage, Notification } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
+import { AccountsService } from '../auth/accounts.service';
 import { BoardService } from './board.service';
-import { RateLimiter } from './rate-limiter.service';
+import { RateLimiter } from '../common/rate-limiter.service';
 
 function parseKind(value: string): BoardKind {
   if (value !== 'reviews' && value !== 'posts') throw new NotFoundException('글을 찾을 수 없어요.');

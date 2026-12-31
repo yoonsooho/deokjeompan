@@ -1,4 +1,4 @@
-import type { Question } from './quiz-content';
+import type { Question } from '../quiz/quiz-content';
 
 interface PreparedWork {
   description: string;

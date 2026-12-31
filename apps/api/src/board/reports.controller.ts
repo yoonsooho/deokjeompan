@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import type { Report, ReportKind, ReportReason } from '@cutlog/contracts';
-import { AccountsService } from './accounts.service';
-import { RateLimiter } from './rate-limiter.service';
+import { AccountsService } from '../auth/accounts.service';
+import { RateLimiter } from '../common/rate-limiter.service';
 import { ReportsService } from './reports.service';
 
 // Record라서 이유가 늘었는데 여기에 빠뜨리면 컴파일되지 않는다.
