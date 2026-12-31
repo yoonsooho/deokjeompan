@@ -19,7 +19,6 @@ test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지�
 });
 
 test('첫 화면에서 바로 풀고, 도전장을 받은 친구와 점수를 견준다', async ({ browser, page, baseURL }) => {
-  // 공유 창이 없는 브라우저에서는 링크를 복사한다.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { document.body.dataset.copied = text; } } });
@@ -31,11 +30,12 @@ test('첫 화면에서 바로 풀고, 도전장을 받은 친구와 점수를 �
   await solveQuiz(page, 'frieren', 3);
   await expect(page.getByText('5문제 중 3개를 맞혔어요.')).toBeVisible();
   await page.getByRole('button', { name: '친구에게 도전장 보내기' }).click();
-  await expect(page.getByText('링크를 복사했어요.')).toBeVisible();
+  await expect(page.getByText('복사했어요!')).toBeVisible();
+  await expect(page.getByRole('button', { name: '앱으로 보내기' })).toHaveCount(0);
   const link = (await page.locator('body').getAttribute('data-copied'))!.match(/https?:\S+/)![0];
   expect(link).toBe(`${baseURL}/anime/frieren/quiz?score=3`);
 
-  const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+  const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' });
   const friend = await context.newPage();
   await friend.goto(link);
   await expect(friend.locator('meta[property="og:title"]')).toHaveAttribute('content', '친구는 5문제 중 3개 맞혔어요. 이길 수 있어요?');
@@ -50,6 +50,35 @@ test('첫 화면에서 바로 풀고, 도전장을 받은 친구와 점수를 �
   await friend.goto('/anime/frieren/quiz?score=99');
   await expect(friend.locator('.challenge')).toHaveCount(0);
   await context.close();
+});
+
+test('공유 창이 있어도 복사가 되고, 복사가 막혀도 도전장을 보낼 수 있다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => {
+    const log = (name: string, value: string) => { document.body.dataset[name] = value; };
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => { log('shared', data.url!); throw new DOMException('', 'AbortError'); } });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    document.execCommand = () => { log('selected', getSelection()?.toString() || (document.activeElement as HTMLTextAreaElement).value); return document.body.dataset.block !== 'on'; };
+  });
+  await page.goto('/anime/frieren/quiz');
+  await solveQuiz(page, 'frieren', 1);
+  await page.getByRole('button', { name: '친구에게 도전장 보내기' }).click();
+  const letter = page.getByLabel('친구에게 보낼 도전장');
+  await expect(letter).toHaveValue(/5문제 중 1개 맞혔어요!.*\n.*\/anime\/frieren\/quiz\?score=1$/);
+  await expect(page.getByText('복사했어요!')).toBeVisible();
+  // 저절로 연 공유 창은 없다. 앱으로 보내기를 눌러야 열린다.
+  await expect(page.locator('body')).not.toHaveAttribute('data-shared');
+  await page.getByRole('button', { name: /복사하기/ }).click();
+  await expect(page.getByText('복사했어요!')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-selected', /score=1$/);
+  await page.getByRole('button', { name: '앱으로 보내기' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-shared', /score=1$/);
+
+  // 복사가 완전히 막힌 곳에서는 직접 복사하는 방법을 알려준다.
+  await page.evaluate(() => { document.body.dataset.block = 'on'; });
+  await page.getByRole('button', { name: /복사하기/ }).click();
+  await expect(page.getByText('길게 눌러 복사해 주세요.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test('퀴즈를 풀어야 리뷰를 쓸 수 있고, 쓴 리뷰를 고치고 지운다', async ({ join }) => {
