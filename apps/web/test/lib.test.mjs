@@ -8,6 +8,7 @@ import { internalPath, loginPath, reviewPath } from '../lib/return-path.ts';
 import { similarWorks } from '../lib/similar.ts';
 import { shorten } from '../lib/site.ts';
 import { userPath } from '../lib/user-path.ts';
+import { choose, currentMatch, fighters, josa, matchLabel, pickedFighter, shuffle, startCup } from '../lib/worldcup.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
 
@@ -58,4 +59,34 @@ test('덕력 칭호와 주소, 줄거리 줄이기', () => {
   assert.equal(userPath('덕/후 ?'), `/users/${encodeURIComponent('덕/후 ?')}`);
   assert.equal(shorten('가\n\n 나'), '가 나');
   assert.equal(shorten('가'.repeat(200)).length, 150);
+});
+
+test('월드컵은 서로 다른 작품의 16명이 15번 겨루고, 진 후보는 다시 나오지 않는다', () => {
+  assert.equal(fighters.length, 16);
+  for (const key of ['id', 'name', 'slug']) assert.equal(new Set(fighters.map((fighter) => fighter[key])).size, 16, key);
+  const entries = shuffle(fighters);
+  assert.deepEqual(new Set(entries), new Set(fighters));
+  let cup = startCup(entries);
+  const labels = [];
+  const lost = new Set();
+  while (currentMatch(cup)) {
+    const match = currentMatch(cup);
+    assert.ok(match.every((fighter) => fighter && !lost.has(fighter.id)));
+    labels.push(matchLabel(cup));
+    const side = labels.length % 2;
+    lost.add(match[1 - side].id);
+    cup = choose(cup, side);
+  }
+  assert.equal(labels.length, 15);
+  assert.equal(lost.size, 15);
+  assert.deepEqual([labels[0], labels[7], labels[8], labels[12], labels[14]], ['16강 1/8', '16강 8/8', '8강 1/4', '4강 1/2', '결승']);
+  assert.ok(!lost.has(cup.round[0].id));
+  assert.equal(choose(cup, 0), cup);
+});
+
+test('월드컵 링크는 정해 둔 이름표만 받고, 이름에 맞는 조사를 붙인다', () => {
+  assert.equal(pickedFighter('saitama').name, '사이타마');
+  for (const bad of ['', '사이타마', '<b>', '__proto__', undefined, ['saitama', 'luffy']]) assert.equal(pickedFighter(bad), null);
+  assert.equal(josa('사이타마', '이', '가'), '사이타마가');
+  assert.equal(josa('메구밍', '을', '를'), '메구밍을');
 });

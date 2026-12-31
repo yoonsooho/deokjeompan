@@ -6,6 +6,7 @@ import { rankTitle } from '../../../lib/rank-title';
 import { getRanking } from '../../../lib/session';
 import { userPath } from '../../../lib/user-path';
 import { shareCard } from '../../../lib/site';
+import { QuizTabs } from '../quiz-tabs';
 import '../quiz.css';
 
 const title = '덕력 랭킹';
@@ -19,7 +20,7 @@ export default async function RankingPage() {
     <SessionHeader current="quiz" />
     <main className="wrap quiz-main">
       <header className="quiz-heading"><h1>덕력 랭킹</h1><p>{description}</p></header>
-      <nav className="tabs" aria-label="퀴즈"><Link href="/quiz">퀴즈 풀기</Link><Link href="/quiz/ranking" aria-current="page">덕력 랭킹</Link></nav>
+      <QuizTabs current="/quiz/ranking" />
       {me && <p className="ranking-me">{me.nickname}님은 {me.rank}위, 덕력 {me.score}점이에요. 칭호는 “{rankTitle(me.score)}”!</p>}
       {entries.length ? <ol className="ranking">{entries.map((entry) => <li key={entry.rank} className={[entry.rank <= 3 && `top-${entry.rank}`, entry.mine && 'mine'].filter(Boolean).join(' ')}>
         <span className="place">{entry.rank}<span className="sr-only">위</span></span>
