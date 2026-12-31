@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
 import type { Report, ReportKind, ReportReason } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
+import { hiddenTierMessage } from '../tiers/tiers.service';
 import { hiddenMessage } from '../worldcups/worldcups.service';
 import { ReportsService } from './reports.service';
 
@@ -9,7 +10,7 @@ import { ReportsService } from './reports.service';
 const reasons: Record<ReportReason, true> = { '욕설·비방': true, 스포일러: true, '광고·도배': true, '음란·불쾌한 내용': true, 기타: true };
 
 function parseKind(value: unknown): ReportKind {
-  if (value !== 'reviews' && value !== 'posts' && value !== 'comments' && value !== 'worldcups') throw new BadRequestException('신고할 대상을 확인해 주세요.');
+  if (value !== 'reviews' && value !== 'posts' && value !== 'comments' && value !== 'worldcups' && value !== 'tiers') throw new BadRequestException('신고할 대상을 확인해 주세요.');
   return value;
 }
 
@@ -31,7 +32,7 @@ export class ReportsController {
     const target = typeof id === 'string' ? this.reports.target(kind, id) : null;
     if (!target) throw new NotFoundException('이미 지워진 내용이에요.');
     if (target.authorId === account.id) throw new BadRequestException('내가 쓴 내용은 신고할 수 없어요.');
-    if (target.hidden) throw new ForbiddenException(hiddenMessage);
+    if (target.hidden) throw new ForbiddenException(kind === 'tiers' ? hiddenTierMessage : hiddenMessage);
     this.limiter.use('report', account.id);
     this.reports.add(kind, id as string, account.id, reason);
   }

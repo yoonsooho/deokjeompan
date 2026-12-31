@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { copyFileSync, existsSync, writeFileSync } = require('node:fs');
 const sharp = require('sharp');
-const { password, startApi, worldcupDraft } = require('./support.cjs');
+const { password, startApi, tierDraft, worldcupDraft } = require('./support.cjs');
 
 const secret = '백업 비밀번호 123';
 
@@ -68,6 +68,7 @@ test('직접 받은 백업에는 월드컵 사진이 있고, 메일 백업에는
   const image = await sharp({ create: { width: 30, height: 30, channels: 3, background: 'red' } }).jpeg().toBuffer();
   const photoId = (await old.upload(maker, image)).body.id;
   const { id } = (await old.call('POST', '/worldcups', maker, worldcupDraft({ photoIds: [photoId] }))).body;
+  const tier = (await old.call('POST', '/tiers', maker, tierDraft())).body.id;
 
   const full = await old.download(boss);
   await old.service.runDaily();
@@ -81,6 +82,7 @@ test('직접 받은 백업에는 월드컵 사진이 있고, 메일 백업에는
     const api = await startApi(t, { prepare: (path) => writeFileSync(`${path}.restore`, copy) });
     const worldcup = (await api.call('GET', `/worldcups/${id}`)).body;
     assert.deepEqual([worldcup.title, worldcup.size, worldcup.candidates[0]], ['든든한 선배는?', 8, { ...worldcup.candidates[0], name: '후보 1', photoId: expected }]);
+    assert.equal((await api.call('GET', `/tiers/${tier}`)).body.items.length, 4);
     assert.equal((await api.photo(photoId)).status, expected ? 200 : 404);
     assert.equal(copy.includes('RIFF'), Boolean(expected), '지운 자리에도 사진이 남지 않는다');
   }

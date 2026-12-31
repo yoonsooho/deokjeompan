@@ -9,7 +9,7 @@ export function WithdrawForm() {
   const [pending, startTransition] = useTransition();
   return <details className="password-box">
     <summary>회원 탈퇴</summary>
-    <p>계정과 뱃지, 내가 쓴 리뷰·글·댓글, 내가 만든 월드컵과 사진이 모두 지워지고 되돌릴 수 없어요.</p>
+    <p>계정과 뱃지, 내가 쓴 리뷰·글·댓글, 내가 만든 월드컵과 티어표, 사진이 모두 지워지고 되돌릴 수 없어요.</p>
     <form onSubmit={async (event) => {
       event.preventDefault();
       const password = String(new FormData(event.currentTarget).get('password'));

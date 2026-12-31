@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, WatchEntry, WorldcupDetail, WorldcupPage, WorldcupResults } from '@cutlog/contracts';
+import type { Notification, Ranking, Viewer, BoardDetail, BoardPage, EarnedBadge, ReviewLikers, TierDetail, TierPage, WatchEntry, WorldcupDetail, WorldcupPage, WorldcupResults } from '@cutlog/contracts';
 import { api } from './api';
 import { guestCookie } from './guest-cookie';
 
@@ -110,4 +110,25 @@ export async function getMyWorldcups(page: string): Promise<WorldcupPage | null>
   if (!response || response.status === 401) return null;
   if (!response.ok) throw new Error(`Unable to load my worldcups (${response.status})`);
   return response.json() as Promise<WorldcupPage>;
+}
+
+/** 회원이 만든 티어표. 없으면 null, 가려졌으면 'hidden' */
+export const getTier = cache(async (id: string): Promise<TierDetail | 'hidden' | null> => {
+  // id 모양이 아니면 API의 다른 주소(/tiers/mine)로 갈 수 있다.
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const headers = await sessionAuthorization();
+  const response = await api(`/tiers/${encodeURIComponent(id)}`, headers ? { headers } : undefined);
+  if (response.status === 404) return null;
+  if (response.status === 403) return 'hidden';
+  if (!response.ok) throw new Error(`Unable to load tier list (${response.status})`);
+  return response.json() as Promise<TierDetail>;
+});
+
+/** 내가 만든 티어표. 로그인하지 않았으면 null */
+export async function getMyTiers(page: string): Promise<TierPage | null> {
+  const headers = await sessionAuthorization();
+  const response = headers && await api(`/tiers/mine?${new URLSearchParams({ page })}`, { headers });
+  if (!response || response.status === 401) return null;
+  if (!response.ok) throw new Error(`Unable to load my tier lists (${response.status})`);
+  return response.json() as Promise<TierPage>;
 }

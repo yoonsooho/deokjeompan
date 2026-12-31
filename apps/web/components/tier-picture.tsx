@@ -40,7 +40,7 @@ export function TierPicture({ title, tiers, entries, spoiler, onClose }: { title
     <p role="status" className="confirm-title">{result === null ? '그림을 만들고 있어요…' : result === 'failed' ? '그림을 만들지 못했어요.' : '티어표가 완성됐어요!'}</p>
     {result === 'failed' && <p>다시 해 보거나 화면을 캡처해 주세요.</p>}
     {result && result !== 'failed' && <>
-      <img src={result.url} alt={`${title} 티어표`} />
+      <img src={result.url} alt={`내가 만든 ${title}`} />
       <p className="form-help">저장이 안 되면 그림을 길게 누르거나 화면을 캡처해 주세요.</p>
     </>}
     <div className="confirm-buttons">

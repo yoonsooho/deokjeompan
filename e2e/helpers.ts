@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import type { AnimeQuiz, WorldcupDraft } from '@cutlog/contracts';
+import type { AnimeQuiz, TierDraft, WorldcupDraft } from '@cutlog/contracts';
 import { quizContent } from '../apps/api/src/quiz/quiz-content';
 
 const api = 'http://127.0.0.1:4200/api';
@@ -143,6 +143,13 @@ export async function makeCup(token: string, { title = `월드컵 ${uniqueId()}`
   const candidates: WorldcupDraft['candidates'] = [];
   for (const [index, name] of names.entries()) candidates.push({ name, photoId: index < photos ? await uploadPhoto(token) : null });
   return (await call('POST', '/worldcups', token, { title, spoiler, candidates })).id;
+}
+
+/** API로 티어표를 만든다. 앞에서부터 photos개에 사진을 붙인다. */
+export async function makeTier(token: string, { title = `티어표 ${uniqueId()}`, names = cupNames(4), spoiler = false, photos = 0 } = {}): Promise<string> {
+  const items: TierDraft['items'] = [];
+  for (const [index, name] of names.entries()) items.push({ name, photoId: index < photos ? await uploadPhoto(token) : null });
+  return (await call('POST', '/tiers', token, { title, spoiler, items })).id;
 }
 
 /** 두 번 누르기가 창에 닿지 않게, 창은 열리고 잠깐 누름을 받지 않는다. (components/modal.tsx) */

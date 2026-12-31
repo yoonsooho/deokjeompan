@@ -43,6 +43,13 @@
       "when": 1798724104234,
       "tag": "0005_delete_worldcup_picks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798734113789,
+      "tag": "0006_tiers",
+      "breakpoints": true
     }
   ]
 }

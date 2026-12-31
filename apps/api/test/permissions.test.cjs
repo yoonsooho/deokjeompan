@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
-const { startApi, password, worldcupDraft } = require('./support.cjs');
+const { startApi, password, tierDraft, worldcupDraft } = require('./support.cjs');
 
 /** 서버에 등록된 모든 주소. 새 주소를 만들면 저절로 확인 대상이 된다. */
 function routes(app) {
@@ -32,7 +32,7 @@ test('관리자 주소는 모두 관리자만, 저장하는 주소는 모두 로
   for (const { method, name, path } of saving) assert.equal((await call(method, path)).status, 401, name);
 
   // 내 것만 보여주는 주소
-  for (const path of ['/auth/me', '/auth/badges', '/board/mine', '/board/notifications', '/watchlist', '/anilist', '/worldcups/mine',
+  for (const path of ['/auth/me', '/auth/badges', '/board/mine', '/board/notifications', '/watchlist', '/anilist', '/worldcups/mine', '/tiers/mine',
     '/anime/frieren/reviews/mine', '/anime/frieren/episodes/1/reviews/mine']) assert.equal((await call('GET', path)).status, 401, path);
 });
 
@@ -91,6 +91,8 @@ test('탈퇴하면 어느 테이블에도 그 회원이 남지 않는다', async
   assert.equal((await call('PUT', '/worldcups/strongest/pick', leaver, { candidateId: 'luffy' })).status, 200);
   for (const target of [worldcup, 'strongest']) assert.equal((await call('POST', `/board/worldcups/${target}/comments`, leaver, { body: '월드컵 댓글' })).status, 201);
   await call('POST', `/board/worldcups/${worldcup}/comments`, reader, { body: '남의 월드컵 댓글' });
+  const tier = (await call('POST', '/tiers', leaver, tierDraft({ photoIds: [(await upload(leaver, image)).body.id] }))).body.id;
+  assert.equal((await call('POST', '/reports', reader, { kind: 'tiers', id: tier, reason: '기타' })).status, 204);
   const { CatalogService } = require('../dist/anime/catalog.service');
   app.get(CatalogService).import({
     anilistId: 990001, romajiTitle: 'Duck', title: '오리', originalTitle: 'Duck', aliases: [], year: 2026, genres: [], episodeCount: 1, cover: '', description: '',

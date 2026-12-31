@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Rows3 } from 'lucide-react';
 import { Duck } from '../../../components/duck';
 import { SessionHeader } from '../../../components/session-header';
 import { getAnimeList } from '../../../lib/api';
 import { getViewer, getWorldcupResults } from '../../../lib/session';
 import { shareCard } from '../../../lib/site';
-import { tierPath } from '../../../lib/tier';
 import { cupResultsPath, fighters, josa, pickedFighter, shuffle, strongestId } from '../../../lib/worldcup';
 import { QuizTabs } from '../quiz-tabs';
 import { WorldcupGame } from './worldcup-game';
@@ -42,7 +40,6 @@ export default async function WorldcupPage({ searchParams }: Props) {
       {friend && <p className="challenge"><Duck /><span>친구는 <strong>{josa(friend.name, '이', '가')}</strong> 제일 세대요. 같은 생각이에요?</span></p>}
       {seen && <p className="cup-seen"><Link className="subtle-link" href={cupResultsPath(strongestId)}>결과와 댓글 보기</Link></p>}
       <WorldcupGame initialEntries={shuffle(entries)} friend={friend} />
-      <p className="cup-tier-link"><Link className="button button-ghost" href={tierPath(strongestId)}><Rows3 size={18} aria-hidden="true" /> 티어표 만들기</Link></p>
     </main>
   </>;
 }

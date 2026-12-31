@@ -147,17 +147,17 @@ export const watchlist = sqliteTable('watchlist', {
 ]);
 
 export const reports = sqliteTable('reports', {
-  kind: text({ enum: ['reviews', 'posts', 'comments', 'worldcups'] }).notNull(),
+  kind: text({ enum: ['reviews', 'posts', 'comments', 'worldcups', 'tiers'] }).notNull(),
   targetId: text('target_id').notNull(),
   accountId: accountId(),
   reason: text().notNull(),
   createdAt: text('created_at').notNull(),
 }, (table) => [
   primaryKey({ columns: [table.kind, table.targetId, table.accountId] }),
-  check('reports_kind', sql`${table.kind} IN ('reviews', 'posts', 'comments', 'worldcups')`),
+  check('reports_kind', sql`${table.kind} IN ('reviews', 'posts', 'comments', 'worldcups', 'tiers')`),
 ]);
 
-/** 회원이 만든 월드컵. 지우면 후보와 사진은 외래 키가, 신고와 댓글과 1등 선택은 트리거가 함께 지운다. */
+/** 회원이 만든 월드컵과 티어표. 지우면 후보와 사진은 외래 키가, 신고와 댓글과 1등 선택은 트리거가 함께 지운다. */
 export const worldcups = sqliteTable('worldcups', {
   id: text().primaryKey(),
   accountId: accountId(),
@@ -166,6 +166,8 @@ export const worldcups = sqliteTable('worldcups', {
   createdAt: text('created_at').notNull(),
   /** 관리자가 가린 때. 보이는 월드컵이면 비어 있다. */
   hiddenAt: text('hidden_at'),
+  /** CHECK를 붙이면 테이블을 통째로 새로 만들어야 해서 타입으로만 지킨다. */
+  kind: text({ enum: ['worldcup', 'tier'] }).notNull().default('worldcup'),
 }, (table) => [
   index('worldcups_latest').on(desc(table.createdAt), desc(table.id)),
   index('worldcups_account').on(table.accountId),

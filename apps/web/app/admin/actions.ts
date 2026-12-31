@@ -106,9 +106,9 @@ export async function removeQuiz(slug: string): Promise<AdminState> {
   return { status: 'success', message: '퀴즈를 없앴어요. 이제 로그인만 하면 리뷰를 쓸 수 있어요.' };
 }
 
-/** 회원이 만든 월드컵을 가리거나 다시 보이게 한다. 다시 보이게 하면 신고도 닫힌다. */
-export async function hideWorldcup(id: string, hidden: boolean): Promise<string> {
-  const result = await send(`/admin/worldcups/${encodeURIComponent(id)}/hidden`, 'PUT', { hidden });
+/** 회원이 만든 월드컵이나 티어표를 가리거나 다시 보이게 한다. 다시 보이게 하면 신고도 닫힌다. */
+export async function hideReported(kind: 'worldcups' | 'tiers', id: string, hidden: boolean): Promise<string> {
+  const result = await send(`/admin/${kind}/${encodeURIComponent(id)}/hidden`, 'PUT', { hidden });
   if (!result.ok) return result.message;
   revalidatePath('/', 'layout');
   return '';

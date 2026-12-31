@@ -315,7 +315,7 @@ export interface Ranking {
 
 export type ReportReason = '욕설·비방' | '스포일러' | '광고·도배' | '음란·불쾌한 내용' | '기타';
 
-export type ReportKind = BoardKind | 'comments' | 'worldcups';
+export type ReportKind = BoardKind | 'comments' | 'worldcups' | 'tiers';
 
 /** 같은 대상에 들어온 신고를 묶은 것 (관리자용) */
 export interface Report {
@@ -326,9 +326,9 @@ export interface Report {
   latest: string;
   nickname: string;
   excerpt: string;
-  /** 신고된 내용이 있는 게시판 글이나 월드컵. 덕점판이 만든 월드컵의 id는 strongest */
-  link: { kind: CommentKind; id: string };
-  /** 관리자가 가렸으면 true. 지금은 월드컵만 가릴 수 있다 */
+  /** 신고된 내용이 있는 게시판 글, 월드컵, 티어표. 덕점판이 만든 월드컵의 id는 strongest */
+  link: { kind: CommentKind | 'tiers'; id: string };
+  /** 관리자가 가렸으면 true. 월드컵과 티어표만 가릴 수 있다 */
   hidden: boolean;
 }
 
@@ -417,3 +417,50 @@ export interface WorldcupResults extends WorldcupPicks {
 }
 
 export interface WorldcupPhotoUsage { usedBytes: number; maxBytes: number }
+
+/** 티어표에 넣을 것 하나 */
+export interface TierItem {
+  id: string;
+  /** 사진만 올렸으면 빈 문자열 */
+  name: string;
+  photoId: string | null;
+}
+
+export interface TierSummary {
+  id: string;
+  title: string;
+  nickname: string;
+  /** 3~128개 */
+  itemCount: number;
+  spoiler: boolean;
+  createdAt: string;
+  /** 관리자가 가림. 만든 사람과 관리자에게만 true로 보인다 */
+  hidden: boolean;
+  /** 앞의 두 개. 스포일러면 빈 배열 */
+  preview: TierItem[];
+}
+
+export interface TierPage {
+  items: TierSummary[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+/** 회원이 만든 티어표. 줄에 넣은 결과는 서버에 저장하지 않는다 */
+export interface TierDetail extends TierSummary {
+  items: TierItem[];
+  canEdit: boolean;
+  canDelete: boolean;
+  canReport: boolean;
+}
+
+/** 만들기와 고치기에 보내는 값 */
+export interface TierDraft {
+  title: string;
+  spoiler: boolean;
+  /** 3~128개. 이름과 사진 중 하나는 있어야 한다. 고칠 때 원래 있던 것은 id를 함께 보낸다 */
+  items: { id?: string; name: string; photoId: string | null }[];
+  /** 고치기 화면을 열 때 있던 id. 그 사이 다른 탭에서 넣은 것을 모르고 지우지 않게 견준다 */
+  seen?: string[];
+}

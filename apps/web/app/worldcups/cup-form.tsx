@@ -7,12 +7,12 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import type { WorldcupDetail, WorldcupSize } from '@cutlog/contracts';
 import { ask } from '../../components/confirm';
 import { CupPicture } from '../../components/cup-picture';
+import { PhotoZoom } from '../../components/photo-zoom';
 import { uploadPhoto } from '../../lib/photo-upload';
 import { loginPath } from '../../lib/return-path';
 import { cupSizes, photoPath, userCupPath } from '../../lib/worldcup';
 import { draftProblem, isBlank, readDraft, resizeSlots, saveQuestion, startDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
 import { saveWorldcup } from './actions';
-import { PhotoZoom } from './photo-zoom';
 
 interface Slot extends DraftSlot {
   /** 올리는 중이거나 실패한 사진. 다 올리면 photoId만 남는다. */

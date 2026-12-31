@@ -1,8 +1,9 @@
 /* 티어표 (components/tier-board.tsx). 줄 고르기 창이 마지막 버튼을 가리지 않게 아래를 비운다. */
 .tier-main { max-width: 900px; padding-bottom: 170px; }
-.tier-main h1 { margin-bottom: 12px; font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.tier-main h1 { overflow-wrap: anywhere; font-size: clamp(1.6rem, 5vw, 2.4rem); }
 .tier-main h2 { margin: 18px 0 10px; font-size: 1.25rem; }
 .tier-main .cup-spoiler { margin: 0 0 16px; }
+.tier-maker { margin: 6px 0 12px; color: var(--muted); overflow-wrap: anywhere; }
 .tier-help { margin-bottom: 14px; color: var(--muted); }
 .tier-start { margin-top: 20px; }
 .tier-friend { margin-bottom: 16px; padding: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
@@ -25,6 +26,8 @@
 .tier-pool { margin: 14px 0 20px; padding: 2px 8px 10px; border: 3px dashed var(--border); border-radius: 18px; background: #fff; }
 .tier-pool h2 { margin: 12px 8px 4px; }
 .tier-finish { text-align: center; }
+.tier-finish > .form-help { margin-top: 14px; }
+.tier-main .cup-tools { margin-top: 26px; }
 .tier-settings { margin: 6px 0 14px; padding: 14px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; }
 .tier-settings li { display: grid; grid-template-columns: minmax(0, 1fr) 76px 44px 44px; gap: 6px; margin-bottom: 8px; }
 .tier-settings input, .tier-settings select, .tier-settings li button { min-width: 0; min-height: 44px; padding: 4px 9px; border: 1.5px solid #8fa9bb; border-radius: 10px; background: #fff; color: var(--text); font-size: 1rem; }
@@ -43,3 +46,7 @@
   .tier-pool { position: sticky; z-index: 5; bottom: 0; max-height: 36vh; overflow-y: auto; }
   .tier-row { min-height: 78px; }
 }
+
+/* 만들기와 고치기. 나머지 모양은 worldcups.css를 함께 쓴다. */
+.tier-form .cup-many { margin-top: 24px; }
+.tier-add { margin: 4px 0 10px; }

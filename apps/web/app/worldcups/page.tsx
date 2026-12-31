@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import type { WorldcupSummary } from '@cutlog/contracts';
-import { CupPicture } from '../../components/cup-picture';
+import { CupCard, type CupCardProps } from '../../components/cup-card';
 import { Duck } from '../../components/duck';
 import { Pager } from '../../components/pager';
 import { SessionHeader } from '../../components/session-header';
@@ -17,7 +17,7 @@ import '../quiz/quiz.css';
 import './worldcups.css';
 
 const title = '이상형 월드컵';
-const description = '둘 중 하나씩 골라 1등을 뽑거나, 티어표로 모두 줄 세워 친구와 비교해 보세요. 가입하지 않아도 할 수 있어요.';
+const description = '둘 중 하나씩 골라 1등을 뽑고 친구와 비교해 보세요. 가입하지 않아도 할 수 있어요.';
 
 export const metadata: Metadata = { title, description, alternates: { canonical: '/worldcups' }, ...shareCard(`${title} | 덕점판`, description) };
 
@@ -30,30 +30,10 @@ const listPath = (mine: boolean, page = 1) => {
   return `/worldcups${query.size ? `?${query}` : ''}`;
 };
 
-interface CupCardProps {
-  href: string;
-  title: string;
-  count: number;
-  maker: string;
-  pictures: { name: string; src: string | null }[];
-  spoiler?: boolean;
-  hidden?: boolean;
-}
-
-function CupCard({ href, title, count, maker, pictures, spoiler, hidden }: CupCardProps) {
-  return <li><Link className="cup-row" href={href}>
-    <span className="cup-row-pictures">{spoiler
-      ? <span className="cup-row-spoiler">스포일러가 있어서 사진을 가렸어요</span>
-      : pictures.map(({ name, src }, index) => <span key={index} className="cup-row-picture"><CupPicture key={src} name={name} src={src} sizes="200px" /></span>)}</span>
-    <div className="cup-row-text">
-      <h2>{title}</h2>
-      <span className="cup-row-meta"><span>{cupSize(count)}강{count < cupSize(count) && ` · 후보 ${count}개`}</span><span>{maker}</span>{hidden && <strong>가려짐</strong>}</span>
-    </div>
-  </Link></li>;
-}
+const sizeText = (count: number) => `${cupSize(count)}강${count < cupSize(count) ? ` · 후보 ${count}개` : ''}`;
 
 const memberCard = (cup: WorldcupSummary): CupCardProps => ({
-  href: userCupPath(cup.id), title: cup.title, count: cup.candidateCount, maker: cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
+  href: userCupPath(cup.id), title: cup.title, info: sizeText(cup.candidateCount), maker: cup.nickname, spoiler: cup.spoiler, hidden: cup.hidden,
   pictures: cup.preview.map(({ name, photoId }) => ({ name, src: photoPath(photoId) })),
 });
 
@@ -77,7 +57,7 @@ export default async function Worldcups({ searchParams }: { searchParams: Promis
         <Link href={listPath(true)} aria-current={mine ? 'true' : undefined}>내가 만든 것</Link>
       </nav>}
       <ul className="cup-rows">
-        {!mine && (cups?.page ?? 1) === 1 && <CupCard href="/quiz/worldcup" title="애니 최강자 월드컵" count={fighters.length} maker="덕점판이 만든 월드컵"
+        {!mine && (cups?.page ?? 1) === 1 && <CupCard href="/quiz/worldcup" title="애니 최강자 월드컵" info={sizeText(fighters.length)} maker="덕점판이 만든 월드컵"
           pictures={fighters.slice(0, 2).map((fighter) => ({ name: fighter.name, src: fighterImage(fighter) }))} />}
         {cups?.items.map((cup) => <CupCard key={cup.id} {...memberCard(cup)} />)}
       </ul>
