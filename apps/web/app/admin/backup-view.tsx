@@ -1,18 +1,19 @@
 import { Download, RotateCcw } from 'lucide-react';
 import type { BackupStatus } from '@cutlog/contracts';
+import { BackupForm } from './backup-form';
 
 export function BackupView({ status }: { status: BackupStatus }) {
   return <div className="backup-view">
     <section aria-labelledby="backup-title">
       <h2 id="backup-title">백업 받기</h2>
       <p>회원, 글, 리뷰, 작품, 퀴즈를 파일 하나로 내려받아요. 회원 정보가 들어 있어서 비밀번호로 잠가요.</p>
-      <form action="/admin/backup" method="post">
+      <BackupForm>
         <label className="field">백업 비밀번호
           <input type="password" name="password" autoComplete="new-password" minLength={9} maxLength={128} required />
         </label>
         <p className="form-help">9자 이상으로 정해 주세요. <strong>잊어버리면 백업을 열 수 없어요.</strong></p>
         <button className="button button-primary" type="submit"><Download size={16} aria-hidden="true" /> 백업 받기</button>
-      </form>
+      </BackupForm>
     </section>
     <section aria-labelledby="daily-title">
       <h2 id="daily-title">매일 자동 백업: {status.daily ? '켜짐' : '꺼짐'}</h2>
@@ -23,7 +24,7 @@ export function BackupView({ status }: { status: BackupStatus }) {
       <p>백업 파일에 있던 때로 돌아가요. <strong>그 뒤에 생긴 회원과 글은 사라져요.</strong> 끝나면 백업에 있던 아이디로 다시 로그인해 주세요.</p>
       <form action="/admin/backup/restore" method="post" encType="multipart/form-data">
         <label className="field">백업 파일
-          <input type="file" name="file" accept=".duckbackup" required />
+          <input type="file" name="file" required />
         </label>
         <label className="field">그 백업의 비밀번호
           <input type="password" name="password" autoComplete="off" required />

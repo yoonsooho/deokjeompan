@@ -9,3 +9,6 @@ apps/api/data/
 apps/web/next-env.d.ts
 test-results/
 playwright-report/
+
+# QA 담당이 만드는 임시 테스트
+e2e/qa/

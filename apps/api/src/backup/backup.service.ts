@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +17,7 @@ export const backupName = (now = new Date()) =>
 @Injectable()
 export class BackupService {
   private readonly logger = new Logger(BackupService.name);
+  private restoring = false;
 
   constructor(private readonly storage: CutlogDatabase, private readonly mail: MailService) {}
 
@@ -45,6 +46,18 @@ export class BackupService {
 
   /** 백업이 멀쩡한지 확인해서 DB 옆에 둔다. 서버가 다시 켜질 때 바꿔치기한다(common/database.ts). */
   async prepareRestore(file: Buffer, password: string) {
+    if (this.restoring) throw new ConflictException('이미 되살리는 중이에요. 잠시 후 다시 로그인해 주세요.');
+    this.restoring = true;
+    try {
+      await this.writeRestore(file, password);
+    } catch (error) {
+      // 성공하면 서버가 곧 다시 켜지므로 그대로 두고, 실패했을 때만 다시 할 수 있게 한다.
+      this.restoring = false;
+      throw error;
+    }
+  }
+
+  private async writeRestore(file: Buffer, password: string) {
     const database = await unseal(file, password);
     if (!database) throw new BadRequestException('백업 파일이 아니거나 비밀번호가 달라요.');
     const checking = `${this.storage.path}.checking`;

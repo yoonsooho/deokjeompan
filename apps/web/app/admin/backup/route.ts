@@ -1,10 +1,10 @@
 import { api } from '../../../lib/api';
-import { back, errorMessage, ownRequest } from './form';
+import { back, errorMessage, checkRequest } from './form';
 
 /** 백업 파일을 내려받는다. */
 export async function POST(request: Request) {
-  const headers = await ownRequest(request);
-  if (!headers) return back('다시 로그인해 주세요.');
+  const headers = await checkRequest(request, 10 * 1024);
+  if (headers instanceof Response) return headers;
   const password = (await request.formData()).get('password');
   try {
     const response = await api('/admin/backup', {

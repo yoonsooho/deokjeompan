@@ -1,13 +1,13 @@
 import { api } from '../../../../lib/api';
 import { sessionCookie } from '../../../../lib/session';
-import { back, errorMessage, go, ownRequest } from '../form';
+import { back, errorMessage, checkRequest, go } from '../form';
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
 /** 백업 파일로 되살린다. API가 다시 켜질 때까지 기다렸다가 로그인 화면으로 보낸다. */
 export async function POST(request: Request) {
-  const headers = await ownRequest(request);
-  if (!headers) return back('다시 로그인해 주세요.');
+  const headers = await checkRequest(request, 101 * 1024 * 1024);
+  if (headers instanceof Response) return headers;
   const form = await request.formData();
   const file = form.get('file');
   if (!(file instanceof File) || !file.size) return back('백업 파일을 골라 주세요.');
