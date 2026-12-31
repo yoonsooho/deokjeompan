@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import type { TierDraft } from '@cutlog/contracts';
 import { send } from '../../lib/send';
 
@@ -20,5 +20,5 @@ export async function deleteTier(id: string, mine: boolean): Promise<string> {
   const result = await send(`/tiers/${encodeURIComponent(id)}`, 'DELETE');
   if (!result.ok) return result.message;
   revalidatePath('/tiers', 'layout');
-  redirect(mine ? '/tiers?view=mine' : '/tiers');
+  redirect(mine ? '/tiers?view=mine' : '/tiers', RedirectType.replace);
 }

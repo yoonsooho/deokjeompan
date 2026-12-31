@@ -5,6 +5,7 @@
 ## 틀
 - `session-header.tsx` 화면마다 맨 위에 넣는 메뉴. 로그인 상태와 새 소식 수를 가져온다. `current`로 지금 메뉴를 표시한다.
 - `site-shell.tsx` 메뉴 모양(`Header`), 로고, 검색창, 아래쪽. 로그인, 404, 오류 화면은 로그인 상태가 필요 없어서 `Header`를 직접 쓴다.
+- `back-button.tsx` 메뉴의 뒤로 가기. 홈을 뺀 모든 화면에 나온다. 앞서 본 화면이 없을 때 갈 곳은 `lib/back-path.ts`에 있다. 새 화면을 만들면 거기도 본다.
 - `pager.tsx` 이전·다음 버튼(`Pager`)과 목록 나누기(`paginate`)
 
 ## 창

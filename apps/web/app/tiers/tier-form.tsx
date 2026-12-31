@@ -177,7 +177,7 @@ export function TierForm({ accountId, tier }: { accountId: string; tier: TierDet
         return;
       }
       forget();
-      router.push(tierPath(result.id));
+      router.replace(tierPath(result.id));
     });
   }
 

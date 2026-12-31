@@ -15,6 +15,7 @@ import { photoPlaces, startTierDraft, tierProblem, validTierSize } from '../lib/
 import { defaultTiers, itemLabel, maxTiers, place, placedCount, readTierLink, readTiers, tierLink } from '../lib/tier.ts';
 
 const work = (slug, genres = [], rest = {}) => ({ slug, genres, hasQuiz: true, count: 0, ...rest });
+import { backPath } from '../lib/back-path.ts';
 
 test('돌아갈 주소는 우리 사이트 안만 받는다', () => {
   for (const path of ['/', '/me', '/add?q=duck', '/anime/frieren#review']) assert.equal(internalPath(path, '/me'), path);
@@ -266,4 +267,15 @@ test('사진 수만큼 칸이 늘고, 128개를 넘는 사진은 몇 장인지 �
   assert.deepEqual(photoPlaces([1, 3], 4, 4), { places: [1, 3, 4, 5], extra: 0 });
   const full = photoPlaces([0], 126, 8);
   assert.deepEqual([full.places, full.extra], [[0, 126, 127], 5]);
+});
+
+test('앞서 본 화면이 없으면 뒤로 가기는 한 단계 위로 간다', () => {
+  for (const [path, parent] of [
+    ['/', null], ['/episodes', '/'], ['/board', '/'], ['/me', '/'], ['/login', '/'], ['/add', '/'], ['/quiz', '/'], ['/anime/frieren', '/'], ['/none', '/'],
+    ['/anime/frieren/episodes/1', '/anime/frieren'], ['/anime/frieren/quiz', '/anime/frieren'],
+    ['/board/write', '/board'], ['/board/posts/a', '/board'], ['/board/reviews/a', '/board'], ['/board/posts/a/edit', '/board/posts/a'], ['/users/%EB%8D%95', '/board'],
+    ['/quiz/ranking', '/quiz'], ['/worldcups', '/quiz'], ['/tiers', '/quiz'], ['/quiz/worldcup', '/worldcups'], ['/quiz/worldcup/results', '/quiz/worldcup'],
+    ['/worldcups/new', '/worldcups'], ['/worldcups/a', '/worldcups'], ['/worldcups/a/edit', '/worldcups/a'], ['/worldcups/a/results', '/worldcups/a'],
+    ['/tiers/strongest', '/tiers'], ['/tiers/a/edit', '/tiers/a'], ['/admin', '/me'], ['/admin/quiz/frieren', '/admin'],
+  ]) assert.equal(backPath(path), parent, path);
 });

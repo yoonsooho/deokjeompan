@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import type { AccountSession } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { clientAddress } from '../../lib/client-address';
@@ -64,7 +64,8 @@ export async function authenticate(
     path: '/',
     expires: new Date(session.expiresAt),
   });
-  redirect(internalPath(next, '/me'));
+  // 뒤로 갔을 때 이미 끝난 로그인 화면이 나오지 않게 한다.
+  redirect(internalPath(next, '/me'), RedirectType.replace);
 }
 
 /** 성공하면 빈 문자열, 아니면 화면에 보여줄 안내 */

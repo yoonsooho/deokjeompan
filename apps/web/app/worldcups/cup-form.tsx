@@ -176,7 +176,7 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
         return;
       }
       forget();
-      router.push(userCupPath(result.id));
+      router.replace(userCupPath(result.id));
     });
   }
 
