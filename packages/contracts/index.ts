@@ -395,7 +395,7 @@ export interface WorldcupDraft {
   title: string;
   spoiler: boolean;
   /** 3~128개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
-  candidates: { id?: string; name: string; photoId: string | null }[];
+  candidates: { id?: string; name: string; photoId: string | null; /** 화면에서 본 칸 번호. 안내에만 쓴다 */ number?: number }[];
   /** 고치기 화면을 열 때 있던 후보의 id. 그 사이 다른 탭에서 넣은 후보를 모르고 지우지 않게 견준다 */
   seen?: string[];
 }
@@ -460,7 +460,7 @@ export interface TierDraft {
   title: string;
   spoiler: boolean;
   /** 3~128개. 이름과 사진 중 하나는 있어야 한다. 고칠 때 원래 있던 것은 id를 함께 보낸다 */
-  items: { id?: string; name: string; photoId: string | null }[];
+  items: { id?: string; name: string; photoId: string | null; /** 화면에서 본 칸 번호. 안내에만 쓴다 */ number?: number }[];
   /** 고치기 화면을 열 때 있던 id. 그 사이 다른 탭에서 넣은 것을 모르고 지우지 않게 견준다 */
   seen?: string[];
 }

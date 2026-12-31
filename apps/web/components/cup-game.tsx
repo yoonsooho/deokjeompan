@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { byeNote, choose, currentMatch, matchLabel, shuffle, startCup } from '../lib/worldcup';
+import { CupOthers } from './cup-others';
 import { CupPicture } from './cup-picture';
+import { CupTalk } from './cup-talk';
 
 export interface CupEntry {
   id: string;
@@ -20,9 +22,9 @@ function Card({ entry }: { entry: CupEntry }) {
   </span>;
 }
 
-/** 둘 중 하나씩 골라 1등을 뽑는 월드컵. 1등이 나온 뒤에 보여줄 것은 result로 받는다. 첫 대진은 받은 순서대로다. */
-export function CupGame<T extends CupEntry>({ initialEntries, winnerTitle, result }: {
-  initialEntries: T[]; winnerTitle: string; result: (winner: T, restart: () => void) => ReactNode;
+/** 둘 중 하나씩 골라 1등을 뽑는 월드컵. 1등이 나오면 바로 옆(휴대폰은 바로 아래)에 댓글이 나온다. 1등 카드 안에 보여줄 것은 result로 받는다. 첫 대진은 받은 순서대로다. */
+export function CupGame<T extends CupEntry>({ cupId, initialEntries, winnerTitle, result }: {
+  cupId: string; initialEntries: T[]; winnerTitle: string; result: (winner: T, restart: () => void) => ReactNode;
 }) {
   const [cup, setCup] = useState(() => startCup(initialEntries));
   const lastChoice = useRef(-Infinity);
@@ -45,14 +47,17 @@ export function CupGame<T extends CupEntry>({ initialEntries, winnerTitle, resul
 
   if (!match) {
     const winner = cup.round[0];
-    return <section className="quiz-card quiz-result" aria-labelledby="cup-result-title">
+    return <div className="cup-finish"><section className="quiz-card quiz-result" aria-labelledby="cup-result-title">
       <div className="confetti" aria-hidden="true">
         {Array.from({ length: 28 }, (_, piece) => <i key={piece} style={{ left: `${(piece * 37) % 100}%`, animationDelay: `${(piece % 9) * 0.12}s` }} />)}
       </div>
       <div className="cup-winner cup-side"><Card entry={winner} /></div>
       <h2 ref={title} tabIndex={-1} id="cup-result-title">{winnerTitle} {winner.name}!</h2>
       {result(winner, restart)}
-    </section>;
+    </section>
+    <CupTalk cupId={cupId} />
+    <CupOthers cupId={cupId} winnerId={winner.id} entries={initialEntries} />
+    </div>;
   }
 
   const label = matchLabel(cup);

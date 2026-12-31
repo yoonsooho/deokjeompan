@@ -10,3 +10,7 @@ export function line(value: unknown, min: number, max: number): string | null {
   const visible = /[^\p{Cc}\p{Cf}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(result);
   return visible && !/\p{Cc}/u.test(result) && result.length >= min && result.length <= max ? result : null;
 }
+
+/** 화면에서 본 칸 번호. 빈 칸을 빼고 보내므로 순서와 다를 수 있다. 없거나 이상하면 순서로 센다. */
+export const slotNumber = (value: unknown, index: number): number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 128 ? value as number : index + 1;

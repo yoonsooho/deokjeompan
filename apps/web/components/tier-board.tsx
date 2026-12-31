@@ -36,8 +36,11 @@ export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden =
   const [changing, setChanging] = useState(false);
   const [picture, setPicture] = useState(false);
   const [message, setMessage] = useState('');
+  const [resumed, setResumed] = useState(false);
   const [mouse, setMouse] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
+  /** 줄을 누른 곳. 두 번 누르면 창 뒤에 있던 것이 골라지므로, 바로 같은 자리를 누른 것은 받지 않는다. */
+  const lastTap = useRef({ time: -Infinity, x: 0, y: 0 });
   const pool = useRef<HTMLUListElement>(null);
 
   const storageKey = `cutlog:tier:${tierId}`;
@@ -51,7 +54,11 @@ export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden =
     setMouse(matchMedia('(hover: hover) and (pointer: fine)').matches);
     try {
       const saved = readTiers(sessionStorage.getItem(storageKey), entries.map(({ id }) => id));
-      if (saved) setTiers(saved);
+      // 구경만 한 탭에도 빈 줄이 남아 있다. 넣은 것이 없으면 친구의 줄로 시작한다.
+      if (saved && (!friend || placedCount(saved))) {
+        setTiers(saved);
+        if (friend) setResumed(true);
+      }
     } catch {
       // 저장 공간을 막은 브라우저에서는 기억하지 않을 뿐 그대로 만들 수 있다.
     }
@@ -99,7 +106,11 @@ export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden =
     const { entry, label } = byId.get(id)!;
     return <li key={id} draggable={mouse} onDragStart={(event) => { event.dataTransfer.setData('text/plain', id); setPicked(null); }}>
       {/* 파이어폭스는 button을 끌지 못한다. */}
-      <div role="button" tabIndex={0} className="tier-item" aria-pressed={picked === id} aria-label={label} onClick={() => choose(id, false)}
+      <div role="button" tabIndex={0} className="tier-item" aria-pressed={picked === id} aria-label={label} onClick={({ timeStamp, clientX, clientY }) => {
+          const { time, x, y } = lastTap.current;
+          if (timeStamp - time < 500 && Math.hypot(clientX - x, clientY - y) < 30) return;
+          choose(id, false);
+        }}
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(id, true); } }}><Face entry={entry} label={label} /></div>
     </li>;
   };
@@ -128,6 +139,7 @@ export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden =
 
   return <>{heading}
     <p className="tier-help">하나를 누르고, 넣을 줄을 누르세요. 위에 있을수록 좋은 줄이에요.{mouse && ' 마우스로 끌어다 놓아도 돼요.'}</p>
+    {resumed && <p className="tier-resumed" role="status">전에 넣던 것을 이어서 보여 줘요.</p>}
     {friend && <details className="tier-friend"><summary>친구 티어표 보기</summary>{friendRows}</details>}
     <Rows tiers={tiers} onDropAt={drop}>{item}</Rows>
 
@@ -167,7 +179,8 @@ export function TierBoard({ id: tierId, title, maker, entries, spoiler, hidden =
     }}><RotateCcw size={15} aria-hidden="true" /> 처음부터 다시</button>}
     {children}
 
-    {picked !== null && <div ref={picker} className="tier-picker" role="group" aria-label="넣을 줄 고르기">
+    {picked !== null && <div ref={picker} className="tier-picker" role="group" aria-label="넣을 줄 고르기"
+      onClickCapture={({ timeStamp, clientX, clientY }) => { lastTap.current = { time: timeStamp, x: clientX, y: clientY }; }}>
       <p>{josa(byId.get(picked)!.label, '을', '를')} 어디에 넣을까요?</p>
       <div>
         {tiers.map((tier, index) => <button key={index} type="button" aria-current={index === pickedAt || undefined} style={{ background: tierColors[tier.color].value }} onClick={() => putPicked(index)}>{tierName(tier, index)}</button>)}

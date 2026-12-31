@@ -147,7 +147,7 @@ export class WorldcupsService {
 
   /** 후보를 순서대로 넣고 사진을 붙인다. known은 이 월드컵에 원래 있던 후보 id */
   private saveCandidates(tx: Transaction, worldcupId: string, accountId: string, candidates: WorldcupDraft['candidates'], known = new Set<string>()) {
-    candidates.forEach(({ id: oldId, name, photoId }, position) => {
+    candidates.forEach(({ id: oldId, name, photoId, number }, position) => {
       // 한 번 쓴 id는 빼서, 같은 후보를 두 번 보낸 것도 거절한다.
       if (oldId !== undefined && !known.delete(oldId)) throw new BadRequestException(this.variant.changed);
       const id = oldId ?? randomUUID();
@@ -156,7 +156,7 @@ export class WorldcupsService {
       // 내가 올렸고 아무 데도 붙지 않은 사진만 붙는다. 두 번 쓰면 두 번째는 여기서 걸린다.
       const attached = tx.update(worldcupPhotos).set({ candidateId: id })
         .where(and(eq(worldcupPhotos.id, photoId), eq(worldcupPhotos.accountId, accountId), isNull(worldcupPhotos.candidateId))).run().changes;
-      if (!attached) throw new BadRequestException(this.variant.photo(position + 1));
+      if (!attached) throw new BadRequestException(this.variant.photo(number ?? position + 1));
     });
   }
 }

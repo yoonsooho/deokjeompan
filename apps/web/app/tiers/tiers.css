@@ -48,5 +48,6 @@
 }
 
 /* 만들기와 고치기. 나머지 모양은 worldcups.css를 함께 쓴다. */
+.tier-resumed { margin-bottom: 12px; font-weight: 700; }
 .tier-form .cup-many { margin-top: 24px; }
 .tier-add { margin: 4px 0 10px; }

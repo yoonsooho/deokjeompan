@@ -8,6 +8,7 @@ import { shareCard } from '../../../lib/site';
 import { cupResultsPath, fighters, josa, pickedFighter, shuffle, strongestId } from '../../../lib/worldcup';
 import { QuizTabs } from '../quiz-tabs';
 import { WorldcupGame } from './worldcup-game';
+import '../../board/board.css';
 import '../../worldcups/worldcups.css';
 import '../quiz.css';
 

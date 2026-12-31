@@ -2,7 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, Delete, Forbi
 import type { WorldcupDetail, WorldcupDraft, WorldcupPage } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
-import { fieldsOf, line, parsePage } from './draft-fields';
+import { fieldsOf, line, parsePage, slotNumber } from './draft-fields';
 import { hiddenMessage, WorldcupsService } from './worldcups.service';
 
 function parseDraft(body: unknown): WorldcupDraft {
@@ -15,14 +15,14 @@ function parseDraft(body: unknown): WorldcupDraft {
   }
   const names = new Set<string>();
   const candidates = rawCandidates.map((value: unknown, index) => {
-    const { id, name: rawName, photoId } = fieldsOf(value);
+    const { id, name: rawName, photoId, number } = fieldsOf(value);
     const name = line(rawName, 1, 20);
     if (!name) throw new BadRequestException(`${index + 1}번째 후보의 이름을 1~20자로 적어 주세요.`);
     if (names.has(name)) throw new BadRequestException(`이름이 같은 후보가 있어요: ${name}`);
     names.add(name);
     if (id !== undefined && typeof id !== 'string') throw new BadRequestException(`${index + 1}번째 후보를 확인해 주세요.`);
     if (photoId !== null && typeof photoId !== 'string') throw new BadRequestException(`${index + 1}번째 후보의 사진을 확인해 주세요.`);
-    return { id, name, photoId };
+    return { id, name, photoId, number: slotNumber(number, index) };
   });
   if (seen !== undefined && !Array.isArray(seen)) throw new BadRequestException('후보를 확인해 주세요.');
   return { title, spoiler, candidates, seen };

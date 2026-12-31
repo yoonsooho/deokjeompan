@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { TierDetail } from '@cutlog/contracts';
+import { tierLink } from '../apps/web/lib/tier';
 import { answer, call, expect, makeTier, modalDelay, password, photoFile, test, uniqueId } from './helpers';
 
 const row = (page: Page, index: number) => page.locator('.tier-rows').last().locator('.tier-row').nth(index);
@@ -99,6 +100,7 @@ test('컴퓨터에서는 끌거나 키보드로도 넣는다', async ({ page }) 
   await expect(row(page, 0)).toContainText('덴지');
 });
 
+const friendLink = (names: string[]) => tierLink('strongest', names.map((name, color) => ({ name, color, items: color ? [] : ['naruto'] })));
 const nameField = (page: Page, number: number) => page.getByLabel(`${number}번 이름`, { exact: true });
 
 test('월드컵 없이 사진만 골라 티어표를 만들고, 고치고, 지운다', async ({ page: guest, join }) => {
@@ -258,4 +260,58 @@ test('신고된 티어표를 관리자가 가리면 만든 사람과 관리자�
   await expect(report).toHaveCount(0);
   await guest.goto(path);
   await expect(guest.getByRole('heading', { name: title, exact: true })).toBeVisible();
+});
+
+test('먼저 구경한 탭에서도 친구가 보낸 줄로 시작하고, 넣어 둔 것이 있으면 지우지 않는다', async ({ page }) => {
+  await page.goto('/tiers/strongest');
+  await expect(row(page, 4)).toBeVisible();
+  await page.goto(friendLink(['인생작', '별로']));
+  await page.getByRole('button', { name: '나도 해 보기' }).click();
+  await expect(page.locator('.tier-rows').last().locator('.tier-row')).toHaveCount(2);
+  await expect(row(page, 0)).toContainText('인생작');
+  await put(page, '나루토', '인생작');
+  await page.goto(friendLink(['최고', '보통', '최악']));
+  await page.getByRole('button', { name: '나도 해 보기' }).click();
+  await expect(row(page, 0)).toContainText('나루토');
+  await expect(page.getByText('전에 넣던 것을 이어서 보여 줘요.')).toBeVisible();
+});
+
+test('빠르게 두 번 눌러도 한 번만 넣고, 한 칸만 뺀다', async ({ page: guest, join }) => {
+  await guest.setViewportSize({ width: 360, height: 740 });
+  await guest.goto('/tiers/strongest');
+  await guest.getByRole('button', { name: '나루토', exact: true }).click();
+  const picker = guest.getByRole('group', { name: '넣을 줄 고르기' });
+  const spot = (await picker.getByRole('button', { name: 'S', exact: true }).boundingBox())!;
+  // 창이 닫힌 뒤 그 자리에 다른 것이 오도록 맞춘다.
+  await guest.locator('.tier-pool .tier-item').nth(4).evaluate((item, y) => scrollBy(0, item.getBoundingClientRect().top - y + 10), spot.y);
+  await guest.mouse.dblclick(spot.x + 20, spot.y + 20);
+  await expect(row(guest, 0)).toContainText('나루토');
+  await expect(picker).toHaveCount(0);
+
+  const { page } = await join();
+  await page.goto('/tiers/new');
+  for (const number of [1, 2, 3, 4]) await nameField(page, number).fill(`n${number}`);
+  await page.getByRole('button', { name: '2번 칸 빼기' }).dblclick();
+  await expect(page.locator('.cup-slots > li')).toHaveCount(7);
+  await expect(nameField(page, 2)).toHaveValue('n3');
+});
+
+test('인터넷이 끊겨도 적던 화면이 그대로 있고 안내가 나온다', async ({ join }) => {
+  const { page, context, token } = await join();
+  const id = await makeTier(token);
+  await page.goto('/tiers/new');
+  await page.getByLabel('무엇을 줄 세울까요?').fill('끊겨도 남는 주제');
+  for (const number of [1, 2, 3]) await nameField(page, number).fill(`n${number}`);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: '만들기', exact: true }).click();
+  await expect(page.getByText('인터넷 연결을 확인하고 다시 해 주세요.')).toBeVisible();
+  await expect(page.getByLabel('무엇을 줄 세울까요?')).toHaveValue('끊겨도 남는 주제');
+  await context.setOffline(false);
+  await page.goto(`/tiers/${id}`);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: '지우기' }).click();
+  await answer(page, '지우기');
+  await expect(page.getByRole('dialog')).toContainText('인터넷 연결을 확인하고 다시 해 주세요.');
+  await expect(page.locator('.tier-pool')).toBeVisible();
+  await context.setOffline(false);
 });

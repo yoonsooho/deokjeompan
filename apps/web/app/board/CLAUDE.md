@@ -2,7 +2,7 @@
 
 - `page.tsx` 목록. 탭(전체, 애니 리뷰, 자유게시판), 검색, 최신순·인기순
 - `forms.tsx` 글쓰기, 댓글, 답글, 좋아요, 신고, 삭제 부품
-- `discussion.tsx` 댓글 목록과 쓰기. 월드컵 결과 화면도 함께 쓴다.
+- `discussion.tsx` 댓글 목록과 쓰기. 월드컵 결과 화면과 1등이 나온 화면(`components/cup-talk.tsx`)도 함께 쓴다.
 - `actions.ts` 위 부품들의 저장. 새 소식을 본 것으로 표시하는 `markNewsSeen`도 여기 있다.
 - `board.css` 내 정보와 회원 프로필도 함께 쓴다. 고치면 그 화면도 본다.
 - `write/` 글쓰기 (로그인 필요)

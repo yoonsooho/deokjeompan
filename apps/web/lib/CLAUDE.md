@@ -3,7 +3,7 @@
 - `api.ts` 누구나 볼 수 있는 데이터 가져오기. `session.ts` 로그인한 회원의 데이터 가져오기
 - `send.ts` 서버 액션에서 로그인한 회원의 요청을 API에 보내기. 게시판, 월드컵, 티어표가 쓴다.
 - `request.ts` 서버 액션이 아닌 주소에서 보낸 곳과 크기 확인하기
-- `tier.ts` 티어표의 줄, 넣기, 친구에게 보내는 링크. `tier-draft.ts` 티어표 만들기의 입력 확인. `tier-picture.ts` 티어표를 그림으로 그리기
+- `tier.ts` 티어표의 줄, 넣기, 친구에게 보내는 링크. `tier-draft.ts` 티어표 만들기의 입력 확인. `connection-error.ts` 저장이나 지우기가 서버에 닿지 못했을 때의 안내. 이것 없이 서버 액션을 부르면 인터넷이 끊겼을 때 화면 전체가 오류로 바뀐다. `tier-picture.ts` 티어표를 그림으로 그리기
 - `guest-cookie.ts` 가입하지 않은 사람의 월드컵 선택을 한 번만 세는 번호. 화면을 열 때 `proxy.ts`가 준다.
 - `client-address.ts` 횟수 제한에 쓰는 접속 주소
 - `return-path.ts` 로그인 뒤 돌아갈 주소. `internalPath`는 다른 사이트로 새는 것을 막는다.

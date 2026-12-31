@@ -33,6 +33,9 @@ test('티어표는 로그인해야 만들고, 이름과 사진 중 하나만 있
   assert.equal('accountId' in detail || 'candidates' in detail || 'size' in detail, false);
   // 이미 쓴 사진은 다른 티어표에 붙지 않는다.
   assert.equal((await make(tierDraft({ photoIds }))).status, 400);
+  // 빈 칸을 빼고 보내도, 안내는 화면에서 본 칸 번호로 한다.
+  const used = await make({ title: '번호 확인', spoiler: false, items: [{ name: '가', photoId: null, number: 1 }, { name: '나', photoId: null, number: 3 }, { name: '', photoId: photoIds[0], number: 5 }] });
+  assert.match(used.body.message, /^5번 사진/);
   assert.equal((await make(tierDraft({ size: 128 }))).status, 201);
 });
 

@@ -12,6 +12,7 @@ import { uploadPhoto } from '../../lib/photo-upload';
 import { loginPath } from '../../lib/return-path';
 import { tierPath } from '../../lib/tier';
 import { maxItems, minItems, photoPlaces, startTierDraft, tierProblem, validTierSize } from '../../lib/tier-draft';
+import { connectionError } from '../../lib/connection-error';
 import { photoPath } from '../../lib/worldcup';
 import { isBlank, readDraft, tidy, writeDraft, type DraftSlot } from '../../lib/worldcup-draft';
 import { saveTier } from './actions';
@@ -49,6 +50,8 @@ export function TierForm({ accountId, tier }: { accountId: string; tier: TierDet
   const wanted = useRef(new Map<number, Slot['upload']>());
   /** 저장했거나 취소해서 더 기억하지 않아도 되는지 */
   const left = useRef(false);
+  /** 마지막으로 칸을 뺀 때. 두 번 누르면 당겨진 옆 칸까지 빠지지 않게 한다. */
+  const lastRemoved = useRef(-Infinity);
   const router = useRouter();
 
   const path = tier ? `${tierPath(tier.id)}/edit` : '/tiers/new';
@@ -131,7 +134,9 @@ export function TierForm({ accountId, tier }: { accountId: string; tier: TierDet
     setProblem(null);
   }
 
-  function removeSlot(index: number) {
+  function removeSlot(index: number, time: number) {
+    if (time - lastRemoved.current < 500) return;
+    lastRemoved.current = time;
     wanted.current.delete(slots[index].key);
     setSlots(slots.filter((_, at) => at !== index));
     setProblem(null);
@@ -164,8 +169,8 @@ export function TierForm({ accountId, tier }: { accountId: string; tier: TierDet
     startSaving(async () => {
       const result = await saveTier(tier?.id ?? null, {
         title: tidy(title), spoiler, ...(tier && { seen: tier.items.map(({ id }) => id) }),
-        items: slots.filter((slot) => !isBlank(slot)).map(({ id, name, photoId }) => ({ ...(id && { id }), name: tidy(name), photoId })),
-      });
+        items: slots.flatMap((slot, index) => isBlank(slot) ? [] : [{ ...(slot.id && { id: slot.id }), name: tidy(slot.name), photoId: slot.photoId, number: index + 1 }]),
+      }).catch((failure: unknown) => ({ message: connectionError(failure), login: false }));
       if ('message' in result) {
         setError(result.message);
         setNeedLogin(result.login);
@@ -221,7 +226,7 @@ export function TierForm({ accountId, tier }: { accountId: string; tier: TierDet
                 <input className="sr-only" type="file" accept={accept} onChange={(event) => { const file = event.target.files?.[0]; if (file) send(slot.key, file); event.target.value = ''; }} />
               </label>
               {(slot.photoId || slot.upload) && <button type="button" className="text-button" onClick={() => removePhoto(slot)}><X size={15} aria-hidden="true" /> <span><span className="sr-only">{number} </span>사진 빼기</span></button>}
-              {slots.length > minItems && <button id={`tier-remove-${index}`} type="button" className="text-button" onClick={() => removeSlot(index)}><Trash2 size={15} aria-hidden="true" /> <span><span className="sr-only">{number} </span>칸 빼기</span></button>}
+              {slots.length > minItems && <button id={`tier-remove-${index}`} type="button" className="text-button" onClick={(event) => removeSlot(index, event.timeStamp)}><Trash2 size={15} aria-hidden="true" /> <span><span className="sr-only">{number} </span>칸 빼기</span></button>}
             </div>
           </div>
         </li>;

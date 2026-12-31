@@ -4,12 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
-import type { WorldcupDraft, WorldcupPicks } from '@cutlog/contracts';
+import type { Viewer, WorldcupDraft, WorldcupPicks, WorldcupResults } from '@cutlog/contracts';
 import { api } from '../../lib/api';
 import { clientAddress } from '../../lib/client-address';
 import { guestCookie, guestCookieOptions, isGuestId } from '../../lib/guest-cookie';
 import { send } from '../../lib/send';
-import { sessionAuthorization } from '../../lib/session';
+import { getViewer, getWorldcupResults, sessionAuthorization } from '../../lib/session';
 
 export type SaveResult = { id: string } | { message: string; /** 다시 로그인해야 하면 true */ login: boolean };
 
@@ -53,5 +53,18 @@ export async function savePick(id: string, candidateId: string): Promise<PickRes
     return { message, retry: false };
   } catch {
     return failure;
+  }
+}
+
+export type Talk = Pick<WorldcupResults, 'comments' | 'canComment'> & { count: number; viewer: Viewer | null };
+
+/** 1등이 나온 화면에서 보여줄 댓글 */
+export async function loadTalk(id: string): Promise<Talk | { message: string }> {
+  try {
+    const [results, viewer] = await Promise.all([getWorldcupResults(id), getViewer()]);
+    if (!results || results === 'hidden') return { message: '그 사이 지워졌거나 가려진 월드컵이에요.' };
+    return { comments: results.comments, canComment: results.canComment, count: results.commentCount, viewer };
+  } catch {
+    return { message: '댓글을 불러오지 못했어요.' };
   }
 }

@@ -58,6 +58,7 @@
 .comment-form textarea::placeholder { color: #6d688f; }
 .comment-form fieldset > div { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .comment-gate { margin-top: 18px; }
+.comments-more summary { width: fit-content; min-height: 44px; padding-block: 10px; font-weight: 700; cursor: pointer; }
 .post-form .field:first-child { margin-top: 0; }
 .post-form .field input, .post-form .field textarea { border: 1.5px solid #8fa9bb; }
 

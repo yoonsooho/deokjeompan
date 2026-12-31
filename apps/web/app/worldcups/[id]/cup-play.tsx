@@ -5,7 +5,6 @@ import { Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorldcupCandidate, WorldcupDetail } from '@cutlog/contracts';
 import { CupGame, type CupEntry } from '../../../components/cup-game';
-import { CupOthers } from '../../../components/cup-others';
 import { CupPicture } from '../../../components/cup-picture';
 import { Duck } from '../../../components/duck';
 import { josa, photoPath, shuffle, userCupPath } from '../../../lib/worldcup';
@@ -44,11 +43,10 @@ export function CupPlay({ cup, friend, children }: { cup: WorldcupDetail; friend
 
   return <>
     <h1 ref={heading} tabIndex={-1} className="cup-play-title">{cup.title}</h1>
-    <CupGame initialEntries={entries} winnerTitle="내가 뽑은 1등은" result={(winner, restart) => <>
+    <CupGame cupId={cup.id} initialEntries={entries} winnerTitle="내가 뽑은 1등은" result={(winner, restart) => <>
       {friend && <p className="challenge-result">{friend.id === winner.id ? '친구와 생각이 같아요!' : `친구는 ${josa(friend.name, '을', '를')} 뽑았어요. 서로 이유를 물어볼까요?`}</p>}
       {!cup.hidden && <ShareLetter button="친구에게 결과 보내기" label="친구에게 보낼 결과" path={userCupPath(cup.id, winner.id)}
         text={`[${cup.title}] 나는 ${josa(winner.name, '을', '를')} 뽑았어요. 같은 생각이에요?`} />}
-      <CupOthers cupId={cup.id} winnerId={winner.id} entries={entries} />
       <div className="quiz-result-actions">
         <button type="button" className="button button-ghost" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> 다시 하기</button>
         <Link className="button button-ghost" href="/worldcups">다른 월드컵 보기</Link>

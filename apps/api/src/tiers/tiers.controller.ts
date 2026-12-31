@@ -2,7 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, Delete, Forbi
 import type { TierDetail, TierPage, TierSummary, WorldcupDraft, WorldcupPage, WorldcupSummary } from '@cutlog/contracts';
 import { AccountsService } from '../auth/accounts.service';
 import { RateLimiter } from '../common/rate-limiter.service';
-import { fieldsOf, line, parsePage } from '../worldcups/draft-fields';
+import { fieldsOf, line, parsePage, slotNumber } from '../worldcups/draft-fields';
 import { hiddenTierMessage, TiersService } from './tiers.service';
 
 /** 이름과 사진 중 하나만 있어도 된다. 둘 다 없는 칸은 뺀다. */
@@ -14,14 +14,14 @@ function parseDraft(body: unknown): WorldcupDraft {
   if (!Array.isArray(items) || items.length > 128) throw new BadRequestException('3개부터 128개까지 넣을 수 있어요.');
   const names = new Set<string>();
   const candidates = items.map((value: unknown, index) => {
-    const { id, name: rawName, photoId } = fieldsOf(value);
+    const { id, name: rawName, photoId, number } = fieldsOf(value);
     if (photoId !== null && typeof photoId !== 'string') throw new BadRequestException(`${index + 1}번 사진을 확인해 주세요.`);
     const name = typeof rawName === 'string' && !rawName.trim() ? '' : line(rawName, 1, 20);
     if (name === null) throw new BadRequestException(`${index + 1}번 이름을 20자까지 적어 주세요.`);
     if (name && names.has(name)) throw new BadRequestException(`이름이 같은 것이 있어요: ${name}`);
     names.add(name);
     if (id !== undefined && typeof id !== 'string') throw new BadRequestException(`${index + 1}번을 확인해 주세요.`);
-    return { id, name, photoId };
+    return { id, name, photoId, number: slotNumber(number, index) };
   }).filter(({ name, photoId }) => name || photoId);
   if (candidates.length < 3) throw new BadRequestException('3개 이상 넣어 주세요.');
   if (seen !== undefined && !Array.isArray(seen)) throw new BadRequestException('넣을 것을 확인해 주세요.');

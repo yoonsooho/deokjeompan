@@ -21,7 +21,7 @@ export function CupRanks({ picks: { total, ranks, myPick }, entries }: { picks: 
     <p>모두 {total}명이 골랐어요</p>
     <ol className="cup-ranks">{rows.slice(0, 5)}</ol>
     {/* 고르는 사이 만든 사람이 후보를 바꾸면, 시작할 때 받은 목록에 없는 후보가 있다. */}
-    {rows.length < ranks.length && <p>그 사이 새로 들어온 후보가 있어요. 댓글 화면에서 모두 볼 수 있어요.</p>}
+    {rows.length < ranks.length && <p>그 사이 새로 들어온 후보가 있어요. 화면을 새로 열면 볼 수 있어요.</p>}
     {rows.length > 5 && <details className="cup-ranks-more"><summary>나머지 순위 보기</summary><ol className="cup-ranks">{rows.slice(5)}</ol></details>}
   </>;
 }
