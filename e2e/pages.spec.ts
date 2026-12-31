@@ -28,7 +28,7 @@ test('한글로 찾아 작품을 추가하고, 퀴즈 없이 리뷰를 쓴다', 
 });
 
 test.describe('휴대폰 크기', () => {
-  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/anime/frieren/quiz', '/quiz', '/quiz/ranking', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
+  const paths = ['/', '/?sort=rating', '/episodes', '/anime/frieren', '/anime/frieren/episodes/1', '/anime/frieren/quiz', '/quiz', '/quiz/ranking', '/quiz/worldcup', '/board', '/board?sort=popular', '/me', '/me?tab=list', '/me?tab=news', '/add', '/board/write'];
 
   test('주요 화면이 오류 없이 열리고 옆으로 넘치지 않는다', async ({ join }) => {
     test.slow();

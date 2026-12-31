@@ -1,0 +1,78 @@
+/** 최강자 월드컵: 후보, 대진, 고르기. 점수나 순위에는 쓰지 않는다. */
+
+export interface Fighter {
+  /** 결과 링크(?pick=)에 담는 이름표. 이미 보낸 링크가 깨지지 않게 바꾸지 않는다. */
+  id: string;
+  name: string;
+  work: string;
+  /** 사이트에 있으면 포스터와 덕력 테스트를 연결한다. 없으면 이름만 보여준다. */
+  slug: string;
+}
+
+export const fighters: Fighter[] = [
+  { id: 'saitama', name: '사이타마', work: '원펀맨', slug: 'one-punch-man' },
+  { id: 'luffy', name: '루피', work: '원피스', slug: 'one-piece' },
+  { id: 'naruto', name: '나루토', work: '나루토', slug: 'naruto' },
+  { id: 'gojo', name: '고죠 사토루', work: '주술회전', slug: 'jujutsu-kaisen' },
+  { id: 'tanjiro', name: '카마도 탄지로', work: '귀멸의 칼날', slug: 'kimetsu-no-yaiba' },
+  { id: 'levi', name: '리바이', work: '진격의 거인', slug: 'shingeki-no-kyojin' },
+  { id: 'all-might', name: '올마이트', work: '나의 히어로 아카데미아', slug: 'boku-no-hero-academia' },
+  { id: 'edward', name: '에드워드 엘릭', work: '강철의 연금술사', slug: 'hagane-no-renkinjutsushi-fullmetal-alchemist' },
+  { id: 'denji', name: '덴지', work: '체인소 맨', slug: 'chainsaw-man' },
+  { id: 'yor', name: '요르 포저', work: '스파이 패밀리', slug: 'spy-family' },
+  { id: 'jinwoo', name: '성진우', work: '나 혼자만 레벨업', slug: 'ore-dake-level-up-na-ken' },
+  { id: 'gon', name: '곤', work: '헌터×헌터', slug: 'hunter-hunter-2011' },
+  { id: 'frieren', name: '프리렌', work: '장송의 프리렌', slug: 'frieren' },
+  { id: 'mob', name: '모브', work: '모브사이코 100', slug: 'mob-psycho-100-ii' },
+  { id: 'megumin', name: '메구밍', work: '이 멋진 세계에 축복을!', slug: 'kono-subarashii-sekai-ni-shukufuku-wo' },
+  { id: 'light', name: '야가미 라이토', work: '데스노트', slug: 'death-note' },
+];
+
+/** 링크의 ?pick= 값. 목록에 있는 이름표가 아니면 null */
+export function pickedFighter(value: unknown): Fighter | null {
+  return fighters.find((fighter) => fighter.id === value) ?? null;
+}
+
+export const worldcupPath = (id: string) => `/quiz/worldcup?pick=${id}`;
+
+export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
+  const result = [...items];
+  for (let last = result.length - 1; last > 0; last--) {
+    const other = Math.floor(random() * (last + 1));
+    [result[last], result[other]] = [result[other], result[last]];
+  }
+  return result;
+}
+
+export interface Cup<T> {
+  /** 이번 라운드에 남은 후보. 앞에서부터 둘씩 겨룬다. */
+  round: T[];
+  /** 이번 라운드에서 이긴 후보 */
+  winners: T[];
+}
+
+export const startCup = <T>(entries: T[]): Cup<T> => ({ round: entries, winners: [] });
+
+/** 지금 겨루는 둘. 끝났으면 null */
+export function currentMatch<T>({ round, winners }: Cup<T>): [T, T] | null {
+  return round.length > 1 ? [round[winners.length * 2], round[winners.length * 2 + 1]] : null;
+}
+
+/** 왼쪽(0)이나 오른쪽(1)을 고른 다음 상태. 라운드가 끝나면 이긴 후보끼리 다시 겨룬다. */
+export function choose<T>(cup: Cup<T>, side: 0 | 1): Cup<T> {
+  const match = currentMatch(cup);
+  if (!match) return cup;
+  const winners = [...cup.winners, match[side]];
+  return winners.length * 2 === cup.round.length ? startCup(winners) : { ...cup, winners };
+}
+
+/** "16강 2/8", 마지막은 "결승" */
+export function matchLabel({ round, winners }: Cup<unknown>) {
+  return round.length === 2 ? '결승' : `${round.length}강 ${winners.length + 1}/${round.length / 2}`;
+}
+
+/** 받침에 맞는 조사를 붙인다. josa('사이타마', '이', '가') → '사이타마가' */
+export function josa(word: string, withFinal: string, withoutFinal: string) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code >= 0 && code < 11172 && code % 28 > 0 ? withFinal : withoutFinal);
+}

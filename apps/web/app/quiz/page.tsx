@@ -6,6 +6,7 @@ import { QuizBadge } from '../../components/quiz-badge';
 import { getAnimeList } from '../../lib/api';
 import { shareCard } from '../../lib/site';
 import { getMyBadges } from '../../lib/session';
+import { QuizTabs } from './quiz-tabs';
 import './quiz.css';
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function QuizIndex() {
         <h1>덕력 테스트</h1>
         <p>본 애니를 골라 5문제에 도전해 보세요. 가입하지 않아도 풀 수 있어요.</p>
       </header>
-      <nav className="tabs" aria-label="덕력 테스트"><Link href="/quiz" aria-current="page">작품 고르기</Link><Link href="/quiz/ranking">덕력 랭킹</Link></nav>
+      <QuizTabs current="/quiz" />
       <div className="quiz-library">
         {works?.filter((anime) => anime.hasQuiz).map((anime) => {
           const badge = badges.find((item) => item.animeSlug === anime.slug);

@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import type { AnimeQuiz, QuizResult } from '@cutlog/contracts';
 import { Duck } from '../../components/duck';
 import { QuizBadge } from '../../components/quiz-badge';
-import { challengeResult } from '../../lib/challenge';
-import { ChallengeShare } from './challenge-share';
+import { challengePath, challengeResult } from '../../lib/challenge';
+import { ShareLetter } from './share-letter';
 import { startQuizRound, submitQuiz } from './actions';
 
 // 가입하지 않고 푼 답. 가입하고 돌아오면 다시 풀지 않아도 뱃지가 저장된다.
@@ -123,7 +123,8 @@ export function QuizGame({ initialQuiz, friendScore, reviewHref, signedIn, joinH
         <span>{!result.saved ? '받을 수 있는 뱃지' : improved ? '내 뱃지에 저장됨' : '내 최고 뱃지'}</span><QuizBadge badge={bestBadge} />
       </div>
       {!result.saved && <p className="quiz-join">10초면 가입할 수 있어요. 다시 풀지 않아도 이 뱃지가 저장되고 리뷰를 쓸 수 있어요.</p>}
-      <ChallengeShare slug={slug} title={quiz.anime.title} score={badge.score} total={badge.total} />
+      <ShareLetter button="친구에게 도전장 보내기" label="친구에게 보낼 도전장" path={challengePath(slug, badge.score)}
+        text={`${quiz.anime.title} 덕력 테스트 ${badge.total}문제 중 ${badge.score}개 맞혔어요! 나보다 잘할 수 있어요?`} />
       <div className="quiz-result-actions">
         {result.saved
           ? <Link className="button button-ghost" href={reviewHref}>리뷰 쓰러 가기</Link>

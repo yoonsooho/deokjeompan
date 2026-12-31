@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/episodes`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${base}/board`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${base}/quiz/ranking`, changeFrequency: 'daily', priority: 0.5 },
+    { url: `${base}/quiz/worldcup`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${base}/quiz`, changeFrequency: 'weekly', priority: 0.6 },
   ];
   const works = await getAnimeList({ q: '', genre: '', sort: '' }).catch(() => null);
