@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import type { AnimeQuiz, QuizResult } from '@cutlog/contracts';
 import { Duck } from '../../components/duck';
 import { QuizBadge } from '../../components/quiz-badge';
+import { challengePath, challengeResult } from '../../lib/challenge';
 import { startQuizRound, submitQuiz } from './actions';
 
 // 가입하지 않고 푼 답. 가입하고 돌아오면 다시 풀지 않아도 뱃지가 저장된다.
@@ -28,8 +29,10 @@ function takeGuestAnswers(slug: string): GuestAnswers | null {
   }
 }
 
-export function QuizGame({ initialQuiz, reviewHref, signedIn, joinHref }: {
+export function QuizGame({ initialQuiz, friendScore, reviewHref, signedIn, joinHref }: {
   initialQuiz: AnimeQuiz;
+  /** 도전 링크로 들어왔으면 친구가 맞힌 수 */
+  friendScore: number | null;
   reviewHref: string;
   signedIn: boolean;
   joinHref: string;
@@ -69,8 +72,8 @@ export function QuizGame({ initialQuiz, reviewHref, signedIn, joinHref }: {
   }
 
   async function share(score: number, total: number) {
-    const text = `${quiz.anime.title} 퀴즈 ${total}문제 중 ${score}개 맞혔어요! 나보다 잘할 수 있어요?`;
-    const url = `${window.location.origin}/anime/${slug}/quiz`;
+    const text = `${quiz.anime.title} 덕력 테스트 ${total}문제 중 ${score}개 맞혔어요! 나보다 잘할 수 있어요?`;
+    const url = window.location.origin + challengePath(slug, score);
     try {
       if (navigator.share) {
         await navigator.share({ text, url });
@@ -130,18 +133,19 @@ export function QuizGame({ initialQuiz, reviewHref, signedIn, joinHref }: {
       </div>
       <p className="quiz-result-score">{badge.score}<span> / {badge.total}</span></p>
       <p>{badge.total}문제 중 {badge.score}개를 맞혔어요.</p>
+      {friendScore !== null && <p className="challenge-result">{challengeResult(badge.score, friendScore)}</p>}
       <div className="quiz-result-badge">
         <span>{!result.saved ? '받을 수 있는 뱃지' : improved ? '내 뱃지에 저장됨' : '내 최고 뱃지'}</span><QuizBadge badge={bestBadge} />
       </div>
       {!result.saved && <p className="quiz-join">10초면 가입할 수 있어요. 다시 풀지 않아도 이 뱃지가 저장되고 리뷰를 쓸 수 있어요.</p>}
       <div className="quiz-result-actions">
-        {result.saved
-          ? <Link className="button button-primary" href={reviewHref}>리뷰 쓰러 가기</Link>
-          : <Link className="button button-primary" href={joinHref} onClick={rememberAnswers}>가입하고 뱃지 받기</Link>}
-        <button type="button" className="button button-ghost" onClick={() => share(badge.score, badge.total)}>
-          <Share2 size={17} aria-hidden="true" /> 결과 자랑하기
+        <button type="button" className="button button-primary" onClick={() => share(badge.score, badge.total)}>
+          <Share2 size={17} aria-hidden="true" /> 친구에게 도전장 보내기
         </button>
-        {result.saved && <Link className="button button-ghost" href="/quiz/ranking">덕력 랭킹 보기</Link>}
+        {result.saved
+          ? <Link className="button button-ghost" href={reviewHref}>리뷰 쓰러 가기</Link>
+          : <Link className="button button-ghost" href={joinHref} onClick={rememberAnswers}>가입하고 뱃지 받기</Link>}
+        <Link className="button button-ghost" href="/quiz">다른 작품 도전하기</Link>
         <button type="button" className="button button-ghost" onClick={replay} disabled={pending}>
           <RotateCcw size={17} aria-hidden="true" /> {pending ? '문제 준비 중…' : '다시 도전하기'}
         </button>

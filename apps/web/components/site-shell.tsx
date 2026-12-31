@@ -25,11 +25,11 @@ export function Header({ query, current, signedIn = false, unread = 0 }: { query
     <div className="wrap header-inner">
       <Brand />
       <nav aria-label="주 메뉴">
+        <Link href="/quiz" aria-current={mark('quiz')}>덕력 테스트</Link>
         <Link href="/#works">작품 탐색</Link>
         <Link href="/episodes" aria-current={mark('episodes')}>전체 회차</Link>
         <Link href="/?sort=rating#works">평점 순위</Link>
         <Link href="/board" aria-current={mark('board')}>게시판</Link>
-        <Link href="/quiz" aria-current={mark('quiz')}>퀴즈</Link>
         {signedIn ? <Link href={unread ? '/me?tab=news' : '/me'}>내 정보{unread > 0 && <span className="unread" aria-label={`새 소식 ${unread}개`}>{unread > 9 ? '9+' : unread}</span>}</Link> : <Link href="/login">로그인</Link>}
       </nav>
       <SearchForm initialQuery={query} />
