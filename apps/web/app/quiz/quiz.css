@@ -56,6 +56,11 @@
 .quiz-result > .quiz-join { max-width: 440px; margin: 16px auto 0; padding: 10px 16px; border-radius: 14px; background: #fff4bf; color: var(--text); }
 .quiz-result > .quiz-notice:not(:empty) { margin-top: 14px; color: #0b7a45; font-weight: 700; overflow-wrap: anywhere; }
 .quiz-result-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+.challenge-send { margin-top: 22px; min-height: 58px; font-size: 1.25rem; }
+.challenge-letter { max-width: 480px; margin: 22px auto 0; padding: 16px; border: 3px solid var(--text); border-radius: 20px; background: #fff0ae; }
+.challenge-letter p { min-height: 1.5em; font-weight: 700; }
+.challenge-letter textarea { display: block; field-sizing: content; min-height: 0; width: 100%; margin: 10px 0 14px; padding: 11px 13px; border: 2px solid var(--text); border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-size: 1rem; resize: none; overflow-wrap: anywhere; }
+.challenge-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 4px; background: var(--coral); animation: fall 2.6s ease-in both; }
 .confetti i:nth-child(4n + 1) { background: var(--sun-deep); }

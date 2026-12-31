@@ -1,12 +1,13 @@
 'use client';
 
-import { Check, RotateCcw, Share2, Star } from 'lucide-react';
+import { Check, RotateCcw, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { AnimeQuiz, QuizResult } from '@cutlog/contracts';
 import { Duck } from '../../components/duck';
 import { QuizBadge } from '../../components/quiz-badge';
-import { challengePath, challengeResult } from '../../lib/challenge';
+import { challengeResult } from '../../lib/challenge';
+import { ChallengeShare } from './challenge-share';
 import { startQuizRound, submitQuiz } from './actions';
 
 // 가입하지 않고 푼 답. 가입하고 돌아오면 다시 풀지 않아도 뱃지가 저장된다.
@@ -71,22 +72,6 @@ export function QuizGame({ initialQuiz, friendScore, reviewHref, signedIn, joinH
     }
   }
 
-  async function share(score: number, total: number) {
-    const text = `${quiz.anime.title} 덕력 테스트 ${total}문제 중 ${score}개 맞혔어요! 나보다 잘할 수 있어요?`;
-    const url = window.location.origin + challengePath(slug, score);
-    try {
-      if (navigator.share) {
-        await navigator.share({ text, url });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      setMessage('링크를 복사했어요. 친구에게 붙여 넣어 보세요!');
-    } catch (error) {
-      // 공유 창을 그냥 닫은 것은 실패가 아니다.
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage(`이 주소를 친구에게 보내 주세요: ${url}`);
-    }
-  }
-
   function next() {
     if (!choices[question.id]) return;
     if (!last) {
@@ -138,10 +123,8 @@ export function QuizGame({ initialQuiz, friendScore, reviewHref, signedIn, joinH
         <span>{!result.saved ? '받을 수 있는 뱃지' : improved ? '내 뱃지에 저장됨' : '내 최고 뱃지'}</span><QuizBadge badge={bestBadge} />
       </div>
       {!result.saved && <p className="quiz-join">10초면 가입할 수 있어요. 다시 풀지 않아도 이 뱃지가 저장되고 리뷰를 쓸 수 있어요.</p>}
+      <ChallengeShare slug={slug} title={quiz.anime.title} score={badge.score} total={badge.total} />
       <div className="quiz-result-actions">
-        <button type="button" className="button button-primary" onClick={() => share(badge.score, badge.total)}>
-          <Share2 size={17} aria-hidden="true" /> 친구에게 도전장 보내기
-        </button>
         {result.saved
           ? <Link className="button button-ghost" href={reviewHref}>리뷰 쓰러 가기</Link>
           : <Link className="button button-ghost" href={joinHref} onClick={rememberAnswers}>가입하고 뱃지 받기</Link>}
