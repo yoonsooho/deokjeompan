@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
 import { call, confirmEmail, expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
@@ -129,10 +130,32 @@ test('관리자가 백업을 받고, 비밀번호가 다르면 되살리지 않�
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: '되살리기' }).click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('비밀번호가 달라요');
+  // 다시 받으면 앞의 오류는 사라진다.
+  await page.getByLabel('백업 비밀번호', { exact: true }).fill(password);
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 받기' }).click()]);
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
   // 다른 사이트에서 보낸 요청과 관리자가 아닌 회원은 받을 수 없다.
   for (const [origin, session] of [['https://evil.example', token], [new URL(page.url()).origin, member.token]]) {
     const response = await request.post('/admin/backup', { form: { password }, maxRedirects: 0, headers: { origin, cookie: `cutlog_session=${session}` } });
     expect(response.status()).toBe(303);
+  }
+});
+
+test('관리자가 아니거나 너무 큰 파일이면 내용을 받기 전에 거절한다', async ({ baseURL, join }) => {
+  const [admin, member] = [await join('e2e_admin'), await join()];
+  // 400MB를 보내겠다고만 하고 보내지 않는다. 다 받은 뒤에 확인하는 서버라면 답이 오지 않는다.
+  const announce = (path: string, session: string) => new Promise<string>((resolve, reject) => {
+    const request = httpRequest(baseURL + path, { method: 'POST', timeout: 4000, headers: {
+      origin: baseURL!, cookie: `cutlog_session=${session}`, 'content-type': 'multipart/form-data; boundary=x', 'content-length': 400 * 1024 * 1024,
+    } }, (response) => { resolve(decodeURIComponent(response.headers.location ?? '').replaceAll('+', ' ')); request.destroy(); });
+    request.on('timeout', () => { request.destroy(); reject(new Error(`${path}: 파일을 다 받을 때까지 기다린다`)); });
+    request.on('error', reject);
+    request.write('--x\r\n');
+  });
+  for (const path of ['/admin/backup', '/admin/backup/restore']) {
+    expect(await announce(path, 'fake')).toContain('다시 로그인해 주세요');
+    expect(await announce(path, member.token)).toContain('관리자만');
+    expect(await announce(path, admin.token)).toContain('너무 커요');
   }
 });

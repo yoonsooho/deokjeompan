@@ -69,6 +69,7 @@ test('비밀번호가 다르거나 망가진 파일은 거절하고 지금 데�
   for (const [body, key] of [[file, '다른 비밀번호'], [changed], [file.subarray(0, 100)], [Buffer.from('x')], [Buffer.alloc(0)], [fake]]) {
     assert.equal(await restore(boss, body, key), 400);
   }
+  // 실패한 뒤에는 다시 할 수 있다(진행 중으로 남지 않는다).
   assert.equal(await restore(member, file), 403);
   assert.equal(await restore('none', file), 401);
   assert.equal(restarts(), 0);
@@ -93,4 +94,13 @@ test('매일 자동 백업은 메일과 비밀번호를 모두 설정했을 때�
   const attached = smtp.messages[0].raw.split(/Content-Disposition: attachment[\s\S]*?\r\n\r\n/)[1].split('\r\n--')[0];
   const { unseal } = require('../dist/backup/backup-file');
   assert.equal((await unseal(Buffer.from(attached, 'base64'), secret)).subarray(0, 13).toString(), 'SQLite format');
+});
+
+test('되살리기가 겹치면 하나만 하고 나머지에는 진행 중이라고 알린다', async (t) => {
+  const { register, download, restore, restarts } = await start(t);
+  const boss = await register('boss', '관리자');
+  const file = await download(boss);
+  const results = await Promise.all(Array.from({ length: 4 }, () => restore(boss, file)));
+  assert.deepEqual(results.sort(), [204, 409, 409, 409]);
+  assert.equal(restarts(), 1);
 });
