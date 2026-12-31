@@ -11,11 +11,17 @@ export function Modal({ label, className = '', onClose, children }: {
   label: string; className?: string; onClose: () => void; children: (close: () => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const openedAt = useRef(0);
   useEffect(() => {
+    openedAt.current = performance.now();
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
 
   return <dialog ref={dialog} className={`modal ${className}`} aria-label={label} onClose={onClose}
+    onClickCapture={(event) => {
+      // 여는 버튼을 두 번 누르면 두 번째가 창에 닿는다. 보기도 전에 지워지거나 닫히지 않게 잠깐 받지 않는다. detail이 0이면 키보드로 누른 것이다.
+      if (event.detail > 0 && performance.now() - openedAt.current < 500) event.stopPropagation();
+    }}
     onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
     <div className="modal-body">{children(() => dialog.current?.close())}</div>
   </dialog>;

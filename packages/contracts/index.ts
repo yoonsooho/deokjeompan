@@ -396,6 +396,8 @@ export interface WorldcupDraft {
   spoiler: boolean;
   /** 3~128개. 고칠 때 원래 있던 후보는 id를 함께 보낸다 */
   candidates: { id?: string; name: string; photoId: string | null }[];
+  /** 고치기 화면을 열 때 있던 후보의 id. 그 사이 다른 탭에서 넣은 후보를 모르고 지우지 않게 견준다 */
+  seen?: string[];
 }
 
 /** 모두의 1등. 누가 뽑았는지는 아무에게도 보내지 않는다 */

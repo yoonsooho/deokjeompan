@@ -108,3 +108,24 @@ test('리뷰에 좋아요를 누른 사람을 로그인한 회원에게만 보�
   await page.getByRole('button', { name: '좋아요 1' }).click();
   await expect(page.getByText('좋아요 누른 사람 보기')).toHaveCount(0);
 });
+
+test('휴대폰에서 지우기를 두 번 눌러도 확인창을 건너뛰지 않는다', async ({ join }) => {
+  const { page, token } = await join();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/board/posts/${await writePost(token, `두 번 누르기 ${uniqueId()}`, '줄\n'.repeat(60))}`);
+  const remove = page.getByRole('button', { name: '글 삭제' });
+  // 확인창의 버튼이 뜨는 자리에 오게 맞춘다.
+  await remove.click();
+  const target = (await page.getByRole('button', { name: '삭제하기' }).boundingBox())!;
+  await answer(page, '취소');
+  const box = (await remove.boundingBox())!;
+  await page.evaluate((by) => scrollBy(0, by), box.y + box.height / 2 - target.y - target.height / 2);
+  const moved = (await remove.boundingBox())!;
+  const at = [Math.max(moved.x, target.x) + 4, moved.y + moved.height / 2] as const;
+  await page.mouse.click(...at);
+  await page.waitForTimeout(150);
+  await page.mouse.click(...at);
+  await expect(page.getByRole('dialog')).toContainText('이 글을 삭제할까요?');
+  await answer(page, '삭제하기');
+  await expect(page).toHaveURL('/board?type=posts');
+});

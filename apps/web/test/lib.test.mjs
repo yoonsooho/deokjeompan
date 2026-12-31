@@ -119,13 +119,21 @@ test('월드컵을 저장하기 전에 부전승, 작아지는 강, 빼는 후�
   assert.equal(saveQuestion(slots(13, 16), null).title, '부전승을 넣어 만들까요?');
   assert.match(saveQuestion(slots(7, 16), null).body, /16강 대신 8강이 돼요\. 짝이 안 맞는/);
   assert.deepEqual(saveQuestion(slots(8, 16), null), { title: '8강으로 만들까요?', body: '후보가 8개라 16강 대신 8강이 돼요. 부전승은 없어요.' });
-  // 오타만 고칠 때는 묻지 않는다.
-  assert.equal(saveQuestion(slots(13, 16), 13), null);
-  assert.equal(saveQuestion(slots(12, 16), 13).title, '부전승을 넣어 바꿀까요?');
-  const removed = slots(16, 16);
-  removed[2] = { id: 'a', name: ' ', photoId: null };
-  assert.equal(saveQuestion(removed, 16).title, '후보 1개를 뺄까요?');
-  assert.equal(saveQuestion(removed, 16).body.split('\n\n').length, 2);
+  // 고칠 때: 오타만 고치거나 순서를 바꾸면 묻지 않고, 어떤 길로든 원래 후보가 빠지면 표가 사라진다고 알린다.
+  const saved = (count) => slots(count, count).map((slot, index) => ({ ...slot, id: `c${index}` }));
+  const ids = (count) => saved(count).map(({ id }) => id);
+  const padded = (list, size) => resizeSlots(list, size, () => ({ name: '', photoId: null }));
+  assert.equal(saveQuestion(padded(saved(13), 16), ids(13)), null);
+  assert.equal(saveQuestion(saved(8).reverse(), ids(8)), null);
+  assert.equal(saveQuestion(padded([...saved(5), { name: '새후보', photoId: null }], 8), ids(5)).title, '부전승을 넣어 바꿀까요?');
+  const blank = saved(16).with(2, { id: 'c2', name: ' ', photoId: null });
+  const replaced = padded([{ name: '', photoId: null }, ...saved(5).slice(1), { name: '새후보', photoId: null }], 8);
+  for (const [list, before] of [[blank, 16], [replaced, 5], [saved(8).slice(0, 4), 8], [saved(8).with(0, { name: '새후보', photoId: null }), 8]]) {
+    const { title, body } = saveQuestion(list, ids(before));
+    assert.match(title, /^후보 \d개를 뺄까요\?$/);
+    assert.match(body, /^뺀 후보가 받은 표는 사라지고 되돌릴 수 없어요\./);
+  }
+  assert.equal(saveQuestion(blank, ids(16)).body.split('\n\n').length, 2);
 });
 
 test('월드컵 링크는 정해 둔 이름표만 받고, 이름에 맞는 조사를 붙인다', () => {

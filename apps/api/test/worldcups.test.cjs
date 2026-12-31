@@ -70,6 +70,13 @@ test('후보는 3개부터 128개까지 넣고, 모두 들어가는 가장 작�
       assert.equal((await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates })).status, 204);
       const after = (await call('GET', `/worldcups/${body.id}`)).body;
       assert.deepEqual([after.size, after.candidateCount, after.candidates], [16, 12, candidates]);
+      // 다른 탭에서 넣은 후보를 모르고 저장하면, 그 후보와 표가 조용히 사라지지 않게 거절한다.
+      const seen = candidates.slice(1).map(({ id }) => id);
+      const late = await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates: candidates.slice(1), seen });
+      assert.equal(late.status, 400);
+      assert.match(late.body.message, /후보가 바뀌었어요/);
+      assert.equal((await call('GET', `/worldcups/${body.id}`)).body.candidateCount, 12);
+      assert.equal((await call('PUT', `/worldcups/${body.id}`, maker, { ...worldcupDraft(), candidates, seen: [candidates[0].id, ...seen] })).status, 204);
     }
   }
 });

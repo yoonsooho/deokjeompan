@@ -1,5 +1,5 @@
 import type { WorldcupDetail } from '@cutlog/contracts';
-import { call, cupNames, expect, finishCup, makeCup, newsCount, test, uniqueId } from './helpers';
+import { answer, call, cupNames, expect, finishCup, makeCup, newsCount, test, uniqueId } from './helpers';
 
 const winnerTitle = '내가 뽑은 1등은';
 
@@ -101,6 +101,8 @@ test('고치기에서 새 후보로 바꾸면 그 후보가 받은 선택은 넘
   await page.getByRole('button', { name: '1번 새 후보로 바꾸기' }).click();
   await page.getByLabel('1번 이름').fill('새 후보');
   await page.getByRole('button', { name: '고치기' }).click();
+  await expect(page.getByRole('dialog')).toContainText('뺀 후보가 받은 표는 사라지고');
+  await answer(page, '이대로 고치기');
   await expect(page).toHaveURL(`/worldcups/${id}`);
   await page.goto(`/worldcups/${id}/results`);
   await expect(page.getByText('모두 1명이 골랐어요')).toBeVisible();

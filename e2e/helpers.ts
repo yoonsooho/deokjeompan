@@ -145,8 +145,14 @@ export async function makeCup(token: string, { title = `월드컵 ${uniqueId()}`
   return (await call('POST', '/worldcups', token, { title, spoiler, candidates })).id;
 }
 
+/** 두 번 누르기가 창에 닿지 않게, 창은 열리고 잠깐 누름을 받지 않는다. (components/modal.tsx) */
+export const modalDelay = 550;
+
 /** 확인창에서 누를 버튼을 고른다. */
 export async function answer(page: Page, button: string) {
-  await page.getByRole('dialog').getByRole('button', { name: button, exact: true }).click();
+  const choice = page.getByRole('dialog').getByRole('button', { name: button, exact: true });
+  await expect(choice).toBeVisible();
+  await page.waitForTimeout(modalDelay);
+  await choice.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }

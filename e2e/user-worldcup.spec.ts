@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { WorldcupDetail } from '@cutlog/contracts';
-import { answer, call, cupNames, expect, finishCup, makeCup, password, photoFile, test, uniqueId } from './helpers';
+import { answer, call, cupNames, expect, finishCup, makeCup, modalDelay, password, photoFile, test, uniqueId } from './helpers';
 
 const winnerTitle = '내가 뽑은 1등은';
 const nameField = (page: Page, number: number) => page.getByLabel(`${number}번 이름`, { exact: true });
@@ -189,6 +189,7 @@ test('16명에서 8명으로 줄일 때 뒤 칸에 내용이 있으면 먼저 �
   await sizeChoice(page, 8).click();
   // 창 밖을 눌러도 취소다.
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(modalDelay);
   await page.mouse.click(3, 3);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(nameField(page, 16)).toHaveValue('마지막 후보');
@@ -383,9 +384,11 @@ test('올린 사진을 누르면 크게 보고, 닫아도 적던 것이 그대�
   await page.keyboard.press('Escape');
   await expect(zoom).toHaveCount(0);
   await picture.click();
+  await page.waitForTimeout(modalDelay);
   await page.mouse.click(3, 3);
   await expect(zoom).toHaveCount(0);
   await picture.click();
+  await page.waitForTimeout(modalDelay);
   await zoom.getByRole('button', { name: '닫기' }).click();
   await expect(zoom).toHaveCount(0);
   await expect(nameField(page, 1)).toHaveValue('프리렌');
@@ -410,7 +413,8 @@ test('다 못 채우면 부전승을 알리고 만들고, 고칠 때 빈 칸이 
   // 가운데를 비워도 된다.
   for (const at of [4, 5, 6]) await nameField(page, at).fill(cupNames(8)[at]);
   await expect(page.getByText('지금 5개를 적었어요.')).toBeVisible();
-  await make.click();
+  // 두 번 눌러도 창이 바로 닫히지 않는다.
+  await make.dblclick();
   await expect(page.getByRole('dialog')).toContainText('부전승을 넣어 만들까요?');
   await expect(page.getByRole('dialog')).toContainText('후보가 5개라 8강을 다 채우지 못했어요.');
   await answer(page, '더 채우기');

@@ -44,15 +44,16 @@ export function draftProblem({ title, slots }: CupDraft): { at: 'title' | number
   return null;
 }
 
-/** 저장하기 전에 물어볼 것. 부전승이 생기거나, 고른 강보다 작아지거나, 있던 후보를 뺄 때다. 없으면 null. before는 고치기 전 후보 수 */
-export function saveQuestion(slots: DraftSlot[], before: number | null): { title: string; body: string } | null {
-  const count = slots.filter((slot) => !isBlank(slot)).length;
+/** 저장하기 전에 물어볼 것. 부전승이 생기거나, 고른 강보다 작아지거나, 있던 후보를 뺄 때다. 없으면 null. original은 고치기 전 후보의 id들이고, 새로 만들면 null */
+export function saveQuestion(slots: DraftSlot[], original: string[] | null): { title: string; body: string } | null {
+  const kept = slots.filter((slot) => !isBlank(slot));
+  const count = kept.length;
   const size = cupSize(count);
-  const verb = before === null ? '만들까요' : '바꿀까요';
-  const removed = slots.filter((slot) => slot.id && isBlank(slot)).length;
+  const verb = original === null ? '만들까요' : '바꿀까요';
+  const removed = original?.filter((id) => !kept.some((slot) => slot.id === id)).length ?? 0;
   const parts: string[] = [];
   let title = '';
-  if (count !== slots.length && count !== before) {
+  if (count !== slots.length && count !== original?.length) {
     title = size < slots.length ? `${size}강으로 ${verb}?` : `부전승을 넣어 ${verb}?`;
     parts.push((size < slots.length ? `후보가 ${count}개라 ${slots.length}강 대신 ${size}강이 돼요.` : `후보가 ${count}개라 ${size}강을 다 채우지 못했어요.`)
       + (count === size ? ' 부전승은 없어요.' : ' 짝이 안 맞는 판마다 후보 하나를 무작위로 뽑아 다음 판으로 바로 올려요.'));

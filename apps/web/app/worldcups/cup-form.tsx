@@ -158,14 +158,15 @@ export function CupForm({ accountId, cup }: { accountId: string; cup: WorldcupDe
       document.getElementById(found.at === 'title' ? 'cup-topic' : `${wrong ? 'cup-name' : 'cup-retry'}-${found.at}`)?.focus();
       return;
     }
-    const question = saveQuestion(slots, cup && cup.candidateCount);
+    const original = cup && cup.candidates.map(({ id }) => id);
+    const question = saveQuestion(slots, original);
     if (question && !await ask(question.title, { body: question.body, ok: cup ? '이대로 고치기' : '이대로 만들기', cancel: cup ? '더 고치기' : '더 채우기' })) {
       document.getElementById(`cup-name-${slots.findIndex(isBlank)}`)?.focus();
       return;
     }
     startSaving(async () => {
       const result = await saveWorldcup(cup?.id ?? null, {
-        title: tidy(title), spoiler,
+        title: tidy(title), spoiler, ...(original && { seen: original }),
         candidates: slots.filter((slot) => !isBlank(slot)).map(({ id, name, photoId }) => ({ ...(id && { id }), name: tidy(name), photoId })),
       });
       if ('message' in result) {
