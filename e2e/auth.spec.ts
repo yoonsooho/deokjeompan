@@ -2,13 +2,14 @@ import { expect, password, test, uniqueId } from './helpers';
 
 test('가입, 로그아웃, 다시 로그인', async ({ page }) => {
   const username = `e2e_${uniqueId()}`;
+  const nickname = `새싹오리${uniqueId()}`;
   await page.goto('/login?mode=register');
   await page.getByLabel('아이디').fill(username);
-  await page.getByLabel('닉네임').fill('새싹오리');
+  await page.getByLabel('닉네임').fill(nickname);
   await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '회원가입' }).click();
   await expect(page).toHaveURL('/me');
-  await expect(page.getByRole('heading', { name: '새싹오리' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: nickname })).toBeVisible();
 
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('link', { name: '로그인' })).toBeVisible();

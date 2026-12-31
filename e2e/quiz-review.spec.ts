@@ -7,7 +7,7 @@ test('비회원이 퀴즈를 풀고 가입하면 다시 풀지 않아도 뱃지�
   await page.getByRole('link', { name: '가입하고 뱃지 받기' }).click();
 
   await page.getByLabel('아이디').fill(`e2e_${uniqueId()}`);
-  await page.getByLabel('닉네임').fill('퀴즈왕');
+  await page.getByLabel('닉네임').fill(`퀴즈왕${uniqueId()}`);
   await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '회원가입' }).click();
   await expect(page.getByText('내 뱃지에 저장됨')).toBeVisible();
